@@ -21,12 +21,18 @@ enforce the limits in CI without first paying it all off.
   real base.
 - **`--rerecord` records a baseline afresh** from the tree for the re-record
   steps a release asks for: measured entries become what the gate finds now.
-  Unmeasured entries stay. So do the entries of a language `comment-debt` did
-  not choose; `cc-check` and `crap` drop the entries of a file outside their
-  scan, so a baseline file two languages share loses the other's entries, on
-  `--update` as well. An
+  Unmeasured entries stay. An
   unreadable baseline stops it, so delete that file first. CI's
   `qg tolerated` then asks for the builder's label.
+- **One baseline per gate, shared by every language it checks.** A run judges
+  and writes only the entries whose file is in its own language, by the
+  language registry's extensions, and keeps the rest as they are: `cc-check`
+  and `crap` by `--lang`, `comment-debt` by the languages it chose. This holds
+  on the plain check, `--update` and `--rerecord`, so one language's run never
+  reports another's entries as paid or drops them. A second language records
+  into a file that already holds the first's with `--rerecord`, because
+  `--update` refuses a new function. The entries of a language no run checks
+  any more stay, and never pass or fail.
 - **An unmeasured function is never recorded, and keeps a nonzero entry.**
   `--update` lowers and removes entries for measured functions, adds none for an
   unmeasured one, and keeps an existing nonzero entry as it is while the

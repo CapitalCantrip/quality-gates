@@ -176,6 +176,8 @@ Rejected:
 
 Amends: [Addendum 2026-11-23: warn before a review date; reasons count as tolerated growth](#addendum-2026-11-23-warn-before-a-review-date-reasons-count-as-tolerated-growth), and ADR-001's [baseline ratchet](ADR-001-complexity-standards.md#addendum-2026-10-04-the-baseline-ratchet-v030)
 
+Amended by: [Addendum 2026-11-29: one baseline per gate, shared by every language it checks](#addendum-2026-11-29-one-baseline-per-gate-shared-by-every-language-it-checks)
+
 Built in sprint 3a (quality-gates#192, #193), following the builder's
 decisions on #232 (2026-11-25: the label is a record, not a lock; 2026-11-26:
 setup never edits a workflow). Before it, a baseline could grow three ways
@@ -255,3 +257,44 @@ Rejected:
   hold such a file, so there is nothing to restore.
 - **No way to re-record but deleting the file.** Every release that changes
   how a gate counts asks for a re-record, and the refusal would block it.
+
+## Addendum 2026-11-29: one baseline per gate, shared by every language it checks
+
+Amends: [Addendum 2026-11-26: the tolerated check as built; `--update` will not recreate main's baseline](#addendum-2026-11-26-the-tolerated-check-as-built---update-will-not-recreate-mains-baseline), where `cc-check` and `crap` drop the entries of a file outside their scan
+
+Decided with the builder on 2026-11-29 (quality-gates#263). Before it, a
+project with two languages could not record a gate's debt for both: a plain
+check of one language reported the other's entries as `PAID`, and `--update`
+or `--rerecord` dropped them. Splitting the file instead hid that debt from
+`qg tolerated`, which reads only the four fixed baseline names.
+
+**A gate keeps one baseline, shared by every language it checks.**
+`cc-baseline.json` and `crap-baseline.json` stay the only names, and
+`project_files.baseline_files` does not change.
+
+- `cc-check` and `crap` tell the ratchet which files a run covers, as
+  `comment-debt` already does: the files whose extension the language registry
+  gives the run's `--lang`. A run judges and writes only those entries and
+  keeps every other entry as it is, on the plain check, `--update` and
+  `--rerecord`.
+- `--update` still refuses a new function, so a second language records into
+  a file that already holds the first's with `--rerecord`, which rewrites only
+  its own language's entries. When the base already has the file,
+  `qg tolerated` reports the new entries and the pull request needs the
+  builder's `tolerated-growth` label.
+- The entries of a language no run checks any more stay in the file. They
+  cannot fail a run or hide growth, and they let that language's check come
+  back on its old ceilings in place of a fresh record.
+- A consumer who already split a file merges it back on the bump: copy its
+  entries into the shared file, delete the split file, and run each
+  language's check. `qg tolerated` reports the merged entries as new, so that
+  pull request takes the builder's `tolerated-growth` label. `qg tolerated`
+  itself does not change.
+
+Rejected:
+
+- **One baseline file per language.** Every new name would have to join the
+  tolerated list, and a name it missed would let debt grow unseen.
+- **A warning for stray or stale entries.** A dropped language's entries do no
+  harm and keep its old ceilings.
+

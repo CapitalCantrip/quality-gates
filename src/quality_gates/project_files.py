@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections import namedtuple
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from itertools import dropwhile, takewhile
 from pathlib import Path, PurePosixPath
 
@@ -873,6 +874,11 @@ def language_among(root, name, names):
     by_first_line = any(languages.LANGUAGES[language].interpreters for language in names)
     found = language_of_code_file(root, name, by_first_line)
     return found if found in names else None
+
+
+def written_in_language(where, name):
+    root = lru_cache(maxsize=None)(where)
+    return lambda path: language_among(root(), path, (name,)) is not None
 
 
 def first_line(path):
