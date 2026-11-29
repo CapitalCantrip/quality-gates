@@ -1,6 +1,6 @@
 ---
 name: diagnoser
-description: Finds the root cause of a bug, crash, hang or "it feels broken" report and returns evidence, without fixing it. Use when the cause is unknown and the hunt will burn context: app startup aborts, features that silently stopped working, installs that look wrong, wrong model lists.
+description: Finds the root cause of a bug, crash, hang or "it feels broken" report and returns evidence, not a fix. Use when the cause is unknown and the hunt would burn context.
 tools: Read, Grep, Glob, Bash, Skill, WebSearch, WebFetch
 model: opus
 effort: high
