@@ -75,8 +75,9 @@ the run's concurrency setting (**Concurrency**, below)", and step 6 kicks off
 implementer subagents "as many as the concurrency setting and the parallel rule
 allow". The phrase "maximum concurrency" appears nowhere; the setting is the
 **Concurrency** rule of our section. In step 4 the implementer "confirms its
-worktree is based on its **base branch**" and "merges its base branch tip",
-where upstream says the integration branch; the **Review placement** rule says
+worktree is based on its **base branch**" and "merges its base branch tip", and
+step 5 merges "to its base branch", where upstream says the integration branch;
+the **Review placement** rule says
 which branch is the base of a ticket with its own PR.
 
 ### `implement-spec` gains a section of ours: agents, the module map and shape checks
@@ -94,7 +95,7 @@ of the new upstream file, word for word, with its link to
 leaves the copied text as it is but overrides two of its steps for this repo's
 agents: step 4's implementer stops on a wrong base instead of resetting (the
 orchestrator creates the worktree), and step 5's merger pushes the
-implementer's branch and opens its PR with `gh pr create --base <integration
+implementer's branch and opens its PR with `gh pr create --base <base
 branch> --head <ticket branch>` (`--head` because the merger does not run
 from the ticket's worktree). It conflicts with an upstream update when
 that update adds its own closing section, reworks the frontier or the worktree
@@ -103,8 +104,8 @@ then reconcile the section's rules with the new steps.
 The **Concurrency**, **Review placement** and **Hard failures** rules go with
 the section, word for word: they say how every spawn is limited, that a ticket
 with its own PR is reviewed before step 5's merge so steps 7 and 8 cover only
-the rest, and that a failure the implementer cannot explain goes to the
-`diagnoser`.
+the rest, and that an implementer's failure it cannot explain, or a merger's
+failing CI checks, goes to the `diagnoser`.
 
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 

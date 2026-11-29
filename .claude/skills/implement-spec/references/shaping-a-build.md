@@ -58,7 +58,8 @@ ticket starts.
 - **What the `reviewer` compares:** code in a module the map does not name, or
   in a mapped module other than the one the map names for it (**hard**);
   single-caller modules that fail the deletion test; one concept split across
-  modules; tests that reach past the interface.
+  modules; tests that reach past the interface. A ticket that ships as its own
+  pull request gets the same comparison in its pre-merge review.
 - **Then:** new tickets wait. One implementer fixes the drift on a branch of
   its own, merged the way a ticket is merged, with CI passing. Another shape
   check follows, and new tickets start only when one reports no drift.

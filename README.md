@@ -458,7 +458,7 @@ model each runs on). They are part of the core.
   without changing behaviour.
 - `diagnoser`: finds a bug's root cause with evidence, without fixing it;
   `/implement-spec` spawns it when an `implementer` stops on a failure it
-  cannot explain.
+  cannot explain, or a merger's CI checks fail.
 
 ### The component manifest
 

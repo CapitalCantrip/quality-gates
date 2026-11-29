@@ -86,7 +86,8 @@ ticket starts.
 - **What the `reviewer` compares:** code in a module the map does not name, or
   in a mapped module other than the one the map names for it (**hard**);
   single-caller modules that fail the deletion test; one concept split across
-  modules; tests that reach past the interface.
+  modules; tests that reach past the interface. A ticket that ships as its own
+  pull request gets the same comparison in its pre-merge review.
 - **Then:** new tickets wait. One implementer fixes the drift on a branch of
   its own, merged the way a ticket is merged, with CI passing. Another shape
   check follows, and new tickets start only when one reports no drift.
@@ -126,14 +127,15 @@ The rules are in the `implement-spec` section of ours.
   running subagent is left to finish.
 - **Review placement follows the ticket.** A ticket that names its own pull
   request gets a fresh `reviewer` before its branch is pushed, round by round
-  until no hard finding remains; it never merges with one open. A ticket
-  merged into the integration branch is covered by the end-of-branch review
-  and its re-checks.
+  until no hard finding remains; it never merges with one open, and a fix made
+  after a clean round gets another round. A ticket merged into the integration
+  branch is covered by the end-of-branch review and its re-checks.
 - **A hard failure goes to the `diagnoser`.** An `implementer` that still has a
-  failing test or gate after one attempted fix stops and reports; the
-  `diagnoser` returns a root cause, and an `implementer` fixes it. A ticket
-  gets one such hand-off; the run pauses it for the builder when the
-  `diagnoser` cannot confirm a cause or the fix fails again.
+  failing test or gate after one attempted fix, or a merger whose CI checks
+  fail, hands the failure to the `diagnoser`; it returns a root cause, and an
+  `implementer` fixes it. A failure a `reviewer` finds stays in the review
+  rounds. A ticket gets one such hand-off; the run pauses it for the builder
+  when the `diagnoser` cannot confirm a cause or the fix fails again.
 
 ## The cost of not preventing
 
