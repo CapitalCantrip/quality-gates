@@ -315,8 +315,9 @@ another; a second copy would be a second comment reader. The swallowed-error
 and escape-hatch gates (quality-gates#132, #133) read the same rows later.
 
 **Still one reader.** `comment-debt` calls `code_reader.read` with these rows,
-and the scan's TypeScript and Swift rules (#276, #277) are to call it with the
-same ones; nothing reads comments another way.
+the scan's TypeScript rule (#276) calls it with the TypeScript row, and the
+Swift rule (#277) is to call it with Swift's; nothing reads comments another
+way.
 
 ### Rejected
 

@@ -39,6 +39,8 @@ The [TypeScript counting rule](references/typescript-counting.md) says what liza
 
 lizard drops the next function that ends after a `// #lizard forgive` comment, so `cc-check` never scores it. Add none: with `no-comments-typescript` chosen `comment-debt` counts it as a silencer, held in `silencer-baseline.json`, and a new one fails the gate.
 
+A comment containing `GENERATED CODE` (capitals, one space, in any comment form) makes lizard stop reading the file there, so `cc-check` and `crap` name the file `UNMEASURED`, with the line, and fail. The functions before the comment are still scored. Move generated files out of the scan with `exclude` in `quality-gates.json`, or delete the comment from a file that is not generated. The [complexity ceiling](references/complexity-ceiling.md) holds the full rule.
+
 Functions that start on the same line, such as a callback in the first line of its holder, are each counted on their own. `crap` matches their coverage by the [shared start line rule](references/shared-start-line.md); `cc-check` is unaffected.
 
 ## Baseline keys
