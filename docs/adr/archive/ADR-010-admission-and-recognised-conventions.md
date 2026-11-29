@@ -728,8 +728,11 @@ after it reaches either gate and there is no marker to count. #261 reports
 such a file as unmeasured instead (addendum 2026-11-29 below); the TypeScript
 and JavaScript rule is in (#276), with known gaps where it names a file lizard
 reads on (a template literal's placeholder, an unclosed block comment, JSX text:
-#288), and so is Swift's (#277), whose one known gap is an unclosed block
-comment at the end of a file.
+#288), and so is Swift's (#277), whose known gaps are an unclosed block comment
+at the end of a file and a comment after or inside an extended regex literal
+(`#/ab/#`), both where it names a file lizard reads on, and a raw string with six
+or more `#`, whose interpolation the reader does not follow, so a comment in it
+passes.
 
 **Rejected.**
 

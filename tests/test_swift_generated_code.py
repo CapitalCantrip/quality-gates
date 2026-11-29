@@ -32,6 +32,13 @@ DROPPING_FORMS = {
     "a nested block comment holding the words in its inner comment": "/* outer /* GENERATED CODE */ end */",
     "a nested block comment holding the words after its inner comment": "/* outer /* inner */ GENERATED CODE */",
     "a comment in a string interpolation": 'let s = "a \\(1 /* GENERATED CODE */) b"',
+    "a comment in a raw string interpolation": 'let s = #"a \\#(1 /* GENERATED CODE */) b"#',
+    "a comment in a two-hash raw string interpolation": 'let s = ##"a \\##(1 /* GENERATED CODE */) b"##',
+    "a comment in a three-hash raw string interpolation": 'let s = ###"a \\###(1 /* GENERATED CODE */) b"###',
+    "a comment in a raw multi-line string interpolation": 'let s = #"""\n\\#(1 /* GENERATED CODE */)\n"""#',
+    "a comment in a two-hash raw multi-line string interpolation":
+        'let s = ##"""\n\\##(1 /* GENERATED CODE */)\n"""##',
+    "a line comment in a raw string interpolation": 'let s = #"a \\#(1 // GENERATED CODE\n) b"#',
 }
 NON_DROPPING_FORMS = {
     "a lower-case comment": "// generated code",
@@ -42,6 +49,8 @@ NON_DROPPING_FORMS = {
     "a multi-line string holding a line comment": 'let s = """\n// GENERATED CODE\n"""',
     "a string holding a line comment": 'let s = "// GENERATED CODE"',
     "an @generated comment": "// @generated",
+    "a raw string whose backslash-paren is not an interpolation": 'let s = #"a \\(1 /* GENERATED CODE */) b"#',
+    "a two-hash raw string with a one-hash interpolation mark": 'let s = ##"a \\#(1 /* GENERATED CODE */) b"##',
 }
 
 
@@ -199,7 +208,28 @@ class SwiftGeneratedCodeTest(InGitTempDir):
         self.assertNotIn("g.swift", out)
 
 
+KNOWN_GAPS = {
+    "an extended regex literal followed by a comment": "let r = #/ab/# // GENERATED CODE",
+    "an extended regex literal holding the words": "let r = #/ab // GENERATED CODE/#",
+}
+
+
 class KnownGapsTest(InGitTempDir):
+
+    def test_lizard_reads_on_where_the_rule_names_the_file_for_each_known_gap(self):
+        for label, middle in KNOWN_GAPS.items():
+            with self.subTest(gap=label):
+                source = file_with(middle)
+                self.assertEqual(lizard_names(source), ["ok", "big"])
+                self.write("S/g.swift", source)
+                self.assertIn("UNMEASURED S/g.swift: ", self.crap()[1])
+
+    def test_a_comment_in_the_interpolation_of_a_raw_string_with_six_hashes_is_missed_though_lizard_stops(self):
+        source = file_with('let s = ######"a \\######(1 /* GENERATED CODE */) b"######')
+        self.assertEqual(lizard_names(source), ["ok"])
+        self.write("S/g.swift", source)
+        code, out, err = self.crap()
+        self.assertNotIn("UNMEASURED", out)
 
     def test_an_unclosed_block_comment_at_the_end_of_the_file_is_named_though_nothing_follows_it(self):
         source = f"{OK}{BIG}/* GENERATED CODE\n"
