@@ -216,8 +216,9 @@ def _count_with_radon(sources: list, lang: str, runner) -> Scan:
 
 
 def _source_lizard_reads(file: Path) -> Optional[str]:
+    from lizard_ext.auto_open import auto_read
     try:
-        return file.read_text(encoding="utf-8", errors="ignore")
+        return auto_read(str(file))
     except OSError:
         return None
 

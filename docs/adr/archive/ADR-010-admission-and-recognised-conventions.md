@@ -726,7 +726,9 @@ A related escape that is not about the marker: lizard stops reading a file at
 any comment containing `GENERATED CODE`, wherever it stands, so no function
 after it reaches either gate and there is no marker to count. #261 reports
 such a file as unmeasured instead (addendum 2026-11-29 below); the TypeScript
-and JavaScript rule is in (#276), and Swift's follows (#277).
+and JavaScript rule is in (#276), with known gaps where it names a file lizard
+reads on (a template literal's placeholder, an unclosed block comment, JSX text:
+#288), and Swift's follows (#277).
 
 **Rejected.**
 

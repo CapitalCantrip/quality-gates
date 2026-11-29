@@ -1,15 +1,21 @@
+import importlib
+import io
 import json
 import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import lizard
 
-from quality_gates import crap
+from quality_gates import complexity_scan, crap
 from quality_gates import quality_check as qc
 from test_where_lizard_stops import BRANCHY, OTHER_FILE, call
+
+auto_open = importlib.import_module("lizard_ext.auto_open")
 
 OK = "export function ok() { return 1; }\n"
 BIG = f"function big(x) {{\n{BRANCHY}  return -1;\n}}\n"
@@ -49,6 +55,15 @@ def lizard_names_in_bytes(raw, extension):
         path = Path(folder) / f"gen{extension}"
         path.write_bytes(raw)
         return [fn.name for fn in lizard.analyze_files([str(path)]).__next__().function_list]
+
+
+def in_a_latin_1_locale():
+    def open_as_latin_1(*args, **kwargs):
+        mode = args[1] if len(args) > 1 else kwargs.get("mode", "r")
+        if "b" not in mode and not kwargs.get("encoding"):
+            kwargs["encoding"] = "latin-1"
+        return io.open(*args, **kwargs)
+    return patch.object(auto_open, "io", SimpleNamespace(open=open_as_latin_1))
 
 
 def file_with(middle):
@@ -176,6 +191,14 @@ class TypeScriptGeneratedCodeTest(InGitTempDir):
         code, out, err = self.cc_check()
         self.assertEqual(code, 1, out + err)
         self.assertIn("UNMEASURED src/gen.ts: ", out)
+
+    def test_the_rule_reads_a_file_in_the_locale_encoding_lizard_reads_it_in(self):
+        raw = f'{OK}const s = "a\\\x80"; // GENERATED CODE, "do not edit"\n{BIG}'.encode("latin-1")
+        Path("src/gen.ts").write_bytes(raw)
+        with in_a_latin_1_locale():
+            self.assertEqual([fn.name for fn in lizard.analyze_files(["src/gen.ts"]).__next__().function_list], ["ok"])
+            found = complexity_scan.scan(["src/gen.ts"], "typescript")
+        self.assertEqual(found.unread, ["src/gen.ts"])
 
     def test_a_function_the_comment_sits_inside_is_scored_only_up_to_the_comment(self):
         inside = f"function mid(x) {{\n{BRANCHY}  // GENERATED CODE\n{BRANCHY}  return -1;\n}}\n"

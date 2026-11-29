@@ -72,7 +72,8 @@ file (quality-gates#288): a false alarm on the safe side. Move generated files
 out of the scan (`exclude` in `quality-gates.json`; an `exclude` entry grows the
 tolerated list, so ask the builder for the `tolerated-growth` label on that pull
 request, an agent never applies it) or delete the comment, after which the
-functions it hid appear and one over the threshold is new. The Swift rule (quality-gates#277) will recognise the same comment in Swift.
+functions it hid appear and one over the threshold is new, or worse than its
+entry (a function the comment sat inside). The Swift rule (quality-gates#277) will recognise the same comment in Swift.
 
 **One run reports without judging,** until quality-gates#138: `cc-check --format
 json` without `--baseline` prints every measured function with whether it is
