@@ -703,16 +703,36 @@ only shrinking, `qg tolerated` counting growth. A consumer's comment debt falls
 and the silencer count rises by the same lines, so they record once, with the
 step `/setup-standards` step 3 already gives for Swift and TypeScript.
 
-**Known differences from lizard.** One lets a function through; the others only
-over-count.
+**A `/` after `of`, `await` or a generic's `>` is read as division where it
+divides (#260).** The TypeScript reader used to take that `/` for the start of a
+regex (`return of / 2;`, `await / 2`, `a.b<c> / 2`), so it read a trailing
+`// #lizard forgive` as regex text and counted nothing, where lizard honours it
+and drops the next function. It now reads division there, and the marker is a
+silencer (a test runs real lizard over the three lines in every TypeScript and
+JavaScript file kind and asserts both agree:
+`test_a_forgive_after_a_division_following_of_await_or_a_generic_is_a_silencer_where_lizard_honours_it_in_every_typescript_and_javascript_file_kind`;
+a plain `// note` after each is comment debt:
+`test_a_plain_comment_after_a_division_following_of_await_or_a_generic_is_comment_debt`;
+the gate fails with `1 silencers, baseline allows 0` in a `.ts` and a `.js` file:
+`test_a_forgive_after_a_division_following_of_await_or_a_generic_fails_the_comment_gate_in_a_ts_and_a_js_file`).
+A real regex after each still opens one (`for (const x of /re/g.exec(s))`,
+`await /re/.test(s)` in an async function, `x > /re/.exec(s).length`), each
+with its own test. The reader has no parser, so it picks one reading where the
+line is ambiguous, and
+`test_where_a_slash_after_a_closing_angle_bracket_or_await_is_ambiguous_the_reader_picks_division_for_a_generic_and_a_regex_for_await_with_no_space_after_the_slash`
+names the choices: `of` opens a regex after a binding (`x of /re/`) and not
+after a keyword that takes an expression (`return of / 2`); `await` opens a
+regex when the `/` is not followed by white space (lizard 1.26.1's own scan,
+`js_style_regex_forward_scan.py`, opens one only inside an async function); a
+`>` closes a generic, and the `/` after it divides, when a name or a closing
+bracket stands right before it (`c> / 2`, `x>/2`), and opens a regex after a
+spaced comparison (`x > /re/`) or an arrow (`=>`). The `GENERATED CODE` rule reads comments with the same reader, so it
+now sees `// GENERATED CODE` after those divisions too (`DROPPING_FORMS` in
+`tests/test_typescript_generated_code.py`).
 
-- **A marker the reader misses (the reader issue, #260).** The TypeScript reader
-  takes a `/` after `of`, `await` or a generic's closing `>` (`return of / 2;`,
-  `await / 2`, `a.b<c> / 2`) for the start of a regex, so it reads a trailing
-  `// #lizard forgive` as regex text and counts nothing, where lizard honours
-  it and drops the next function. A function over the limit then passes every
-  gate with its marker uncounted. A test asserts today's miss for those three
-  lines, so fixing the reader flips it.
+**Known differences from lizard.** The one below only over-counts; none lets a
+function through.
+
 - **Markers counted that hide nothing,** each costing a consumer one baseline
   entry. A `//` or `/* */` inside JSX text (`<p>// #lizard forgive</p>`); a `//`
   or `/* */` inside a template literal's `${ }`, where lizard reads the template
