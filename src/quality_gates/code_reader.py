@@ -295,12 +295,30 @@ SWIFT_PIECE = r'(?:\\(?!\()[\s\S]|[^"\\\n])*(?:"|\\\()'
 SWIFT_MULTILINE_PIECE = r'(?:\\(?!\()[\s\S]|(?!""")[^\\])*(?:"""|\\\()'
 SWIFT_INTERPOLATION = ("(", ")")
 
+RAW_STRING_HASH_COUNTS = range(5, 0, -1)
+
+
+def swift_raw_piece(hashes, quotes, multiline):
+    mark = "#" * hashes
+    plain = r"[^\\]" if multiline else r"[^\\\n]"
+    return (rf'(?:\\{mark}(?!\()[\s\S]|(?!{quotes}{mark}){plain}|\\(?!{mark}))*'
+            rf'(?:{quotes}{mark}|\\{mark}\()')
+
+
+def swift_raw_literal(hashes, quotes):
+    mark, piece = "#" * hashes, swift_raw_piece(hashes, quotes, len(quotes) == 3)
+    return Literal(rf'{mark}{quotes}', f'{mark}{quotes}{piece}', Interpolation(SWIFT_INTERPOLATION, piece))
+
+
+SWIFT_RAW_STRINGS = tuple(swift_raw_literal(hashes, quotes)
+                          for hashes in RAW_STRING_HASH_COUNTS for quotes in ('"""', '"'))
+
 SWIFT = Syntax(
     line=("//",),
     block=(("/*", "*/"),),
     nested=True,
     doc=(r"///(?!/)", r"/\*\*(?![*/])"),
-    literals=(
+    literals=SWIFT_RAW_STRINGS + (
         Literal(r'#+"""', r'(#+)"""[\s\S]*?"""\1'),
         Literal(r'#+"', r'(#+)"[^\n]*?"\1'),
         Literal(r'"""', r'"""' + SWIFT_MULTILINE_PIECE,

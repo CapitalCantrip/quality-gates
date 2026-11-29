@@ -339,8 +339,9 @@ any entry it already has, so a coverage outage can neither add debt nor drop it
 (ADR-001's addendum "unmeasured functions (v0.12.0)").
 A Python file `crap` cannot open, parse or decode as UTF-8 is `UNMEASURED` as
 well: named, failing, and listed under `"unmeasured"` in `--json`; so is a
-TypeScript or JavaScript file holding a `GENERATED CODE` comment, where lizard
-stops reading (`cc-check` above). A function
+TypeScript, JavaScript or Swift file holding a `GENERATED CODE` comment, where
+lizard stops reading (`cc-check` above explains it; `cc-check` does not read
+Swift, so `crap --lang swift` is the Swift gate that names it). A function
 behind `#lizard forgive` is not scored for TypeScript, JavaScript or Swift;
 with `no-comments-typescript` or `no-comments-swift` chosen (otherwise uncounted,
 #252) `comment-debt` counts the marker as a silencer.
