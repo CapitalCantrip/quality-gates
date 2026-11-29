@@ -21,6 +21,7 @@ start; the builder can redirect you.
 
 These steps, except `/module-map`, are Matt Pocock's skills
 (github.com/mattpocock/skills), which `qg-skills` copies into the project
-beside this one, so local and cloud sessions both have them. His `code-review` ships as `/review-against-spec`, so it does
-not hide Claude Code's own `/code-review`. Why they are copied: [vendored
+beside this one, so local and cloud sessions both have them. His `code-review`
+ships as `/review-against-spec`, so it does not hide Claude Code's own
+`/code-review`. Why they are copied: [vendored
 skills](references/vendored-skills.md).

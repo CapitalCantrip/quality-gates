@@ -61,8 +61,7 @@ interface, depth, seam, adapter, the deletion test) and use its terms exactly.
    agreed comment.
 
 When the map changes during a build, run these steps again on the same
-comment: edit it, add a dated line under **Choices** saying what changed, and
-post a new agreeing reply before the map file changes.
+comment, as the reference's § The map comment says.
 
 Done when the agreed map is on the spec issue and in the map file, and the next
 step is `/to-tickets <spec issue>` with the skeleton ticket first.
