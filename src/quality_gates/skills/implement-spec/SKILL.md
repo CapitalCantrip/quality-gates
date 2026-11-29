@@ -40,3 +40,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 9. Once a re-check comes back clean, mark the draft PR ready for review, if one exists. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
 10. Clean up all **implementer subagent** worktrees.
+
+## Agents, the module map and shape checks
+
+This section is ours (quality-gates), added after the copied steps above.
+
+- **Agents.** Spawn each **implementer subagent** as the `implementer` agent and make each review round with the `reviewer` agent. Pass Opus at medium effort to the implementer for the skeleton ticket and for any ticket that changes an interface or the wiring; every other ticket runs on the agent's own model.
+- **The map.** A build of four or more tickets, or any build that runs tickets in parallel, needs a `## Module map` comment on the spec issue (the `module-map` skill). Without one, stop before step 4 and tell the user to run `/module-map`. A smaller build without a map runs one ticket at a time.
+- **The parallel rule.** Run tickets in parallel only when the map is agreed, the skeleton ticket is merged, the tickets fill in different modules, and none changes an interface or the wiring. A ticket that changes either runs alone, and the map is updated before the next ticket starts.
+- **Shape checks.** Pause the frontier: start no new ticket after the skeleton ticket merges, after each parallel batch merges (a batch of fewer than four waits until four tickets have merged since the last check), or when the map changes. Spawn the `reviewer` for a shape check of the integration branch against the map. When it reports drift, one `implementer` fixes it on the integration branch; then resume the frontier. Done when a shape check reports no drift.
+- **The cost of not preventing.** When the build is done, post a closing comment on the spec issue with two numbers: the review rounds, and the rework commits made after the build was first reported done. They are for the user to read, never a target for a subagent.
