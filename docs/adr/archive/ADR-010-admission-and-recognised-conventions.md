@@ -275,6 +275,8 @@ because it describes the file to the compiler.
 
 Amends: [The comment gate in more languages](#the-comment-gate-in-more-languages)
 
+Amended by: [Addendum 2026-11-29: a Python silencer is read in a comment only (#271)](#addendum-2026-11-29-a-python-silencer-is-read-in-a-comment-only-271)
+
 Settled at the 3a ticket cut (#195, plan #232) after the review of 2026-11-25
 showed a function at CC 8 with six untested branches under `# pragma: no cover`
 passing `crap`: the pragma took those lines out of the coverage report and the
@@ -882,3 +884,47 @@ requirements need another coverage; it then moves its own requirement or
 installs with `uv tool install`. `pip install coverage` in a consumer's own CI
 (the `setup-standards` CI templates) is the consumer's own install and is not
 changed here.
+
+## Addendum 2026-11-29: a Python silencer is read in a comment only (#271)
+
+Amends: [Addendum 2026-11-26: silencers, a second kind of finding](#addendum-2026-11-26-silencers-a-second-kind-of-finding)
+
+Settled in the brief of #271 (plan #232, sprint 3b): text inside a
+string is never a silencer. The first silencers addendum read Python's from the
+physical source lines "as coverage.py matches them", so a pragma in a string or
+docstring counted. That made a string a silencer and let a real comment hide
+beside it: with `silencer-baseline.json` at `{"pkg/a.py": 1}`, both
+`s = "# pragma: no cover"` and `s = "# pragma: no cover"  # a real comment` read
+as one silencer, and the new comment passed (run 2026-11-29 on `main` at
+063da42). TypeScript, Swift and Rust already skip string text.
+
+**A Python silencer is `# pragma: no cover` or `# pragma: no branch` in a
+comment token.** The reader takes the tokenizer's `COMMENT` tokens, the ones the
+comment reader already counts, and matches `PYTHON_SILENCER` against each, at
+the token's own line. A string of any form (single, double, triple-quoted,
+f-string, byte or raw, on one line or across several) is never read, so a line
+holding such a string and a real comment counts that comment as comment debt. A
+pragma comment after a string still counts, on the line it is on. The pattern
+and the set of pragmas that count are unchanged.
+
+**Known gap, out of scope here:** coverage.py itself still excludes a line whose
+string holds the pragma, so such a line hides code from `crap` without counting
+as a silencer. That is the gap the 2026-11-26 addendum's rejected alternative
+("Finding silencers only in the comment list") named; the decision above takes
+it, as it does for TypeScript's markers in strings.
+
+**What a consumer sees.** A silencer baseline that recorded a string as a
+silencer now has an entry above the count: `comment-debt` prints
+`PAID <file>: <n> silencers, baseline still says <m>` and exits 1 until
+`comment-debt --update` lowers it. A line that held a string and a real comment
+now fails as `comment lines`, as any new comment does.
+
+**Evidence.** The new tests in `tests/test_silencers.py` fail ten times (one per string form
+and one per case) on the line reader and pass on the token reader. The runs on this branch with the baseline
+at `{}`, in a fresh git project with `pyproject.toml`, 2026-11-29:
+`s = "# pragma: no cover"`, `'...'`, `f"{1} # pragma: no cover"` and `"""..."""`
+each print `comment debt: 0 lines in 0 files, none new`, exit 0;
+`s = "# pragma: no cover"  # a real comment` prints
+`FAIL pkg/a.py: 1 comment lines, baseline allows 0 — lines 2`, exit 1, with the
+baseline at `{}` and at `{"pkg/a.py": 1}`; `x = 1  # pragma: no cover` still
+prints `FAIL pkg/a.py: 1 silencers, baseline allows 0 — lines 2`.
