@@ -69,8 +69,8 @@ tracer-bullet ticket that fills in modules the walking skeleton already holds.
 ### When tickets run in parallel
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
-the tickets fill in different modules, and none changes an interface or the
-wiring. A ticket that changes either runs alone. When it changes the map,
+the tickets fill in different modules, none changes an interface or the
+wiring, and the run's concurrency setting allows more than one live subagent. A ticket that changes either runs alone. When it changes the map,
 `/module-map` runs again and the builder agrees the change before the next
 ticket starts.
 
@@ -87,7 +87,9 @@ ticket starts.
   its own, merged the way a ticket is merged, with CI passing. Another shape
   check follows, and new tickets start only when one reports no drift.
 - **The final review is separate.** Once every ticket is complete and the last
-  shape check has reported no drift, the whole build gets its final review.
+  shape check has reported no drift, the whole build gets its final review. A
+  ticket that ships as its own pull request is reviewed by a fresh `reviewer`
+  before its merge instead, and the final review leaves it out.
 
 ### The agents' module rules
 
@@ -109,6 +111,23 @@ side project, a throwaway prototype), each with a one-line reason. An agent
 may propose an entry; only the builder approves one. Agents and shape checks
 leave those folders alone.
 <!-- /rule:shaping-a-build -->
+
+## Concurrency, review placement and hard failures
+
+Source: [ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec).
+The rules are in the `implement-spec` section of ours.
+
+- **A run states its concurrency first:** `serial` (one live subagent at a
+  time) unless the kickoff sets `at most N`. Every spawn obeys it, and a
+  running subagent is left to finish.
+- **Review placement follows the ticket.** A ticket that names its own pull
+  request gets a fresh `reviewer` before its merge, round by round until no
+  hard finding remains. A ticket merged into the integration branch is covered
+  by the end-of-branch review and its re-checks.
+- **A hard failure goes to the `diagnoser`.** An `implementer` that still has a
+  failing test or gate after one attempted fix stops and reports; the
+  `diagnoser` returns a root cause, and an `implementer` fixes it. The run
+  stops for the builder only when the `diagnoser` cannot confirm a cause.
 
 ## The cost of not preventing
 

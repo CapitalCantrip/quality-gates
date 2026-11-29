@@ -63,6 +63,18 @@ before confirming green (it was green).
 the merge command `gh pr merge --merge` becomes
 `gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge`.
 
+### `implement-spec` takes its concurrency from a setting
+
+**Why:** upstream asks for "maximum concurrency"; the builder wants one live
+subagent at a time unless a kickoff says otherwise (#278).
+
+**How to redo:** in `src/quality_gates/skills/implement-spec/SKILL.md`, the
+paragraph on **implementer subagents** says they run in the background "within
+the run's concurrency setting (**Concurrency**, below)", and step 6 kicks off
+implementer subagents "as many as the concurrency setting and the parallel rule
+allow". The phrase "maximum concurrency" appears nowhere; the setting is the
+**Concurrency** rule of our section.
+
 ### `implement-spec` gains a section of ours: agents, the module map and shape checks
 
 **Why:** an 11-ticket build in a consumer project, and builds in this repo,
@@ -83,7 +95,12 @@ branch> --head <ticket branch>` (`--head` because the merger does not run
 from the ticket's worktree). It conflicts with an upstream update when
 that update adds its own closing section, reworks the frontier or the worktree
 and merge handling in steps 4 to 6, or names its own agents or review loop;
-then reconcile the section's five rules with the new steps.
+then reconcile the section's rules with the new steps.
+The **Concurrency**, **Review placement** and **Hard failures** rules go with
+the section, word for word: they say how every spawn is limited, that a ticket
+with its own PR is reviewed before step 5's merge so steps 7 and 8 cover only
+the rest, and that a failure the implementer cannot explain goes to the
+`diagnoser`.
 
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 

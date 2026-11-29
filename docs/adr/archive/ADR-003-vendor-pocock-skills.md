@@ -90,7 +90,7 @@ bumping their pin; their `qg-skills --check` test fails until they rerun
 ## Current rule, restated 2026-10-12: the vendored skills
 
 Amends: [Decision](#decision)
-Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec)
+Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec), [Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off](#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)
 
 `qg-skills` ships 17 of Matt Pocock's skills beside the standards skills, copied
 from `mattpocock/skills` at one pinned commit:
@@ -154,3 +154,19 @@ the frontier for shape checks. It is appended rather than woven into his
 steps, so an upstream update keeps his text word for word and the section is
 re-appended. `docs/upstream-adaptations.md` lists it with how to redo it.
 ([ADR-014](ADR-014-module-map-and-shape-checks.md))
+
+## Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off in `implement-spec`
+
+Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-restated-2026-10-12-the-vendored-skills)
+
+`implement-spec` changes in three more ways. His line 17 and step 6 asked for
+"maximum concurrency"; they now point at a setting the run states first:
+`serial` (one live subagent at a time) unless the kickoff sets `at most N`,
+which every spawn obeys. His step 7 reviews the whole integration branch once;
+that stays for tickets merged into it, and a ticket that names its own pull
+request gets a fresh `reviewer` before its merge instead, under step 8's
+re-check rules. A failure the `implementer` cannot explain after one attempted
+fix goes to the shipped `diagnoser`, and the run stops for the builder only
+when it cannot confirm a cause. Two copied lines change and the rest is added
+to our section, so an update redoes the two lines and re-appends the section.
+`docs/upstream-adaptations.md` lists both with how to redo them.

@@ -24,6 +24,7 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 
 - Follow the repo's own comment policy exactly; where it has none, write no code comments.
 - Put new code in the module the module map names (the spec's Module map comment, then the project's module map file: the one its CLAUDE.md, AGENTS.md or decisions index names, else `docs/module-map.md`). Create a new module only when the map names it (with no map, a concept in GLOSSARY.md). Never one module per ticket. When the ticket seems to need a module the map lacks, an adapter included, stop and report what that module would hold, and build none of it. Leave the folders the map lists as outside it alone.
+- When a test or gate still fails and the cause is not understood after one attempted fix, stop and report instead of trying a second fix (*attack the premise*); the orchestrator hands the report to the `diagnoser`. A routine red-green failure stays in your own loop.
 - Match the surrounding hand-formatted style; leave formatters (cargo fmt, prettier, black) unrun.
 - Keep history intact: back up a file with `cp f f.bak` and delete the copy afterwards, in place of `git checkout --`, `git restore`, `git stash` or `git reset`.
 - Change a threshold, counting tool, gate scope or standard only when the brief asks; when a change seems unavoidable, stop and say so. A change to a standard gets an ADR or a dated addendum.
@@ -36,6 +37,7 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 - Commits (hash and subject).
 - Each acceptance criterion with its evidence: test name, `file:line`, and before/after command output where the criterion is about behaviour.
 - Gate and suite output.
+- On a stop after one attempted fix: the symptom, the exact reproduction and the fix you tried.
 - Design choices the brief did not settle, and any deviation with its reason.
 - Suggested CHANGELOG text, including what a consumer does on bumping the pin.
 - Anything you could not verify.

@@ -44,8 +44,8 @@ tracer-bullet ticket that fills in modules the walking skeleton already holds.
 ### When tickets run in parallel
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
-the tickets fill in different modules, and none changes an interface or the
-wiring. A ticket that changes either runs alone. When it changes the map,
+the tickets fill in different modules, none changes an interface or the
+wiring, and the run's concurrency setting allows more than one live subagent. A ticket that changes either runs alone. When it changes the map,
 `/module-map` runs again and the builder agrees the change before the next
 ticket starts.
 
@@ -62,7 +62,9 @@ ticket starts.
   its own, merged the way a ticket is merged, with CI passing. Another shape
   check follows, and new tickets start only when one reports no drift.
 - **The final review is separate.** Once every ticket is complete and the last
-  shape check has reported no drift, the whole build gets its final review.
+  shape check has reported no drift, the whole build gets its final review. A
+  ticket that ships as its own pull request is reviewed by a fresh `reviewer`
+  before its merge instead, and the final review leaves it out.
 
 ### The agents' module rules
 
