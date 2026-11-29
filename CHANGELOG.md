@@ -11,6 +11,7 @@
 - **`qg-agent-docs` scaffolds `CODING_STANDARDS.md` at the project root when none exists (#304).** It holds a heading and one sentence for the project's review rules; an existing file is kept byte for byte. Run `qg-skills` and `setup-standards`, and commit the new file.
 - **The gate skills point at one fix order and no longer advise extracting helpers (#228, #201).** A function that fails `cc-check` or `crap` is fixed in this order, written once in the `standards` principle *fix order*: delete branches, give a repeated rule one home, check input once where it enters, write the missing test for CRAP, and split only along a real idea by the deletion test. `crap`, `cc-python`, `cc-typescript`, `cc-swift` and `cc-rust` link it. Run `qg-skills` and commit `.claude/`.
 - **_Stop and report_ has a second trigger (#183).** Two review rounds in a row that end with hard findings call for `/retro` before a third round, commits or not. No action beyond the `qg-skills` run above.
+- **Reviews now check for weakened tests and gate-dodging splits (#125, #228).** The `standards` skill has a *review checks* page with two checks: whether a changed test checks less than before (including each accepted planted bug whose reason does not hold), and whether a function was split only to pass `cc-check` or `crap`. The `reviewer` agent and `/implement-spec` step 7 name the page as a standards source, and the review's report carries one output line per check. Run `qg-skills` and commit `.claude/`.
 
 ## 0.16.0 — 2026-11-30
 

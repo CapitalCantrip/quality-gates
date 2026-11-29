@@ -501,6 +501,15 @@ line here, and the pages it names in the `standards` skill.
   correction a second time", since two rounds can find two different
   problems.
 - **#125: every review checks whether a changed test got weaker,** on the
-  *review checks* page.
+  *review checks* page. Built: the page holds two checks, *a test got weaker*
+  (each changed test compared with its previous version, and each accepted
+  planted bug whose reason does not hold; output line "no test got weaker", or
+  which did and why) and *split to pass a gate* (a new function with one
+  caller, added in the change that cleared a CC or CRAP failure, tested with
+  the fix order's deletion test; a judgement call, never hard). The checks live
+  in `standards`, the shipped `reviewer` agent's step 2 and `implement-spec`
+  step 7 name the page as a standards source when they run
+  `review-against-spec`, and `review-against-spec` is not edited, since its
+  Standards sub-agent reads the sources it is given.
 - **#229: a project's review rules live in `CODING_STANDARDS.md`,** numbered,
   each with its reason and its source, and a review cites them by number.

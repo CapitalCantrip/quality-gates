@@ -163,6 +163,9 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   the symptom, the reproduction, the fix it tried (left uncommitted), its
   worktree path, its branch and the last commit before the attempt; the `diagnoser` agent then looks for the root cause, read-only
   ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)).
+- **The reviewer makes the `standards` review checks.** Its review step names
+  the *review checks* page as a standards source for `review-against-spec`, and
+  its report carries each check's output line.
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The

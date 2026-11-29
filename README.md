@@ -453,7 +453,8 @@ model each runs on). They are part of the core.
 - `implementer`: builds one ticket test-first on the branch it is given and
   commits without pushing.
 - `reviewer`: reviews a branch against its spec and the repo's standards,
-  read-only, with real-run evidence.
+  including the `standards` skill's review checks, read-only, with real-run
+  evidence.
 - `debt-payer`: pays down one batch of comment, complexity or coverage debt
   without changing behaviour.
 - `diagnoser`: finds a bug's root cause with evidence, without fixing it;

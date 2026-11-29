@@ -42,6 +42,17 @@ after the `review-against-spec` call, add the call to Claude Code's own
 `code-review` with `high`, and have the one implementer subagent fix the
 findings of both.
 
+### `implement-spec` names the review checks page in step 7
+
+**Why:** `review-against-spec` reads only the standards sources it is given and
+repo documents such as `CODING_STANDARDS.md`; nothing leads a review to the
+`standards` skill's checks, such as whether a changed test got weaker (#125).
+
+**How to redo:** in step 7 of `src/quality_gates/skills/implement-spec/SKILL.md`,
+after "call the Skill tool with `review-against-spec` on the integration
+branch", add "naming the `standards` skill's *review checks* page
+(`.claude/skills/standards/review-checks.md`) as a standards source".
+
 ### `implement-spec` counts a nits-only re-check as clean
 
 **Why:** on sprint 3b the second and third re-checks found only nits. Each was

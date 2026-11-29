@@ -373,5 +373,92 @@ class StopAndReportTriggers(unittest.TestCase):
         self.assertNotIn(TWO_ROUNDS, page)
 
 
+AGENTS = ROOT / "src/quality_gates/agents"
+REVIEW_CHECKS_PAGE = "`.claude/skills/standards/review-checks.md`"
+REVIEW_CHECKS_NAME = "*review checks*"
+WEAKENED_SHAPES = ("an exact value replaced by a type check", "an assertion removed", "a case dropped")
+NO_WEAKENED_LINE = "no test got weaker"
+NO_SPLIT_LINE = "no split to pass a gate"
+
+
+def review_checks_checks():
+    page = (STANDARDS / "review-checks.md").read_text(encoding="utf-8")
+    return {flat(block.split("\n", 1)[0]): flat(block) for block in page.split("\n## ")[1:]}
+
+
+def step_seven():
+    text = (SKILLS / "implement-spec/SKILL.md").read_text(encoding="utf-8")
+    return flat(text.split("\n7. ", 1)[1].split("\n8. ", 1)[0])
+
+
+class ReviewChecks(unittest.TestCase):
+    def test_the_page_has_two_checks_each_saying_what_to_compare_and_its_output_line(self):
+        checks = review_checks_checks()
+        self.assertEqual(sorted(checks), ["A test got weaker", "Split to pass a gate"])
+        for name, text in checks.items():
+            self.assertIn("**Compare:**", text, name)
+            self.assertIn("**Output line:**", text, name)
+
+    def test_the_weakened_test_check_compares_each_changed_test_with_its_previous_version_and_names_three_shapes(self):
+        text = review_checks_checks()["A test got weaker"]
+        self.assertIn("previous version", text)
+        for shape in WEAKENED_SHAPES:
+            self.assertIn(shape, text)
+
+    def test_the_weakened_test_check_has_one_output_line_for_no_weakening_or_which_test_and_why(self):
+        text = review_checks_checks()["A test got weaker"]
+        self.assertIn(f'"{NO_WEAKENED_LINE}"', text)
+        self.assertIn("which test got weaker and why", text)
+
+    def test_the_weakened_test_check_covers_each_accepted_planted_bug_whose_reason_does_not_hold(self):
+        text = review_checks_checks()["A test got weaker"]
+        self.assertIn("accepted planted bug (equivalent mutant)", text)
+        self.assertIn("a test needs writing", text)
+
+    def test_the_split_check_is_a_judgement_call_that_applies_the_fix_orders_deletion_test(self):
+        text = review_checks_checks()["Split to pass a gate"]
+        self.assertIn("one caller", text)
+        self.assertIn("deletion test", text)
+        self.assertIn("](principles/fix-order.md)", text)
+        self.assertIn("judgement call", text)
+        self.assertIn(f'"{NO_SPLIT_LINE}"', text)
+
+    def test_the_split_check_leaves_the_fix_orders_steps_and_signs_to_the_fix_order(self):
+        text = review_checks_checks()["Split to pass a gate"]
+        for phrase in ("one rule, one home", "`_handle_rest`", "long argument list"):
+            self.assertNotIn(phrase, text)
+
+    def test_the_review_checks_are_written_once_in_the_shipped_skills_and_agents(self):
+        holders = sorted(
+            path.relative_to(ROOT / "src/quality_gates").as_posix()
+            for path in (ROOT / "src/quality_gates").rglob("*.md")
+            if WEAKENED_SHAPES[0] in flat(path.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(holders, ["skills/standards/review-checks.md"])
+
+    def test_the_reviewer_agent_names_the_review_checks_page_as_a_standards_source_for_its_review(self):
+        steps = flat((AGENTS / "reviewer.md").read_text(encoding="utf-8").split("## Steps", 1)[1].split("## Rules", 1)[0])
+        review_step = steps.split(" 2. ", 1)[1].split(" 3. ", 1)[0]
+        self.assertIn("`review-against-spec`", review_step)
+        self.assertIn(REVIEW_CHECKS_NAME, review_step)
+        self.assertIn(REVIEW_CHECKS_PAGE, review_step)
+
+    def test_the_reviewer_report_carries_each_review_checks_output_line(self):
+        report = flat((AGENTS / "reviewer.md").read_text(encoding="utf-8").split("## Report", 1)[1])
+        self.assertIn(REVIEW_CHECKS_NAME, report)
+        self.assertIn(NO_WEAKENED_LINE, report)
+
+    def test_implement_spec_step_7_names_the_review_checks_page_for_its_review_against_spec_call(self):
+        step = step_seven()
+        before_code_review = step.split("Claude Code's own `code-review`", 1)[0]
+        self.assertIn("`review-against-spec`", before_code_review)
+        self.assertIn(REVIEW_CHECKS_NAME, before_code_review)
+        self.assertIn(REVIEW_CHECKS_PAGE, before_code_review)
+
+    def test_review_against_spec_is_not_edited_to_name_the_review_checks_page(self):
+        for path in (SKILLS / "review-against-spec").rglob("*.md"):
+            self.assertNotIn("review checks", flat(path.read_text(encoding="utf-8")).lower(), path.name)
+
+
 if __name__ == "__main__":
     unittest.main()
