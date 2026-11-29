@@ -185,7 +185,9 @@ Violations of a gate that existed when the gate was adopted.
 
 **Baseline**:
 The committed record of a gate's debt; the gate fails only on what is new or
-worse, and on paid debt not yet recorded.
+worse, and on paid debt not yet recorded. A gate has one baseline, shared by
+every language it checks; a run judges only its own language's entries and
+keeps the rest, including those of a language no longer checked.
 _Avoid_: allowlist, ignore file, suppression
 
 **Recorded reason**:
