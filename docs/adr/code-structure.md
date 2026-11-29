@@ -86,8 +86,9 @@ entry of a file that is also unmeasured (`ratchet.owed_counts`). Setup puts
 the result among its planned changes when it switches a comment language on,
 so recording and choosing are one step, while `--update` still only lowers.
 Both write through one function, `ratchet.surviving`, which decides which
-stored entries survive: the counts still owed, an unmeasured file's entry, and
-every entry outside the files the write covers; it drops any entry of zero, so
+stored entries survive: the counts still owed, an unmeasured file's entries
+as stored (with no new entry in that file), and every entry outside the files
+the write covers; it drops any entry of zero, so
 no write keeps one. A new rule about what a write keeps goes there and nowhere
 else. A gate may say which baseline paths it covers: entries outside them are
 not judged and `--update` writes them back as they were, less any entry of

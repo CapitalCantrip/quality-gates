@@ -762,12 +762,23 @@ keep any entry its functions have and record none for the file, on the plain
 check, `--update` and `--rerecord`. `crap --json` lists it under
 `"unmeasured"`. Functions lizard did list for it are scored as before.
 
+**A stopped file's entries are frozen.** While the file is unmeasured, every
+write (`--update`, `--rerecord`, and a first write with no baseline file) keeps
+each entry its functions already have at its stored number and records no new
+one, even for a function lizard listed and scored over the threshold: lizard
+did not read the whole file, so no number from it is the file's own. The rule
+lives in `ratchet.surviving`, the one place that decides what a write keeps; a
+Python file that cannot be read has no listed functions, so nothing changes for
+it.
+
 **Each language brings its own rule.** The complexity scan holds one rule per
 lizard language for where lizard stops, keyed by registry name. #275 builds the
 path with no rule in it, so no language changes yet; the TypeScript and
-JavaScript rule (#276) and the Swift rule (#277) each recognise the comment in
+JavaScript rule (#276) and the Swift rule (#277) will recognise the comment in
 their own comment syntax, read through the shared code reader (ADR-011 addendum
-2026-11-29). A file the rule cannot open is left to lizard as before.
+2026-11-29). A file the rule cannot open is left to lizard as before; a file the
+rule opens but cannot read (the errors that make a Python file unreadable) is
+unmeasured with the unreadable-file reason.
 
 **Rejected.**
 
