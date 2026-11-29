@@ -165,12 +165,14 @@ Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-r
 which every spawn obeys. His step 7 reviews the whole integration branch once;
 that stays for tickets merged into it, and a ticket that names its own pull
 request is built on its PR's base and gets a fresh `reviewer` before its
-branch is pushed instead, under step 8's re-check rules; the skill's **Review
-placement** rule is the full list of where it differs from step 8. A failure
+branch is pushed instead, under step 8's re-check rules, except that one
+waiting on a ticket merged into the integration branch pauses for the builder
+first; the skill's **Review placement** rule is the full list of where it
+differs from step 8. A failure
 the `implementer` cannot explain after one attempted fix, or a merger's failing
 CI checks, goes to the shipped `diagnoser`, once per ticket, and the run
 pauses the ticket for the builder when it cannot confirm a cause or the fix
-fails again. Five copied lines change (line 17, step 6, two lines of step 4 and
-step 5's merge target) and the rest is added to our section, so an update
-redoes the five lines and re-appends the section.
+fails again. Copied lines change in line 17, step 6, step 4, step 5 and step 8
+(the revert of a fix round) and the rest is added to our section, so an update
+redoes those lines and re-appends the section.
 `docs/upstream-adaptations.md` lists both with how to redo them.
