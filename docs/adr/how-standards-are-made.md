@@ -84,9 +84,14 @@ project.
   give a repeated rule one home, check input once, write the missing test (for
   CRAP), and split only along a real idea that passes the deletion test. The
   five gate skills point at it and no longer advise extracting helpers.
-- **Decided, not built yet: the review checks.** Every review makes the same
-  checks, and a project's review rules live in `CODING_STANDARDS.md`; the
-  `standards` skill holds a stub page for the checks.
+- **The review checks.** Every review makes the same two checks, on a page of
+  the `standards` skill: whether a changed test got weaker, and whether a split
+  was made to pass a gate. The shipped `reviewer` agent and `implement-spec`
+  step 7 name the page as a standards source when they run
+  `review-against-spec`, which is not edited. Each check ends in an output line
+  the report carries.
+- **Decided, not built yet: a project's review rules live in
+  `CODING_STANDARDS.md`.**
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 
 ## The escape log
