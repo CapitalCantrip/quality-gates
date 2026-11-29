@@ -98,7 +98,8 @@ def unread_finding(file: str, kind: str, reason: str = UNREAD, advice: str = "")
 
 
 def stopped_finding(file: str, kind: str, reason: str) -> ratchet.Finding:
-    return unread_finding(file, kind, reason, STOPPED_FILE_BLOCKS_UPDATE)
+    advice = "" if reason == RULE_COULD_NOT_READ else STOPPED_FILE_BLOCKS_UPDATE
+    return unread_finding(file, kind, reason, advice)
 
 
 def unread_findings(found: Scan, kind: str) -> list:

@@ -923,7 +923,8 @@ The pattern and the set of pragmas that count are unchanged.
 
 **What a consumer sees.** Silencer counts are as in the last release. A line
 that held a string with the pragma and a real comment now fails as
-`comment lines`, as any new comment does.
+`comment lines`, as any new comment does, and so does a docstring or
+bare-string line holding the pragma, which the last release left out.
 
 **Evidence.** The real run of coverage.py 7.10.7 on a function whose untaken
 branch held `a = "# pragma: no cover"`, `b = 'x # pragma: no cover'`, a
