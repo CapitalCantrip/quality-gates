@@ -157,10 +157,12 @@ material, and a personal learning record kept outside the repo
 
 | The work... | Start with | Then |
 |---|---|---|
-| won't fit in one agent session | `/wayfinder` | `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement-spec` |
+| won't fit in one agent session | `/wayfinder` | `/grill-with-docs`, `/to-spec`, `/module-map`, `/to-tickets`, `/implement-spec` |
 | fits in one session but touches several parts of the code | `/grill-with-docs` | `/to-spec`, `/implement` |
 | is smaller than that | `/tdd`, or `/diagnosing-bugs` for a defect | |
 
+`/module-map` runs when the build will be four or more tickets or will run
+tickets in parallel ([ADR-014](docs/adr/archive/ADR-014-module-map-and-shape-checks.md)).
 Every route ends with `/review-against-spec`, then the gates. The size rule and
 the principles ship as the `standards` skill, and Matt Pocock's skills for each
 step ship beside it, so a cloud session has them too
