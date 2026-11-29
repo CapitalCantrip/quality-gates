@@ -59,6 +59,8 @@ A function already over the limit gets `// swiftlint:disable:next cyclomatic_com
 
 lizard, which `crap --lang swift` runs, drops the next function that ends after a `// #lizard forgive` comment, so `crap` never scores it. Add none: with `no-comments-swift` chosen `comment-debt` counts it as a silencer too, in the same baseline, and a new one fails the gate.
 
+A comment containing `GENERATED CODE` makes lizard stop reading the file there, so `crap --lang swift` names the file `UNMEASURED` and fails; the [complexity ceiling](references/complexity-ceiling.md) says what is scored and how to clear it.
+
 Done when `comment-debt` passes with the disable lines in place (with `no-comments-swift` chosen) and `swiftlint lint` reports no error.
 
 ## Architectural constraints — apply when writing new Swift in this session

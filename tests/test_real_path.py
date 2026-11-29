@@ -131,6 +131,30 @@ class FallbackTest(unittest.TestCase):
     def test_a_path_that_does_not_exist_keeps_the_resolved_path(self):
         self.assertEqual(real_path("/nowhere/Mod.py"), "/nowhere/Mod.py")
 
+    def test_a_path_that_is_a_symlink_loop_is_a_tool_error_naming_the_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            os.symlink(root / "l2", root / "l1")
+            os.symlink(root / "l1", root / "l2")
+            with self.assertRaises(ToolError) as raised:
+                real_path(str(root / "l1"))
+        self.assertEqual(str(raised.exception), f"cannot resolve path {str(root / 'l1')!r}: Symlink loop from {str(root / 'l1')!r}")
+
+    def test_a_path_below_a_symlink_loop_is_a_tool_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            os.symlink(root / "l2", root / "l1")
+            os.symlink(root / "l1", root / "l2")
+            with self.assertRaises(ToolError) as raised:
+                real_path(str(root / "l1" / "missing.py"))
+        self.assertIn("Symlink loop from", str(raised.exception))
+
+    def test_a_link_to_a_file_that_does_not_exist_resolves_to_where_it_points(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            os.symlink(root / "gone.py", root / "link.py")
+            self.assertEqual(real_path(str(root / "link.py")), str(root / "gone.py"))
+
     def test_a_path_the_locale_cannot_encode_is_a_tool_error_naming_it(self):
         refused = UnicodeEncodeError("ascii", "café.py", 3, 4, "ordinal not in range(128)")
         with patch.object(Path, "resolve", side_effect=refused):

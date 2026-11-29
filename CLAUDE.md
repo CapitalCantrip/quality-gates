@@ -31,7 +31,7 @@ only to learn why something was decided.
   through the manifest module, baselines and reasons through the ratchet,
   coverage pairing through the matcher. When the module you need does not
   exist yet, stop and ask rather than add a second copy.
-- **Python 3.9 is the floor.** CI runs 3.9 and 3.12; the consumers include
+- **Python 3.9 is the floor.** CI runs 3.9, 3.12, 3.13 and 3.14; the consumers include
   system Python on macOS.
 
 ## Run

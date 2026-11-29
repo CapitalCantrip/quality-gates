@@ -1,3 +1,4 @@
+import errno
 import json
 import os
 import sys
@@ -12,6 +13,7 @@ from quality_gates.errors import TOOL_ERROR_EXIT, ToolError, Untagged, shown, wr
 from quality_gates.real_path import real_path
 
 KEY_SEPARATOR = "::"
+NOT_THERE = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
 MISSING_BASELINE = "No baseline at {}. Run with --update to create one."
 BAD_BASELINE = "bad baseline {}: {}"
 NOT_AN_OBJECT = "must be an object, got {}"
@@ -28,7 +30,6 @@ UNMEASURED_ADVICE = (
     "Unmeasured functions fail the gate. Measure their files or take them out of the scan; "
     "the baseline keeps any entry they already have and records none for them."
 )
-
 UNREAD_ADVICE = (
     "Unmeasured files fail the gate. Fix them or take them out of the scan; "
     "the baseline keeps any entry their functions already have and records none for them."
@@ -67,6 +68,7 @@ class Finding:
     kind: str
     display: str
     reason: str = ""
+    advice: str = ""
 
 
 @dataclass(frozen=True)
@@ -198,17 +200,28 @@ def held_back(stored: Optional[dict], covers: Callable[[str], bool]) -> dict:
     return {key: number for key, number in (stored or {}).items() if not covers(Location.from_key(key).file)}
 
 
-def surviving(stored: Optional[dict], result: Result, covers: Callable[[str], bool]) -> dict:
+def unmeasured_files_in(result: Result) -> set:
+    return {verdict.location.file for verdict in result.having(Outcome.UNMEASURED) if verdict.location.function is None}
+
+
+def frozen(stored: dict, dark: set) -> dict:
+    return {key: number for key, number in stored.items() if Location.from_key(key).file in dark}
+
+
+def unmeasured_allowances(stored: dict, result: Result) -> dict:
+    dark = unmeasured_files_in(result)
+    allowed = {verdict.location.key: verdict.allowed for verdict in result.having(Outcome.UNMEASURED)
+               if verdict.allowed and verdict.location.file not in dark}
+    return {**allowed, **frozen(stored, dark)}
+
+
+def surviving(stored: dict, result: Result, covers: Callable[[str], bool]) -> dict:
     kept = {verdict.location.key: verdict.now for verdict in result.verdicts if owes(verdict)}
-    unmeasured = {
-        verdict.location.key: verdict.allowed
-        for verdict in result.having(Outcome.UNMEASURED)
-        if verdict.allowed
-    }
-    return {key: number for key, number in sorted({**held_back(stored, covers), **kept, **unmeasured}.items()) if number}
+    survivors = {**held_back(stored, covers), **kept, **unmeasured_allowances(stored, result)}
+    return {key: number for key, number in sorted(survivors.items()) if number}
 
 
-def lowered(result: Result, stored: Optional[dict] = None, covers: Callable[[str], bool] = covers_every_file) -> dict:
+def lowered(result: Result, stored: dict, covers: Callable[[str], bool] = covers_every_file) -> dict:
     return surviving(stored, result, covers)
 
 
@@ -265,9 +278,19 @@ def stored_to_write(file: Path, updating: bool, rerecording: bool, out=None) -> 
     return stored
 
 
+def is_there(file: Path) -> bool:
+    try:
+        file.stat()
+    except OSError as error:
+        if error.errno in NOT_THERE:
+            return False
+        raise
+    return True
+
+
 def stored_baseline(file: Path, updating: bool, out=None) -> Optional[dict]:
     try:
-        if not file.exists():
+        if not is_there(file):
             return absent(file, updating, out)
         data = file.read_bytes()
     except OSError as error:
@@ -326,6 +349,10 @@ class Settled:
     def reasons(self) -> dict:
         return {finding.location.key: finding.reason for finding in self.findings if finding.reason}
 
+    @cached_property
+    def advices(self) -> dict:
+        return {finding.location.key: finding.advice for finding in self.findings if finding.advice}
+
     def shown(self, verdict: Verdict) -> str:
         return self.displays[verdict.location.key]
 
@@ -341,7 +368,7 @@ def settle(find: Callable[[], list], file: Path, updating: bool, root=None, out=
     result = judge(findings, judged)
     if not updating or result.having(Outcome.FAILED):
         return Settled(findings, result, unmeasured)
-    written = lowered(result, stored, covers)
+    written = lowered(result, stored or {}, covers)
     write(file, written, out)
     return Settled(findings, judge(findings, without(written, held)), unmeasured, written)
 
@@ -411,7 +438,8 @@ def describe_unread(findings, out):
 
 def advice_for(unmeasured, settled: Settled, wording: Wording) -> list:
     unread = [verdict.location.key in settled.reasons for verdict in unmeasured]
-    return ([wording.unmeasured_advice] if not all(unread) else []) + ([UNREAD_ADVICE] if any(unread) else [])
+    own = sorted({settled.advices[verdict.location.key] for verdict in unmeasured if verdict.location.key in settled.advices})
+    return ([wording.unmeasured_advice] if not all(unread) else []) + ([UNREAD_ADVICE] if any(unread) else []) + own
 
 
 def describe_unmeasured(settled: Settled, out, wording: Wording):
@@ -443,6 +471,8 @@ def describe_update(settled: Settled, out, wording: Wording):
         out.write(wording.refusal)
         return
     wording.recorded(settled.recorded, out)
+    if settled.failed:
+        wording.failed(settled, out)
     describe_unmeasured(settled, out, wording)
 
 

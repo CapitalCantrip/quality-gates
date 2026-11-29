@@ -39,9 +39,13 @@ The [TypeScript counting rule](references/typescript-counting.md) says what liza
 
 lizard drops the next function that ends after a `// #lizard forgive` comment, so `cc-check` never scores it. Add none: with `no-comments-typescript` chosen `comment-debt` counts it as a silencer, held in `silencer-baseline.json`, and a new one fails the gate.
 
+A comment containing `GENERATED CODE` makes lizard stop reading the file there, so `cc-check` and `crap` name the file `UNMEASURED` and fail; the [complexity ceiling](references/complexity-ceiling.md) says what is scored and how to clear it.
+
 Functions that start on the same line, such as a callback in the first line of its holder, are each counted on their own. `crap` matches their coverage by the [shared start line rule](references/shared-start-line.md); `cc-check` is unaffected.
 
 ## Baseline keys
+
+A TypeScript run shares `cc-baseline.json` with a Python one: it judges and writes only its own language's entries and keeps the rest, by the [baseline ratchet](references/baseline-ratchet.md). Where the file already holds Python's entries, record TypeScript's with `--rerecord`, since `--update` refuses a new function.
 
 A name that repeats in a file is keyed with its order, `path::(anonymous)#2`, by the [repeated-names rule](references/repeated-names.md). A file behind a symlinked folder is keyed by its real path, by the [baseline key rule](references/baseline-keys.md).
 

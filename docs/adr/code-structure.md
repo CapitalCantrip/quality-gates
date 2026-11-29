@@ -86,8 +86,9 @@ entry of a file that is also unmeasured (`ratchet.owed_counts`). Setup puts
 the result among its planned changes when it switches a comment language on,
 so recording and choosing are one step, while `--update` still only lowers.
 Both write through one function, `ratchet.surviving`, which decides which
-stored entries survive: the counts still owed, an unmeasured file's entry, and
-every entry outside the files the write covers; it drops any entry of zero, so
+stored entries survive: the counts still owed, an unmeasured file's entries
+as stored (with no new entry in that file), and every entry outside the files
+the write covers; it drops any entry of zero, so
 no write keeps one. A new rule about what a write keeps goes there and nowhere
 else. A gate may say which baseline paths it covers: entries outside them are
 not judged and `--update` writes them back as they were, less any entry of
@@ -114,8 +115,13 @@ language's syntax it returns each comment (kind, text, start and end line) and
 a copy of the source with strings and comments blanked, line numbers kept. It
 is a module-level function, not private to `comment-debt`, because the
 swallowed-error and escape-hatch gates (quality-gates#132, #133) search that
-copy. Each language's comment syntax is a row in `comment-debt`'s own table,
-keyed by registry name, not a module and not part of the registry. A literal
+copy. The TypeScript and Swift comment-syntax rows live beside the reader, as
+`code_reader.TYPESCRIPT` and `code_reader.SWIFT`, so the complexity scan can
+find comments without depending on the comment gate; `comment-debt`'s table
+takes its syntax from there and keeps its own pragmas, conventions and
+silencer readers. Rust's and shell's rows are still in `comment-debt`'s table.
+No row is a module or part of the registry
+([ADR-011 addendum 2026-11-29](archive/ADR-011-code-structure.md#addendum-2026-11-29-typescript-and-swift-comment-syntax-lives-beside-the-code-reader)). A literal
 with interpolation, such as TypeScript's `${}` or Swift's `\( )`, names its
 bracket pair and the pattern that reads the literal on after the closing
 bracket; the reader reads the code between the brackets as code. Python keeps

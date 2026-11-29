@@ -15,6 +15,7 @@ from quality_gates import complexity_scan, crap
 from quality_gates import comment_debt as cd
 from quality_gates import quality_check as qc
 from quality_gates import ratchet
+from quality_gates import xccov as xccov_reader
 from quality_gates.errors import ToolError, Untagged
 
 
@@ -161,7 +162,7 @@ class UnreadFileTest(unittest.TestCase):
 
     def test_the_baselined_functions_of_a_file_that_cannot_be_read_keep_their_entries(self):
         result = ratchet.judge([unread("a.py")], {"a.py::f": 9})
-        self.assertEqual(ratchet.lowered(result), {"a.py::f": 9})
+        self.assertEqual(ratchet.lowered(result, {"a.py::f": 9}), {"a.py::f": 9})
 
     def test_a_file_whose_name_starts_like_an_unread_one_is_not_held(self):
         result = ratchet.judge([unread("a.py")], {"a.pyc::f": 9})
@@ -304,6 +305,34 @@ class BaselineFromBytesTest(unittest.TestCase):
                 ratchet.baseline_from(data, "main:cc-baseline.json")
             self.assertTrue(str(raised.exception).startswith("bad baseline main:cc-baseline.json: "))
             self.assertIn(why, str(raised.exception))
+
+
+class StoredBaselineTest(unittest.TestCase):
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_a_baseline_that_is_not_there_is_the_missing_baseline_error_unless_updating(self):
+        with self.assertRaises(ratchet.BaselineError) as raised:
+            ratchet.stored_baseline(self.root / "b.json", updating=False)
+        self.assertIn("No baseline at", str(raised.exception))
+        self.assertIsNone(ratchet.stored_baseline(self.root / "b.json", updating=True))
+
+    def test_a_baseline_below_a_file_is_not_there(self):
+        (self.root / "a.py").write_text("x = 1\n")
+        self.assertIsNone(ratchet.stored_baseline(self.root / "a.py" / "b.json", updating=True))
+
+    def test_a_baseline_in_a_folder_that_cannot_be_searched_is_the_permission_error_whether_updating_or_not(self):
+        folder = self.root / "locked"
+        folder.mkdir()
+        folder.chmod(0o600)
+        self.addCleanup(folder.chmod, 0o700)
+        for updating in (False, True):
+            with self.subTest(updating=updating), self.assertRaises(ratchet.BaselineError) as raised:
+                ratchet.stored_baseline(folder / "b.json", updating=updating)
+            self.assertIn("Permission denied", str(raised.exception))
 
 
 class SilencerBaselineTest(unittest.TestCase):
@@ -660,7 +689,7 @@ class PaidDebtLeavesTheBaselineTest(unittest.TestCase):
         result = ratchet.judge([finding("zero.py", 0), finding("kept.py", 2)], {"zero.py::f": 3, "gone.py::f": 4, "kept.py::f": 2})
         owed = {v.location.key: ratchet.owes(v) for v in result.verdicts}
         self.assertEqual(owed, {"gone.py::f": False, "kept.py::f": True, "zero.py::f": False})
-        self.assertEqual(ratchet.lowered(result), {"kept.py::f": 2})
+        self.assertEqual(ratchet.lowered(result, {"zero.py::f": 3, "gone.py::f": 4, "kept.py::f": 2}), {"kept.py::f": 2})
 
     def test_cc_check_update_drops_a_function_paid_down_to_the_threshold(self):
         argv = [str(self.module), "--threshold", "3", "--baseline", str(self.file)]
@@ -1010,6 +1039,14 @@ class CcCheckRatchetTest(unittest.TestCase):
         self.assertIn(ratchet.UNREAD_ADVICE, out)
         self.assertNotIn(ratchet.UNMEASURED_ADVICE, out)
 
+    def test_a_python_file_radon_cannot_parse_gets_no_advice_about_a_file_lizard_stopped_reading(self):
+        self.put(branchy("f", 5))
+        self.gate("--update")
+        self.put("def f(:\n")
+        out = self.gate()[1]
+        self.assertIn("UNMEASURED pkg/mod.py: " + complexity_scan.UNREAD, out)
+        self.assertNotIn("lizard stopped reading", out)
+
     def test_the_baselined_function_is_scored_again_once_its_file_parses(self):
         self.put(branchy("f", 5))
         self.gate("--update")
@@ -1235,6 +1272,141 @@ class CrapRatchetTest(unittest.TestCase):
         code, out = self.gate()
         self.assertEqual(code, 0)
         self.assertNotIn("UNMEASURED", out)
+
+
+TYPESCRIPT_BRANCHY = "function g(x) {\n  if (x == 0) { return 0; }\n  if (x == 1) { return 1; }\n  return -1;\n}\n"
+SWIFT_BRANCHY = "func g(x: Int) -> Int {\n  if x == 0 { return 0 }\n  if x == 1 { return 1 }\n  return -1\n}\n"
+UNOWNED_ENTRY = {"tools/build.rs::main": 9}
+
+
+class SharedBaseline:
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(os.path.realpath(self.tmp.name))
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write_sources()
+
+    def baseline(self):
+        return json.loads(self.file.read_text())
+
+    def hold(self, entries):
+        self.file.write_text(json.dumps(entries))
+
+    def both(self):
+        return {**self.first_entry, **self.second_entry}
+
+    def test_a_second_languages_rerecord_adds_its_entries_beside_the_first_languages(self):
+        self.assertEqual(self.gate(self.first, "--update")[0], 0)
+        self.assertEqual(self.baseline(), self.first_entry)
+        self.assertEqual(self.gate(self.second, "--rerecord")[0], 0)
+        self.assertEqual(self.baseline(), self.both())
+
+    def test_a_rerecord_of_one_language_keeps_the_other_languages_entries(self):
+        self.hold(self.both())
+        self.assertEqual(self.gate(self.second, "--rerecord")[0], 0)
+        self.assertEqual(self.baseline(), self.both())
+
+    def test_a_plain_check_of_either_language_on_the_shared_file_passes_without_calling_the_other_paid(self):
+        self.hold(self.both())
+        for language in (self.first, self.second):
+            with self.subTest(language=language):
+                code, out = self.gate(language)
+                self.assertEqual(code, 0, out)
+                self.assertNotIn("PAID", out)
+
+    def test_an_update_of_either_language_keeps_the_other_languages_entries(self):
+        self.hold(self.both())
+        for language in (self.first, self.second):
+            with self.subTest(language=language):
+                self.assertEqual(self.gate(language, "--update")[0], 0)
+                self.assertEqual(self.baseline(), self.both())
+
+    def test_an_entry_whose_file_no_run_owns_survives_every_run(self):
+        self.hold({**self.both(), **UNOWNED_ENTRY})
+        for language in (self.first, self.second):
+            for extra in ((), ("--update",), ("--rerecord",)):
+                with self.subTest(language=language, extra=extra):
+                    self.assertEqual(self.gate(language, *extra)[0], 0)
+                    self.assertEqual(self.baseline(), {**self.both(), **UNOWNED_ENTRY})
+
+
+class CcCheckSharedBaselineTest(SharedBaseline, unittest.TestCase):
+    first, second = "python", "typescript"
+    first_entry = {"pkg/a.py::f": 6}
+    second_entry = {"pkg/b.ts::g": 3}
+
+    def write_sources(self):
+        (self.root / "pkg").mkdir()
+        (self.root / "pkg" / "a.py").write_text(branchy("f", 5))
+        (self.root / "pkg" / "b.ts").write_text(TYPESCRIPT_BRANCHY)
+        self.file = self.root / "cc-baseline.json"
+
+    def gate(self, language, *extra):
+        argv = ["--lang", language, str(self.root / "pkg"), "--threshold", "2", "--baseline", str(self.file), *extra]
+        return call(qc.main, argv, self.root)
+
+
+class CrapSharedBaseline(SharedBaseline):
+    first = "python"
+    first_entry = {"a.py::f": 12.0}
+    second_entry = {"b.ts::g": 12.0}
+
+    def write_sources(self):
+        self.file = self.root / "crap-baseline.json"
+        self.python = self.root / "a.py"
+        self.python.write_text(branchy("f", 2))
+        self.python_coverage = self.root / "coverage.json"
+        lines = list(range(1, branchy("f", 2).count("\n") + 2))
+        self.python_coverage.write_text(json.dumps({"files": {str(self.python): {"executed_lines": [],
+                                                                                   "missing_lines": lines}}}))
+        self.write_second()
+
+    def gate(self, language, *extra):
+        given = self.python_run() if language == "python" else self.second_run()
+        return self.called([*given, "--baseline", str(self.file), *extra])
+
+    def called(self, argv):
+        return call(crap.main, argv, self.root)
+
+    def python_run(self):
+        return ["--lang", "python", str(self.python), "--coverage-json", str(self.python_coverage)]
+
+
+class CrapPythonWithTypescriptSharedBaselineTest(CrapSharedBaseline, unittest.TestCase):
+    second = "typescript"
+
+    def write_second(self):
+        self.typescript = self.root / "b.ts"
+        self.typescript.write_text(TYPESCRIPT_BRANCHY)
+        self.istanbul = self.root / "coverage-final.json"
+        statements = {"statementMap": {str(n): {"start": {"line": n + 1}} for n in range(4)},
+                      "s": {str(n): 0 for n in range(4)}}
+        self.istanbul.write_text(json.dumps({str(self.typescript): {"fnMap": {}, "branchMap": {}, "b": {},
+                                                                     **statements}}))
+
+    def second_run(self):
+        return ["--lang", "typescript", str(self.typescript), "--istanbul-json", str(self.istanbul)]
+
+
+class CrapPythonWithSwiftSharedBaselineTest(CrapSharedBaseline, unittest.TestCase):
+    second = "swift"
+    second_entry = {"App.swift::g": 12.0}
+
+    def write_second(self):
+        self.swift = self.root / "App.swift"
+        self.swift.write_text(SWIFT_BRANCHY)
+
+    def second_run(self):
+        return ["--lang", "swift", str(self.swift), "--xcresult", str(self.root / "r.xcresult")]
+
+    def called(self, argv):
+        report = {"targets": [{"files": [{"path": str(self.swift), "functions": [
+            {"name": "g(x:)", "lineNumber": 1, "lineCoverage": 0.0}]}]}]}
+        listed = subprocess.CompletedProcess([], 0, stdout=json.dumps(report).encode("utf-8"), stderr=b"")
+        with mock.patch.object(xccov_reader, "run", return_value=listed):
+            return super().called(argv)
 
 
 class EmptyBaselineFlagTest(unittest.TestCase):

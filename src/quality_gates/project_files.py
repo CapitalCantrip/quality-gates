@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections import namedtuple
 from dataclasses import dataclass, replace
+from functools import lru_cache, partial
 from itertools import dropwhile, takewhile
 from pathlib import Path, PurePosixPath
 
@@ -875,6 +876,11 @@ def language_among(root, name, names):
     return found if found in names else None
 
 
+def written_in_language(where, name):
+    root = lru_cache(maxsize=None)(where)
+    return lambda path: language_among(root(), path, (name,)) is not None
+
+
 def first_line(path):
     try:
         with open(path, "rb") as handle:
@@ -960,6 +966,14 @@ def root_of_scanned(path):
 
 def root_for(paths, root=None):
     return root_of_scanned(Path(paths[0])) if root is None else root
+
+
+ScanScope = namedtuple("ScanScope", "root covers")
+
+
+def scan_scope(paths, name, root=None):
+    where = partial(root_for, paths, root)
+    return ScanScope(where, written_in_language(where, name))
 
 
 def spelled_on_disk(folder, name):

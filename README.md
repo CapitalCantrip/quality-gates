@@ -289,7 +289,12 @@ it as the gate. Takes any number of files and directories in one run:
 functions that are new or worse than the baseline; see
 [Adopting the ratchet](#adopting-the-ratchet).
 A Python file it cannot open, parse or decode as UTF-8 is `UNMEASURED`: the gate
-names it and fails, as `comment-debt` and `crap` do. lizard drops the next
+names it and fails, as `comment-debt` and `crap` do. So is a TypeScript or
+JavaScript file holding a comment that contains `GENERATED CODE`, where lizard
+stops reading: the gate names the file and the line, fails, and still scores the
+functions before the comment; move generated files out of the scan with
+`exclude` (an entry there grows the tolerated list: ask the builder for the
+`tolerated-growth` label), or delete the comment. lizard drops the next
 function that ends after a `// #lizard forgive` comment, so the gate never scores
 it; with `no-comments-typescript` chosen (otherwise uncounted, #252) `comment-debt`
 counts that comment as a silencer,
@@ -333,7 +338,10 @@ and the summary names its file. `--baseline --update` records none and keeps
 any entry it already has, so a coverage outage can neither add debt nor drop it
 (ADR-001's addendum "unmeasured functions (v0.12.0)").
 A Python file `crap` cannot open, parse or decode as UTF-8 is `UNMEASURED` as
-well: named, failing, and listed under `"unmeasured"` in `--json`. A function
+well: named, failing, and listed under `"unmeasured"` in `--json`; so is a
+TypeScript, JavaScript or Swift file holding a `GENERATED CODE` comment, where
+lizard stops reading (`cc-check` above explains it; `cc-check` does not read
+Swift, so `crap --lang swift` is the Swift gate that names it). A function
 behind `#lizard forgive` is not scored for TypeScript, JavaScript or Swift;
 with `no-comments-typescript` or `no-comments-swift` chosen (otherwise uncounted,
 #252) `comment-debt` counts the marker as a silencer.
@@ -678,9 +686,10 @@ line, like any other tool error.
 - Instead of `uv tool install`, you can add the same requirement to the
   project's dev dependencies; `/setup-standards` does this for a Python
   project. lizard, which counts Swift and TypeScript, installs with the package,
-  and radon and lizard are pinned to exact versions: a project whose own
-  dependencies need another radon or lizard gets a resolver conflict, and then
-  moves its own requirement or installs with `uv tool install`.
+  and radon, lizard and coverage.py (7.10.7) are pinned to exact versions: a
+  project whose own dependencies need another radon, lizard or coverage gets a
+  resolver conflict, and then moves its own requirement or installs with
+  `uv tool install`.
 - The `coverage` extra installs coverage.py beside the gates, and
   `--with-executables-from coverage` puts its command on your PATH. That
   `coverage` runs tests with the tool's own Python, so it suits a project whose

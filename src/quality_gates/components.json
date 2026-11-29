@@ -20,6 +20,15 @@
       "tested_version": "1.26.1"
     },
     {
+      "name": "coverage",
+      "kind": "dependency",
+      "licence": "Apache-2.0",
+      "practice": "Ned Batchelder's coverage.py, the Python coverage tool the CRAP score reads, maintained by him since 2004 with a release every few months.",
+      "last_release": "2026-11-23",
+      "minimum_version": "7.10.7",
+      "tested_version": "7.10.7"
+    },
+    {
       "name": "mattpocock/skills",
       "kind": "upstream",
       "licence": "MIT",

@@ -52,7 +52,52 @@ opened, does not parse or is not UTF-8 as `UNMEASURED` and fail (exit 1), with
 no traceback. With a baseline they keep any entry its functions have and record
 none for it. `crap --json` lists it under `"unmeasured"`. lizard scores
 malformed TypeScript or Swift leniently and does not skip it; that stays as it
-is.
+is. A TypeScript, JavaScript or Swift file is unmeasured in the same way when
+its language's rule says lizard stopped reading it: both gates name it
+`UNMEASURED <file>: <where lizard stops>, so its functions from there on were
+not counted` and fail; with a baseline they keep any entry its functions have
+and record none for it, and they still score the functions lizard did list.
+lizard 1.26.1 stops reading a file at a comment containing `GENERATED CODE`.
+The TypeScript and JavaScript rule finds that comment in any of the language's
+comment forms (`// GENERATED CODE`, `/* GENERATED CODE */`, `/** GENERATED CODE
+*/`, `/// GENERATED CODE`, or the words inside a longer comment, one space,
+capitals only) and says `UNMEASURED src/gen.ts: lizard stops reading at the
+GENERATED CODE comment on line 2, so its functions from there on were not
+counted`; the same words in a string, in lower case, with two spaces, or as
+`// @generated` change nothing, because lizard reads on. A function the comment
+sits inside is scored only up to the comment, so its CC is cut down. The rule
+also names a file where lizard reads on, for a comment inside a template
+literal's `${ }`, an unclosed block comment, or JSX text in a TSX or JSX
+file (quality-gates#288): a false alarm on the safe side. Move generated files
+out of the scan (`exclude` in `quality-gates.json`; an `exclude` entry grows the
+tolerated list, so ask the builder for the `tolerated-growth` label on that pull
+request, an agent never applies it) or delete the comment, after which the
+functions it hid appear and one over the threshold is new, or worse than its
+entry (a function the comment sat inside), so `--update` refuses it: fix it, or
+record it with `--rerecord` and ask the builder for the label. While the
+comment stays, a listed function over the threshold in that file blocks
+`--update`, and `--rerecord` writes the baseline but exits 1 with a
+`FAIL <file>::<function>: <number>, new` line naming it. The Swift rule finds the same comment
+in Swift's comment forms, nested block comments and a comment in a string
+interpolation included (plain or raw, a raw string's interpolation being
+`\#(` with the string's own number of `#`, however many), and `crap --lang swift`
+names the file and fails
+(`cc-check` does not read Swift; SwiftLint's own check is unchanged). The same
+words in a plain, raw or multi-line string, in lower case, with two spaces, or as
+`// @generated` change nothing, because lizard reads on. A function the comment
+sits inside is not scored at all in Swift: lizard lists a Swift function only
+when it ends before the comment, so its CC counts only once the comment is gone.
+The rule also names a Swift file where lizard reads on, for an unclosed block
+comment at the end of the file, or a comment after or inside an extended regex
+literal (`#/ab/#`): false alarms on the safe side. The same
+`exclude` or delete-the-comment step applies, with the same `--update` and
+`--rerecord` rules.
+
+**One run reports without judging,** until quality-gates#138: `cc-check --format
+json` without `--baseline` prints every measured function with whether it is
+above the threshold, names each unmeasured file on stderr, and exits 0 even when
+a function is flagged or a file is unmeasured (quality-gates#270). With
+`--baseline` it judges and fails like the text form.
 
 **A function behind `#lizard forgive` is not scored,** in TypeScript,
 JavaScript or Swift: lizard drops it, so neither gate sees it. With

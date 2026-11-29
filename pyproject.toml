@@ -10,8 +10,8 @@ requires-python = ">=3.9"
 dependencies = ["radon==6.0.1", "lizard==1.26.1"]
 
 [project.optional-dependencies]
-dev = ["coverage>=7"]
-coverage = ["coverage>=7.10"]
+dev = ["coverage==7.10.7"]
+coverage = ["coverage==7.10.7"]
 
 [project.scripts]
 comment-debt = "quality_gates.comment_debt:main"

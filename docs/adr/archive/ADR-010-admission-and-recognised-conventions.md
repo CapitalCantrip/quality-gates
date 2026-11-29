@@ -275,6 +275,8 @@ because it describes the file to the compiler.
 
 Amends: [The comment gate in more languages](#the-comment-gate-in-more-languages)
 
+Amended by: [Addendum 2026-11-29: a Python silencer counts where coverage.py honours it, and a comment beside it still counts (#271)](#addendum-2026-11-29-a-python-silencer-counts-where-coveragepy-honours-it-and-a-comment-beside-it-still-counts-271)
+
 Settled at the 3a ticket cut (#195, plan #232) after the review of 2026-11-25
 showed a function at CC 8 with six untested branches under `# pragma: no cover`
 passing `crap`: the pragma took those lines out of the coverage report and the
@@ -469,6 +471,8 @@ points there.
 
 Amends: [Admitting an outside source](#admitting-an-outside-source), [Rejected](#rejected)
 
+Amended by: [Addendum 2026-11-29: coverage.py is pinned exactly (#266)](#addendum-2026-11-29-coveragepy-is-pinned-exactly-266)
+
 Settled in the build plan (#232, 2026-11-25) and written up in #198. It closes
 #173 and #123.
 
@@ -628,6 +632,8 @@ step does.
 
 Amends: [The comment gate in more languages](#the-comment-gate-in-more-languages)
 
+Amended by: [Addendum 2026-11-29: a file lizard stops reading is unmeasured (#261, #275)](#addendum-2026-11-29-a-file-lizard-stops-reading-is-unmeasured-261-275)
+
 Settled by the builder on #244 (2026-11-26): "A lizard `#lizard forgive` marker
 counts as a silencer, recorded in `silencer-baseline.json` like Python's pragmas
 (only shrinks)." The other choice, scoring the function anyway, was built in
@@ -699,16 +705,36 @@ only shrinking, `qg tolerated` counting growth. A consumer's comment debt falls
 and the silencer count rises by the same lines, so they record once, with the
 step `/setup-standards` step 3 already gives for Swift and TypeScript.
 
-**Known differences from lizard.** One lets a function through; the others only
-over-count.
+**A `/` after `of`, `await` or a generic's `>` is read as division where it
+divides (#260).** The TypeScript reader used to take that `/` for the start of a
+regex (`return of / 2;`, `await / 2`, `a.b<c> / 2`), so it read a trailing
+`// #lizard forgive` as regex text and counted nothing, where lizard honours it
+and drops the next function. It now reads division there, and the marker is a
+silencer (a test runs real lizard over the three lines in every TypeScript and
+JavaScript file kind and asserts both agree:
+`test_a_forgive_after_a_division_following_of_await_or_a_generic_is_a_silencer_where_lizard_honours_it_in_every_typescript_and_javascript_file_kind`;
+a plain `// note` after each is comment debt:
+`test_a_plain_comment_after_a_division_following_of_await_or_a_generic_is_comment_debt`;
+the gate fails with `1 silencers, baseline allows 0` in a `.ts` and a `.js` file:
+`test_a_forgive_after_a_division_following_of_await_or_a_generic_fails_the_comment_gate_in_a_ts_and_a_js_file`).
+A real regex after each still opens one (`for (const x of /re/g.exec(s))`,
+`await /re/.test(s)` in an async function, `x > /re/.exec(s).length`), each
+with its own test. The reader has no parser, so it picks one reading where the
+line is ambiguous, and
+`test_where_a_slash_after_a_closing_angle_bracket_or_await_is_ambiguous_the_reader_picks_division_for_a_generic_and_a_regex_for_await_with_no_space_after_the_slash`
+names the choices: `of` opens a regex after a binding (`x of /re/`) and not
+after a keyword that takes an expression (`return of / 2`); `await` opens a
+regex when the `/` is not followed by white space (lizard 1.26.1's own scan,
+`js_style_regex_forward_scan.py`, opens one only inside an async function); a
+`>` closes a generic, and the `/` after it divides, when a name or a closing
+bracket stands right before it (`c> / 2`, `x>/2`), and opens a regex after a
+spaced comparison (`x > /re/`) or an arrow (`=>`). The `GENERATED CODE` rule reads comments with the same reader, so it
+now sees `// GENERATED CODE` after those divisions too (`DROPPING_FORMS` in
+`tests/test_typescript_generated_code.py`).
 
-- **A marker the reader misses (the reader issue, #260).** The TypeScript reader
-  takes a `/` after `of`, `await` or a generic's closing `>` (`return of / 2;`,
-  `await / 2`, `a.b<c> / 2`) for the start of a regex, so it reads a trailing
-  `// #lizard forgive` as regex text and counts nothing, where lizard honours
-  it and drops the next function. A function over the limit then passes every
-  gate with its marker uncounted. A test asserts today's miss for those three
-  lines, so fixing the reader flips it.
+**Known differences from lizard.** The one below only over-counts; none lets a
+function through.
+
 - **Markers counted that hide nothing,** each costing a consumer one baseline
   entry. A `//` or `/* */` inside JSX text (`<p>// #lizard forgive</p>`); a `//`
   or `/* */` inside a template literal's `${ }`, where lizard reads the template
@@ -722,8 +748,16 @@ over-count.
 
 A related escape that is not about the marker: lizard stops reading a file at
 any comment containing `GENERATED CODE`, wherever it stands, so no function
-after it reaches either gate and there is no marker to count. It is filed
-separately (#261).
+after it reaches either gate and there is no marker to count. #261 reports
+such a file as unmeasured instead (addendum 2026-11-29 below); the TypeScript
+and JavaScript rule is in (#276), with known gaps where it names a file lizard
+reads on (a template literal's placeholder, an unclosed block comment, JSX text:
+#288), and so is Swift's (#277), whose known gaps are an unclosed block comment
+at the end of a file and a comment after or inside an extended regex literal
+(`#/ab/#`), both where it names a file lizard reads on. A raw string with six
+or more `#` was a third gap until #290: the reader now takes the number of `#`
+from the string's opener, so it follows the interpolation of a raw string with
+any number.
 
 **Rejected.**
 
@@ -738,3 +772,176 @@ separately (#261).
 - **Telling a marker that hides a function from one that hides nothing.** It
   would mean running lizard per file in the comment gate; the form is the
   decision, as it is for the coverage markers.
+
+## Addendum 2026-11-29: a file lizard stops reading is unmeasured (#261, #275)
+
+Amends: [Addendum 2026-11-26: lizard's `#lizard forgive` marker is a silencer (#244)](#addendum-2026-11-26-lizards-lizard-forgive-marker-is-a-silencer-244)
+
+Settled by the builder on #261 (2026-11-27): "report a file lizard stopped
+reading at a `GENERATED CODE` comment as UNMEASURED in `cc-check` and `crap`, as
+#212 does for unreadable files." This is the gate-scope change that decision
+needs. lizard 1.26.1 stops reading a TypeScript, JavaScript or Swift file at any
+comment containing `GENERATED CODE`, so no function after it reaches either gate
+(the runs in #261's brief, 2026-11-27); alone in a run such a file looked empty,
+beside any other file it passed.
+
+**A lizard-read file is unmeasured when its language's rule says lizard stopped
+in it.** `cc-check` and `crap` name it `UNMEASURED <file>: <where lizard stops>,
+so its functions from there on were not counted`, the wording of the
+unreadable-Python line with the rule's cause, and fail (exit 1). Alone in a run
+it is named rather than reported as no functions found. With a baseline they
+keep any entry its functions have and record none for the file, on the plain
+check, `--update` and `--rerecord`. `crap --json` lists it under
+`"unmeasured"`. Functions lizard did list for it are scored as before.
+
+**A stopped file's entries are frozen.** While the file is unmeasured, every
+write (`--update`, `--rerecord`, and a first write with no baseline file) keeps
+each entry its functions already have at its stored number and records no new
+one, even for a function lizard listed and scored over the threshold: lizard
+did not read the whole file, so no number from it is the file's own. The rule
+lives in `ratchet.surviving`, the one place that decides what a write keeps; a
+Python file that cannot be read has no listed functions, so nothing changes for
+it. A listed function over the threshold in a stopped file therefore fails the
+plain check and blocks `--update` until the file is taken out of the scan or
+the comment that stops lizard is deleted. The advice printed under a file lizard
+stopped reading says so. A file the stop rule could not read is held the same
+way, and its advice says only that taking the file out of the scan unblocks
+`--update`, since no comment may be the cause; a Python file radon cannot parse
+gets neither sentence, since no listed function of its can block anything. A `--rerecord`
+writes the baseline and still exits 1 for such a function, and names it in a
+`FAIL <file>::<function>: <number>, new` line after the `baseline:` line.
+
+**Each language brings its own rule.** The complexity scan holds one rule per
+lizard language for where lizard stops, keyed by registry name. #275 builds the
+path with no rule in it, so no language changes there; the TypeScript and
+JavaScript rule (#276) and the Swift rule (#277) each recognise the comment in
+the language's comment syntax, read through the shared code reader (ADR-011
+addendum 2026-11-29). The scan reads each file through lizard's own
+`auto_read` (`lizard_ext.auto_open`, the reader `lizard.py` 1.26.1 imports), so
+the rule sees the text lizard reads: a UTF-8 byte-order mark dropped, and bytes
+that are not UTF-8 skipped rather than failing the read. A file the rule cannot open is left to lizard as before. A file
+the rule opens but cannot read (the errors that make a Python file unreadable)
+is unmeasured with its own reason, `the stop rule could not read it, so its
+functions may not all have been counted`: lizard did read it, and its listed
+functions are scored as usual.
+
+**Rejected.**
+
+- **Counting the comment as a silencer,** like `#lizard forgive`. It would hold
+  the hidden functions in `silencer-baseline.json` and let them stay hidden
+  once recorded; a generated file is not a function a project chose to forgive.
+- **Refusing the file** (a tool error, exit 2). The run would read as a gate
+  that did not run rather than a finding about the code, and judge none of the
+  other files; `UNMEASURED` fails the same run, judges the rest and says why, as
+  #212 does for a file that does not parse.
+
+## Addendum 2026-11-29: coverage.py is pinned exactly (#266)
+
+Amends: [Addendum 2026-11-26: counting tools are pinned exactly (#198)](#addendum-2026-11-26-counting-tools-are-pinned-exactly-198)
+
+Decided by the builder on #266 (2026-11-27): pin coverage.py exactly, at
+`7.10.7`, in both extras. coverage.py supplies the line and branch coverage
+that the Python CRAP score reads, so it counts for the gate as radon and lizard
+do. The #198 addendum left the optional `coverage` extra (`coverage>=7.10`) out
+of the rule because it is not in `dependencies`, and CI installed coverage
+unpinned, so the day of the install chose the version (a fresh install on
+2026-11-27 resolved 7.17.5).
+
+**Now, every requirement of the package is pinned exactly:** the entries of
+`dependencies` and of every list under `[project.optional-dependencies]`.
+`pyproject.toml` asks for `coverage==7.10.7` in both the `coverage` and the
+`dev` extras, and the admission record for coverage names `7.10.7` as
+`minimum_version` and `tested_version`. The tests
+`test_every_python_requirement_of_the_package_is_written_as_a_name_double_equals_and_a_version_and_nothing_else`
+and
+`test_every_python_requirement_of_the_package_has_a_dependency_admission_naming_the_same_version_as_minimum_and_tested`
+read the extras as well as `dependencies` (the reader's own tests are in
+`ExactPinRule`); a ranged or disagreeing extra fails them, run on this branch
+with `dev = ["coverage>=7"]` and with `dev = ["coverage==7.10.6"]`.
+`test_the_tests_workflow_installs_coverage_through_the_extra_and_never_by_name`
+holds the tests workflow to `pip install -e ".[coverage]"`.
+
+**Why 7.10.7.** CLAUDE.md sets Python 3.9 as the floor, and one exact pin has to
+install on every supported Python. On PyPI on 2026-11-27, 7.10.7 (2025-09-21)
+is the last release that declares `requires_python >=3.9`: 7.11.0 to 7.16.2 need
+3.10 or later and 7.17.0 to 7.17.5 need 3.11 or later. 7.10.7 ships wheels for
+cp39 to cp314, and `pip install coverage==7.10.7` followed by `coverage
+--version` printed `Coverage.py, version 7.10.7 with C extension` on Python
+3.9, 3.12, 3.13 and 3.14 on 2026-11-29. An environment-marker pin per Python is
+not an exact pin (`test_an_entry_with_an_environment_marker_is_not_an_exact_pin`).
+
+**No score on this repo moves.** The full suite ran under `coverage run` with
+7.17.5 and with 7.10.7, and `crap --lang python src --coverage-json … --baseline
+crap-baseline.json --json` compared the two reports on this branch on 2026-11-29: 600 functions under each,
+0 CRAP scores differ (CC, coverage and score each compared), and total
+coverage is 99.356% under both. Both runs measured line coverage only, as the
+workflow does.
+
+**Moving coverage.py is a release,** like moving radon or lizard: read its
+changelog, run the suite under both versions and compare the CRAP scores, move
+the admission record and `pyproject.toml` together, and say in the CHANGELOG
+what a consumer sees. No workflow watches coverage.py's releases, as
+`.github/workflows/lizard.yml` does for lizard: the pin is exact, so a new
+release changes nothing until someone moves it, and the floor is a builder
+decision (dropping Python 3.9 would allow a newer coverage; it is not made
+here).
+
+**A consumer's own coverage is its own.** `uv tool install --with-executables-from
+coverage "quality-gates[coverage] @ …"` gets 7.10.7 in the tool's own
+environment. A project that adds quality-gates to its dev dependencies, or
+installs coverage next to it, can see a resolver conflict if its own
+requirements need another coverage; it then moves its own requirement or
+installs with `uv tool install`. `pip install coverage` in a consumer's own CI
+(the `setup-standards` CI templates) is the consumer's own install and is not
+changed here.
+
+## Addendum 2026-11-29: a Python silencer counts where coverage.py honours it, and a comment beside it still counts (#271)
+
+Amends: [Addendum 2026-11-26: silencers, a second kind of finding](#addendum-2026-11-26-silencers-a-second-kind-of-finding)
+
+Settled in the brief of #271 (plan #232, sprint 3b) and its review fix round.
+The first silencers addendum read Python's silencers from the physical source
+lines "as coverage.py matches them", and took every comment-debt line that held
+one out of the comment count. So a pragma in a string counted as a silencer and
+hid a real comment beside it: with `silencer-baseline.json` at
+`{"pkg/a.py": 1}`, `s = "# pragma: no cover"  # a real comment` read as one
+silencer and no comment line, and the new comment passed (run 2026-11-27 on
+`main` at 02d7b42, in #271).
+
+**A Python silencer is `# pragma: no cover` or `# pragma: no branch` anywhere on
+a physical line, a string included.** coverage.py 7.10.7 matches its exclusion
+pattern against the raw source line, so a pragma inside a string excludes that
+line and the statement it belongs to from the report, and the code it marks is
+hidden from `crap` as surely as by a comment. Counting it keeps that hidden
+code on the silencer baseline. This holds for every string form: single,
+double, triple-quoted, f-string, byte and raw, and an inner line of a
+multi-line string.
+
+**A real comment on that line still counts as comment debt.** The comment
+reader drops only a comment token that itself holds the pragma; every other
+comment token on the line is counted, whatever the line's string holds. A
+docstring line holding the pragma is both a silencer and a string comment line.
+The pattern and the set of pragmas that count are unchanged.
+
+**What a consumer sees.** Silencer counts are as in the last release. A line
+that held a string with the pragma and a real comment now fails as
+`comment lines`, as any new comment does, and so does a docstring or
+bare-string line holding the pragma, which the last release left out (a
+docstring line holding the pragma is both a silencer and a comment line).
+
+**Evidence.** The real run of coverage.py 7.10.7 on a function whose untaken
+branch held `a = "# pragma: no cover"`, `b = 'x # pragma: no cover'`, a
+triple-quoted string with the pragma on its inner line, and
+`d = f"{x} # pragma: no cover"`, then `return a, b, c, d`, reported 5
+statements, 1 missed, line 9 only: all four string lines were excluded
+(2026-11-29). `tests/test_silencers.py`
+`test_a_pragma_inside_a_single_double_triple_or_f_string_is_a_silencer_because_coverage_py_excludes_its_line`
+and
+`test_a_string_holding_a_pragma_beside_a_real_comment_is_a_silencer_and_that_comment_is_still_a_comment_line`
+pin both halves. The runs in a fresh git project with `pyproject.toml` and both
+baselines at `{}`, 2026-11-29: `s = "# pragma: no cover"` prints
+`FAIL pkg/a.py: 1 silencers, baseline allows 0 — lines 2`, exit 1;
+`s = "# pragma: no cover"  # a real comment` prints that line and
+`FAIL pkg/a.py: 1 comment lines, baseline allows 0 — lines 2`, exit 1; with
+the silencer baseline at `{"pkg/a.py": 1}` it prints the comment-lines `FAIL`
+and `silencers: 1 in 1 files, none new`, exit 1.

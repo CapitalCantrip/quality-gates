@@ -1,6 +1,6 @@
 import unittest
 
-from quality_gates import code_reader
+from quality_gates import code_reader, comment_debt
 from quality_gates.code_reader import Balanced, Comment, Interpolation, Literal, Syntax
 from quality_gates.comment_debt import RUST
 
@@ -176,6 +176,55 @@ class ReadingOneRustFile(unittest.TestCase):
         self.assertEqual(reading.blanked.count("\n"), RUST_SOURCE.count("\n"))
         self.assertEqual([(c.kind, c.start, c.end) for c in reading.comments],
                          [("doc", 1, 1), ("line", 2, 2), ("block", 4, 5)])
+
+
+def swift_comments(source):
+    return [comment.text for comment in code_reader.read(source, code_reader.SWIFT).comments]
+
+
+class ReadingSwiftRawStrings(unittest.TestCase):
+
+    def test_a_comment_inside_an_interpolation_of_a_raw_string_is_found_for_each_hash_count(self):
+        for hashes in ("#", "##", "###", "####", "#####", "######", "#" * 12):
+            with self.subTest(hashes=hashes):
+                source = f'let s = {hashes}"a \\{hashes}(1 /* c */) b"{hashes}\n'
+                self.assertEqual(swift_comments(source), ["/* c */"])
+
+    def test_a_comment_inside_an_interpolation_of_a_raw_multi_line_string_is_found_for_each_hash_count(self):
+        for hashes in ("#", "##", "###", "####", "#####", "######", "#" * 12):
+            with self.subTest(hashes=hashes):
+                source = f'let s = {hashes}"""\n  \\{hashes}(1 /* c */)\n  """{hashes}\nlet t = 1 // d\n'
+                self.assertEqual(swift_comments(source), ["/* c */", "// d"])
+
+    def test_text_after_the_interpolation_of_a_raw_string_is_still_inside_the_string(self):
+        source = 'let s = #"a \\#(1) // not a comment"#\nlet t = 1 // d\n'
+        self.assertEqual(swift_comments(source), ["// d"])
+
+    def test_a_backslash_paren_without_the_strings_hash_count_is_not_an_interpolation(self):
+        for source in ('let s = #"a \\(1 /* c */) b"#\n', 'let s = ##"a \\#(1 /* c */) b"##\n',
+                       'let s = ##"""\n\\#(1 /* c */)\n"""##\n'):
+            with self.subTest(source=source):
+                self.assertEqual(swift_comments(source), [])
+
+    def test_a_quote_with_fewer_hashes_than_the_delimiter_does_not_end_a_raw_string(self):
+        source = 'let s = ##"a "# \\##(1) "# b"## // d\n'
+        self.assertEqual(swift_comments(source), ["// d"])
+
+    def test_text_after_the_interpolation_of_a_raw_string_with_six_hashes_is_still_inside_the_string(self):
+        source = 'let s = ######"a \\######(1 /* c */) "# // not a comment"###### // d\n'
+        self.assertEqual(swift_comments(source), ["/* c */", "// d"])
+
+    def test_a_backslash_paren_with_fewer_hashes_than_a_six_hash_string_is_not_an_interpolation(self):
+        source = 'let s = ######"a \\#####(1 /* c */) b"###### // d\n'
+        self.assertEqual(swift_comments(source), ["// d"])
+
+
+class CommentSyntaxBesideTheReader(unittest.TestCase):
+
+    def test_the_comment_gate_reads_typescript_and_swift_with_the_rows_kept_beside_the_reader(self):
+        for name, row in (("typescript", code_reader.TYPESCRIPT), ("swift", code_reader.SWIFT)):
+            with self.subTest(language=name):
+                self.assertIs(comment_debt.LANGUAGES[name].syntax.syntax, row)
 
 
 if __name__ == "__main__":

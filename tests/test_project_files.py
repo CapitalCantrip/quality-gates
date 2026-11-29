@@ -1113,6 +1113,16 @@ class OneRootFinder(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertIn(pf.NOT_A_GIT_REPO, err.getvalue())
 
+    def test_a_scan_scope_finds_its_root_from_the_scanned_paths_and_covers_only_its_language(self):
+        repo = git_repo(tempfile.mkdtemp())
+        (repo / "src").mkdir()
+        scope = pf.scan_scope([str(repo / "src")], "python")
+        self.assertEqual((scope.root(), scope.covers("src/a.py"), scope.covers("src/b.swift")), (repo, True, False))
+
+    def test_a_scan_scope_given_a_root_uses_it_and_reads_no_scanned_path(self):
+        scope = pf.scan_scope(["/no/such/folder"], "swift", root=Path("/given"))
+        self.assertEqual((scope.root(), scope.covers("a.swift"), scope.covers("a.py")), (Path("/given"), True, False))
+
     def test_the_project_module_has_one_root_finder_and_no_current_folder_fallback(self):
         self.assertFalse(hasattr(pf, "git_root_or_current_folder"))
         self.assertFalse(hasattr(pf, "current_folder"))

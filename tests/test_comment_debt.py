@@ -302,6 +302,12 @@ class SwiftCountingTest(unittest.TestCase):
                   'let e = "\\( /* inner */ x)"\nlet f = "\\(g(1)) // not \\(x)"\n')
         self.assertEqual(swift_lines(source), [2, 8])
 
+    def test_a_comment_inside_a_raw_string_interpolation_counts_and_one_after_the_string_counts_once(self):
+        source = ('let a = #"x \\#(y /* inner */) // not a comment"# // why\n'
+                  'let b = ##"""\n  \\##(z // inner\n  ) "// still"\n  """## // also why\n'
+                  'let c = #"x \\(y /* not an interpolation */) z"#\n')
+        self.assertEqual(swift_lines(source), [1, 3, 5])
+
 
 def shell_lines(source):
     return list(cd.LANGUAGES['shell'].reading(source, ()).debt)
@@ -402,10 +408,10 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(self.outcomes({}, {'gone.py': 4}), {'gone.py': (ratchet.Outcome.BEHIND, None, 4)})
 
     def test_lowering_never_raises_a_count(self):
-        self.assertEqual(ratchet.lowered(self.judged({'a.py': 2}, {'a.py': 3})), {'a.py': 2})
+        self.assertEqual(ratchet.lowered(self.judged({'a.py': 2}, {'a.py': 3}), {'a.py': 3}), {'a.py': 2})
 
     def test_lowering_drops_files_that_reach_zero(self):
-        self.assertEqual(ratchet.lowered(self.judged({'a.py': 0, 'b.py': 1}, {'a.py': 3, 'b.py': 1})), {'b.py': 1})
+        self.assertEqual(ratchet.lowered(self.judged({'a.py': 0, 'b.py': 1}, {'a.py': 3, 'b.py': 1}), {'a.py': 3, 'b.py': 1}), {'b.py': 1})
 
 
 class RepositoryTest(unittest.TestCase):
