@@ -286,5 +286,92 @@ class VersionPin(unittest.TestCase):
         self.assertEqual(sorted(self.pins()), sorted(PIN_HOMES))
 
 
+GATE_SKILLS = ("crap", "cc-python", "cc-typescript", "cc-swift", "cc-rust")
+FIX_ORDER_LINK = "](../standards/principles/fix-order.md)"
+SPLIT_IN_ADVANCE = re.compile(
+    r"before writing the main function body|extract sub-functions|extract named|extract helper|extract private helper",
+    re.IGNORECASE,
+)
+FIX_ORDER_STEPS = (
+    "delete branches",
+    "one rule, one home",
+    "check input once",
+    "write the missing test",
+    "deletion test",
+)
+DODGE_SIGNS = ("`_handle_rest`", "`_step_two`", "one caller", "long argument list", "read in order")
+TWO_ROUNDS = "two review rounds"
+TWO_ROUNDS_HOMES = (
+    "standards/principles/stop-and-report.md",
+    "standards/SKILL.md",
+    "standards/references/principles-from-use.md",
+)
+
+
+def skill_page(name):
+    return flat((SKILLS / name).read_text(encoding="utf-8"))
+
+
+class FixOrder(unittest.TestCase):
+    def test_no_shipped_skill_tells_an_agent_to_extract_helpers_in_advance_or_as_the_first_fix(self):
+        for path in SKILLS.rglob("*.md"):
+            found = SPLIT_IN_ADVANCE.search(flat(path.read_text(encoding="utf-8")))
+            self.assertIsNone(found, f"{path.relative_to(SKILLS)}: {found and found.group(0)}")
+
+    def test_each_gate_skill_points_at_the_fix_order_for_its_refactor_advice(self):
+        for name in GATE_SKILLS:
+            self.assertIn(FIX_ORDER_LINK, skill_text(name), name)
+
+    def test_the_fix_order_gives_its_five_steps_in_order(self):
+        page = skill_page("standards/principles/fix-order.md").lower()
+        positions = [page.find(step) for step in FIX_ORDER_STEPS]
+        self.assertNotIn(-1, positions, dict(zip(FIX_ORDER_STEPS, positions)))
+        self.assertEqual(positions, sorted(positions))
+
+    def test_the_fix_order_names_the_signs_of_a_split_made_to_pass_a_gate(self):
+        page = skill_page("standards/principles/fix-order.md")
+        for sign in DODGE_SIGNS:
+            self.assertIn(sign, page)
+
+    def test_the_fix_order_is_written_once_in_the_shipped_skills(self):
+        holders = [
+            path.relative_to(SKILLS).as_posix()
+            for path in SKILLS.rglob("*.md")
+            if "one rule, one home" in path.read_text(encoding="utf-8").lower()
+        ]
+        self.assertEqual(holders, ["standards/principles/fix-order.md"])
+
+    def test_the_gate_skills_keep_their_advice_that_is_not_a_split(self):
+        self.assertIn("replace long if/elif chains with dispatch dicts", skill_text("cc-python"))
+        self.assertIn("lookup object", skill_text("cc-typescript"))
+        self.assertIn("`switch` bodies", skill_text("cc-swift"))
+
+
+class StopAndReportTriggers(unittest.TestCase):
+    def test_the_principle_and_its_index_entry_name_both_triggers(self):
+        index = index_entries()["principles/stop-and-report.md"]
+        for text in (skill_page("standards/principles/stop-and-report.md"), index):
+            self.assertIn("three review rounds", text)
+            self.assertIn(TWO_ROUNDS, text)
+            self.assertIn("/retro", text)
+
+    def test_a_commit_does_not_reset_the_two_rounds_count(self):
+        page = skill_page("standards/principles/stop-and-report.md")
+        self.assertIn("A commit does not reset the two-rounds count", page)
+
+    def test_only_the_principle_its_index_entry_and_the_generated_reference_state_the_two_rounds_rule(self):
+        holders = sorted(
+            path.relative_to(SKILLS).as_posix()
+            for path in SKILLS.rglob("*.md")
+            if TWO_ROUNDS in flat(path.read_text(encoding="utf-8")).lower()
+        )
+        self.assertEqual(holders, sorted(TWO_ROUNDS_HOMES))
+
+    def test_encode_lessons_in_structure_keeps_the_same_correction_a_second_time(self):
+        page = skill_page("standards/principles/encode-lessons-in-structure.md")
+        self.assertIn("When the same correction arrives a second time", page)
+        self.assertNotIn(TWO_ROUNDS, page)
+
+
 if __name__ == "__main__":
     unittest.main()

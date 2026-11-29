@@ -59,7 +59,9 @@ Two principles come from use rather than from pstack.
 - *Stop and report when a loop runs on*. After an hour, or three review rounds,
   without a commit, the agent reports what is done, what is left, and what it
   decided that nobody asked for. Those numbers are a starting point, to be
-  revised from use.
+  revised from use. When two review rounds in a row end with hard findings, a
+  commit or not, the agent runs `/retro` and applies the checks it names
+  before a third round, then reports; a commit does not reset that count.
 <!-- /rule:principles-from-use -->
 
 ## The promotion path
@@ -77,11 +79,14 @@ recur in another project.** One-off and project-specific lessons stay in their
 project.
 <!-- /rule:promotion-path -->
 
-- **Decided, not built yet: the fix order and the review checks.** A function
-  that fails `cc-check` or `crap` gets its fixes in a set order, every review
-  makes the same checks, and a project's review rules live in
-  `CODING_STANDARDS.md`; the `standards` skill holds a stub page for each of
-  the first two.
+- **The fix order.** A function that fails `cc-check` or `crap` gets its
+  fixes in a set order, on a page of the `standards` skill: delete branches,
+  give a repeated rule one home, check input once, write the missing test (for
+  CRAP), and split only along a real idea that passes the deletion test. The
+  five gate skills point at it and no longer advise extracting helpers.
+- **Decided, not built yet: the review checks.** Every review makes the same
+  checks, and a project's review rules live in `CODING_STANDARDS.md`; the
+  `standards` skill holds a stub page for the checks.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 
 ## The escape log
