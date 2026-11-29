@@ -249,53 +249,20 @@ def rust_silencers(reading, source):
     return tuple(line for line, attribute in rust_attributes(reading.blanked) if switches_off_a_complexity_lint(attribute))
 
 
-BEFORE_A_REGEX = r"[(,=:;!&|?{\[*%>^~]"
-OPERATORS_BEFORE_A_REGEX = (r"(?<!\+)\+", r"(?<!-)-", r"<\s", r"[\w$\]}]\sof")
-KEYWORDS_BEFORE_A_REGEX = ("return", "typeof", "instanceof", "in", "new", "void", "delete", "case", "yield",
-                           "await", "else", "do")
-WHOLE_WORD = r"(?<![\w$.#])"
-REGEX_MAY_START = "(?:" + "|".join([r"\A", f"(?<={BEFORE_A_REGEX})"]
-                                   + [f"(?<={operator})" for operator in OPERATORS_BEFORE_A_REGEX]
-                                   + [f"(?<={WHOLE_WORD}{word})" for word in KEYWORDS_BEFORE_A_REGEX]) + r")\s*"
-TEMPLATE_PIECE = r"(?:\\[\s\S]|\$(?!\{)|[^`\\$])*(?:`|\$\{)"
 ESLINT_RULES = r"[@\w/-]+(?:\s*,\s*[@\w/-]+)*"
 TYPESCRIPT_PRAGMA = rf"eslint-(?:disable(?:-next-line|-line)?|enable)(?:\s+{ESLINT_RULES})?|@ts-expect-error|@ts-ignore|prettier-ignore"
 
 LIZARD_SILENCER = re.compile(r"\A(?://|/\*)\s*(?P<marker>#lizard forgive(?! global)(?!s\())")
 TYPESCRIPT_SILENCER = re.compile(r"\A(?://|/\*\*?)\s*(?P<marker>(?:istanbul|c8|v8)\s+ignore\s+(?:if|else|next|file|start|stop)\b)")
 
-TYPESCRIPT = CommentSyntax(code_reader.Syntax(
-    line=("//",),
-    block=(("/*", "*/"),),
-    doc=(r"/\*\*(?![*/])", r"///\s*<reference\b"),
-    literals=(
-        code_reader.Literal(r'"', r'"(?:\\[\s\S]|[^"\\\n])*"'),
-        code_reader.Literal(r"'", r"'(?:\\[\s\S]|[^'\\\n])*'"),
-        code_reader.Literal(r"`", r"`" + TEMPLATE_PIECE, code_reader.Interpolation(("{", "}"), TEMPLATE_PIECE)),
-        code_reader.Literal(REGEX_MAY_START + r"/(?![/*])",
-                            r"\s*/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[A-Za-z]*"),
-    ),
-), re.compile(rf"//\s*(?:{TYPESCRIPT_PRAGMA})\s*|/\*\s*(?:{TYPESCRIPT_PRAGMA})\s*\*/"), {})
+TYPESCRIPT = CommentSyntax(code_reader.TYPESCRIPT,
+                           re.compile(rf"//\s*(?:{TYPESCRIPT_PRAGMA})\s*|/\*\s*(?:{TYPESCRIPT_PRAGMA})\s*\*/"), {})
 
 
-SWIFT_PIECE = r'(?:\\(?!\()[\s\S]|[^"\\\n])*(?:"|\\\()'
-SWIFT_MULTILINE_PIECE = r'(?:\\(?!\()[\s\S]|(?!""")[^\\])*(?:"""|\\\()'
-SWIFT_INTERPOLATION = ("(", ")")
 SWIFT_SILENCER = re.compile(r"swiftlint:disable\b")
 
-SWIFT = CommentSyntax(code_reader.Syntax(
-    line=("//",),
-    block=(("/*", "*/"),),
-    nested=True,
-    doc=(r"///(?!/)", r"/\*\*(?![*/])"),
-    literals=(
-        code_reader.Literal(r'#+"""', r'(#+)"""[\s\S]*?"""\1'),
-        code_reader.Literal(r'#+"', r'(#+)"[^\n]*?"\1'),
-        code_reader.Literal(r'"""', r'"""' + SWIFT_MULTILINE_PIECE,
-                            code_reader.Interpolation(SWIFT_INTERPOLATION, SWIFT_MULTILINE_PIECE)),
-        code_reader.Literal(r'"', r'"' + SWIFT_PIECE, code_reader.Interpolation(SWIFT_INTERPOLATION, SWIFT_PIECE)),
-    ),
-), re.compile(r"//\s*swiftlint:enable(?::(?:next|this|previous))?(?:\s+[\w-]+)*\s*"), {})
+SWIFT = CommentSyntax(code_reader.SWIFT,
+                      re.compile(r"//\s*swiftlint:enable(?::(?:next|this|previous))?(?:\s+[\w-]+)*\s*"), {})
 
 
 SHELL_WORD_BREAK = r"\s;&|()<>"
