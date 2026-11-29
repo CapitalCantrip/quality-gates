@@ -73,7 +73,18 @@ out of the scan (`exclude` in `quality-gates.json`; an `exclude` entry grows the
 tolerated list, so ask the builder for the `tolerated-growth` label on that pull
 request, an agent never applies it) or delete the comment, after which the
 functions it hid appear and one over the threshold is new, or worse than its
-entry (a function the comment sat inside). The Swift rule (quality-gates#277) will recognise the same comment in Swift.
+entry (a function the comment sat inside). The Swift rule finds the same comment
+in Swift's comment forms, nested block comments and a comment in a string
+interpolation included, and `crap --lang swift` names the file and fails
+(`cc-check` does not read Swift; SwiftLint's own check is unchanged). The same
+words in a plain, raw or multi-line string, in lower case, with two spaces, or as
+`// @generated` change nothing, because lizard reads on. A function the comment
+sits inside is not scored at all in Swift: lizard lists a Swift function only
+when it ends before the comment, so its CC counts only once the comment is gone.
+The rule also names a Swift file where lizard reads on, for an unclosed block
+comment at the end of the file: a false alarm on the safe side. The same
+`exclude` or delete-the-comment step applies, with the same `--update` and
+`--rerecord` rules.
 
 **One run reports without judging,** until quality-gates#138: `cc-check --format
 json` without `--baseline` prints every measured function with whether it is

@@ -728,7 +728,8 @@ after it reaches either gate and there is no marker to count. #261 reports
 such a file as unmeasured instead (addendum 2026-11-29 below); the TypeScript
 and JavaScript rule is in (#276), with known gaps where it names a file lizard
 reads on (a template literal's placeholder, an unclosed block comment, JSX text:
-#288), and Swift's follows (#277).
+#288), and so is Swift's (#277), whose one known gap is an unclosed block
+comment at the end of a file.
 
 **Rejected.**
 
@@ -779,9 +780,9 @@ the comment that stops lizard is deleted; the unmeasured-file advice says so.
 **Each language brings its own rule.** The complexity scan holds one rule per
 lizard language for where lizard stops, keyed by registry name. #275 builds the
 path with no rule in it, so no language changes there; the TypeScript and
-JavaScript rule (#276) recognises the comment in the language's comment syntax,
-read through the shared code reader (ADR-011 addendum 2026-11-29), and the
-Swift rule (#277) will do the same in Swift's. A file the rule cannot open is left to lizard as before. A file
+JavaScript rule (#276) and the Swift rule (#277) each recognise the comment in
+the language's comment syntax, read through the shared code reader (ADR-011
+addendum 2026-11-29). A file the rule cannot open is left to lizard as before. A file
 the rule opens but cannot read (the errors that make a Python file unreadable)
 is unmeasured with its own reason, `the stop rule could not read it, so its
 functions may not all have been counted`: lizard did read it, and its listed

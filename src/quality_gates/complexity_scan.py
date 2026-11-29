@@ -70,6 +70,7 @@ def stops_at_generated_code(syntax: code_reader.Syntax):
 
 WHERE_LIZARD_STOPS: dict = {
     "typescript": stops_at_generated_code(code_reader.TYPESCRIPT),
+    "swift": stops_at_generated_code(code_reader.SWIFT),
 }
 
 

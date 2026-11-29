@@ -316,8 +316,7 @@ and escape-hatch gates (quality-gates#132, #133) read the same rows later.
 
 **Still one reader.** `comment-debt` calls `code_reader.read` with these rows,
 the scan's TypeScript rule (#276) calls it with the TypeScript row, and the
-Swift rule (#277) is to call it with Swift's; nothing reads comments another
-way.
+Swift rule (#277) with Swift's; nothing reads comments another way.
 
 ### Rejected
 

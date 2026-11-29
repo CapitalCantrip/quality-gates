@@ -99,10 +99,10 @@ _Avoid_: block, unit
 A Function the coverage report holds no usable figure for, because the report
 never saw its file or cannot place it within one, or a file a gate could not
 read, because it could not be opened, does not parse or is not UTF-8, or a
-TypeScript or JavaScript file lizard stopped reading partway, at a comment
-containing `GENERATED CODE` (its functions after that comment are not seen). It
-is a gap in measuring, not untested code or clean code, and it fails the gate
-until it is measured.
+TypeScript, JavaScript or Swift file lizard stopped reading partway, at a
+comment containing `GENERATED CODE` (its functions after that comment are not
+seen). It is a gap in measuring, not untested code or clean code, and it fails
+the gate until it is measured.
 _Avoid_: unknown coverage, 0% covered, untested
 
 **Asking rule**:
