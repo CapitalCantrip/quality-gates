@@ -28,6 +28,10 @@ STOPPED_FILE_BLOCKS_UPDATE = (
     "until the file is taken out of the scan or the comment that stops lizard is deleted."
 )
 RULE_COULD_NOT_READ = "the stop rule could not read it, so its functions may not all have been counted"
+UNREAD_RULE_FILE_BLOCKS_UPDATE = (
+    "In a file the stop rule could not read, a listed function over the threshold also blocks --update "
+    "until the file is taken out of the scan."
+)
 GENERATED_CODE = "GENERATED CODE"
 GENERATED_CODE_STOPS_LIZARD = "lizard stops reading at the {words} comment on line {line}"
 
@@ -98,7 +102,8 @@ def unread_finding(file: str, kind: str, reason: str = UNREAD, advice: str = "")
 
 
 def stopped_finding(file: str, kind: str, reason: str) -> ratchet.Finding:
-    return unread_finding(file, kind, reason, STOPPED_FILE_BLOCKS_UPDATE)
+    advice = UNREAD_RULE_FILE_BLOCKS_UPDATE if reason == RULE_COULD_NOT_READ else STOPPED_FILE_BLOCKS_UPDATE
+    return unread_finding(file, kind, reason, advice)
 
 
 def unread_findings(found: Scan, kind: str) -> list:

@@ -804,8 +804,10 @@ Python file that cannot be read has no listed functions, so nothing changes for
 it. A listed function over the threshold in a stopped file therefore fails the
 plain check and blocks `--update` until the file is taken out of the scan or
 the comment that stops lizard is deleted. The advice printed under a file lizard
-stopped reading says so; a Python file radon cannot parse does not get that
-sentence, since no listed function of its can block anything. A `--rerecord`
+stopped reading says so. A file the stop rule could not read is held the same
+way, and its advice says only that taking the file out of the scan unblocks
+`--update`, since no comment may be the cause; a Python file radon cannot parse
+gets neither sentence, since no listed function of its can block anything. A `--rerecord`
 writes the baseline and still exits 1 for such a function, and names it in a
 `FAIL <file>::<function>: <number>, new` line after the `baseline:` line.
 
@@ -923,7 +925,9 @@ The pattern and the set of pragmas that count are unchanged.
 
 **What a consumer sees.** Silencer counts are as in the last release. A line
 that held a string with the pragma and a real comment now fails as
-`comment lines`, as any new comment does.
+`comment lines`, as any new comment does, and so does a docstring or
+bare-string line holding the pragma, which the last release left out (a
+docstring line holding the pragma is both a silencer and a comment line).
 
 **Evidence.** The real run of coverage.py 7.10.7 on a function whose untaken
 branch held `a = "# pragma: no cover"`, `b = 'x # pragma: no cover'`, a

@@ -163,7 +163,7 @@ comment gate ships today, in Python, Rust, TypeScript, Swift and shell.
     ([ADR-010 addendum 2026-11-23](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-23-where-safety-applies-which-pragmas-are-bare-and-triple-slash-references))
   - **A silencer is a second kind of finding.** A marker that switches off one
     of our own gates, such as Python's `# pragma: no cover` and
-    `# pragma: no branch` (anywhere on the line, a string included, as coverage.py reads it; a real comment beside it still counts as a comment line), is reported by `comment-debt` at its file and line,
+    `# pragma: no branch` (anywhere on the line, a string included, as coverage.py reads it; a real comment beside it, or a docstring or bare string holding it, still counts as a comment line), is reported by `comment-debt` at its file and line,
     held in `silencer-baseline.json` as a count per file that only shrinks, and
     not counted as a comment line. `# noqa`, `# type: ignore` and `# fmt:` stay
     exempt: they silence no gate of ours. Swift's `// swiftlint:disable` is one, in

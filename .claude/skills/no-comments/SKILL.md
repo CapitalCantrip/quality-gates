@@ -17,7 +17,8 @@ docstrings and strings used as comments too. Bare tool pragmas
 switch off the coverage half of `crap`), reported as their own finding, held in
 `silencer-baseline.json` and not counted as comment lines. They count wherever
 they sit on a line, a string included, as coverage.py reads the line; a real
-comment beside one still counts as a comment line. Swift's
+comment beside one still counts as a comment line, and so does a docstring or
+bare string that holds one. Swift's
 `// swiftlint:disable`, in every form and for any rule, is a silencer too (it
 switches off the complexity lint): with `no-comments-swift` chosen, a `//` line
 comment holding it counts, a block or doc comment does not (SwiftLint ignores

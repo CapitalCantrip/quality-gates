@@ -207,6 +207,12 @@ class SwiftGeneratedCodeTest(InGitTempDir):
         out = call(crap.main, ["--lang", "typescript", "--no-coverage", "--min-cc", "1", "S"], self.root)[1]
         self.assertNotIn("g.swift", out)
 
+    def test_a_comment_in_the_interpolation_of_a_raw_string_with_six_hashes_is_named_where_lizard_stops(self):
+        source = file_with('let s = ######"a \\######(1 /* GENERATED CODE */) b"######')
+        self.assertEqual(lizard_names(source), ["ok"])
+        self.write("S/g.swift", source)
+        self.assertIn("UNMEASURED S/g.swift: ", self.crap()[1])
+
 
 KNOWN_GAPS = {
     "an extended regex literal followed by a comment": "let r = #/ab/# // GENERATED CODE",
@@ -223,12 +229,6 @@ class KnownGapsTest(InGitTempDir):
                 self.assertEqual(lizard_names(source), ["ok", "big"])
                 self.write("S/g.swift", source)
                 self.assertIn("UNMEASURED S/g.swift: ", self.crap()[1])
-
-    def test_a_comment_in_the_interpolation_of_a_raw_string_with_six_hashes_is_named_where_lizard_stops(self):
-        source = file_with('let s = ######"a \\######(1 /* GENERATED CODE */) b"######')
-        self.assertEqual(lizard_names(source), ["ok"])
-        self.write("S/g.swift", source)
-        self.assertIn("UNMEASURED S/g.swift: ", self.crap()[1])
 
     def test_an_unclosed_block_comment_at_the_end_of_the_file_is_named_though_nothing_follows_it(self):
         source = f"{OK}{BIG}/* GENERATED CODE\n"
