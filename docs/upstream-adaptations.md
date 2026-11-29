@@ -42,6 +42,27 @@ after the `review-against-spec` call, add the call to Claude Code's own
 `code-review` with `high`, and have the one implementer subagent fix the
 findings of both.
 
+### `implement-spec` counts a nits-only re-check as clean
+
+**Why:** on sprint 3b the second and third re-checks found only nits. Each was
+a full `code-review high` run, and the third still ended in a question to the
+builder, who answered "file an issue" (#297).
+
+**How to redo:** in step 8 of `src/quality_gates/skills/implement-spec/SKILL.md`,
+after the sentence about a regression the fixes brought in, add: when every
+finding the re-check reports is a nit, file the nits as one issue and treat the
+re-check as clean; and end "Done when a re-check reports nothing" with "or only
+nits".
+
+### `implement-spec` merges only when CI passes
+
+**Why:** the orchestrator misread the columns of `gh pr checks` and merged #298
+before confirming green (it was green).
+
+**How to redo:** in step 5 of `src/quality_gates/skills/implement-spec/SKILL.md`,
+the merge command `gh pr merge --merge` becomes
+`gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge`.
+
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 
 **Why:** `/setup-standards` writes `docs/agents/` from his templates, so his
