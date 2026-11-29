@@ -99,9 +99,10 @@ class ScanWithARuleThatCannotReadAFileTest(InGitTempDir):
         reasons = [f.reason for f in complexity_scan.unread_findings(found, "complexity")]
         self.assertEqual((found.unread, reasons), (["src/gen.ts"], [complexity_scan.RULE_COULD_NOT_READ]))
 
-    def test_a_file_the_rule_cannot_read_gets_no_advice_about_the_comment_that_stops_lizard(self):
+    def test_a_file_the_rule_cannot_read_is_told_only_that_taking_it_out_of_the_scan_unblocks_update(self):
         found = complexity_scan.scan(["src"], "typescript")
-        self.assertEqual([f.advice for f in complexity_scan.unread_findings(found, "complexity")], [""])
+        self.assertEqual([f.advice for f in complexity_scan.unread_findings(found, "complexity")],
+                         [complexity_scan.UNREAD_RULE_FILE_BLOCKS_UPDATE])
 
     def test_a_file_lizard_stopped_reading_gets_the_advice_about_the_comment_that_stops_lizard(self):
         found = complexity_scan.Scan([], [], [], ["src/gen.ts"], {"src/gen.ts": FAKE_REASON})
