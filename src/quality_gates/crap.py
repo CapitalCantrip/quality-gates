@@ -475,9 +475,9 @@ def findings(results: list) -> list:
     return found
 
 
-def _asked(args, where) -> ratchet.Asked:
+def _asked(args, covers) -> ratchet.Asked:
     return ratchet.Asked(Path(args.baseline) if args.baseline else None, args.update or args.rerecord,
-                         covers=project_files.written_in_language(where, args.lang), rerecording=args.rerecord)
+                         covers=covers, rerecording=args.rerecord)
 
 
 def gate(argv, root) -> ratchet.Result:
@@ -496,8 +496,8 @@ def gate(argv, root) -> ratchet.Result:
     failing = findings(results) + complexity_scan.unread_findings(found, FINDING_KIND)
     _emit_output(results, args, len(failing), found, _coverage_source(report))
     out = sys.stderr if args.json_output else sys.stdout
-    where = lambda: project_files.root_for(args.paths, root)
-    return ratchet.enforce(lambda: failing, _asked(args, where), out, root=where)
+    scope = project_files.scan_scope(args.paths, args.lang, root)
+    return ratchet.enforce(lambda: failing, _asked(args, scope.covers), out, root=scope.root)
 
 
 def main(argv=None, root=None) -> None:

@@ -111,10 +111,10 @@ def report(found, flagged, args):
         print_text(flagged, found, args.threshold)
 
 
-def asked(args, where) -> ratchet.Asked:
+def asked(args, covers) -> ratchet.Asked:
     baseline = None if args.baseline is None else Path(args.baseline)
     return ratchet.Asked(baseline, args.update or args.rerecord, judged=args.format == "text" or baseline is not None,
-                         covers=project_files.written_in_language(where, args.lang), rerecording=args.rerecord)
+                         covers=covers, rerecording=args.rerecord)
 
 
 def parse_args(argv):
@@ -140,8 +140,8 @@ def gate(argv, root):
     out = sys.stderr if args.format == "json" else sys.stdout
     complexity_scan.print_skipped(found.skipped, out)
     owed = flagged + complexity_scan.unread_findings(found, FINDING_KIND)
-    where = lambda: project_files.root_for(args.paths, root)
-    return ratchet.enforce(lambda: owed, asked(args, where), out, root=where)
+    scope = project_files.scan_scope(args.paths, args.lang, root)
+    return ratchet.enforce(lambda: owed, asked(args, scope.covers), out, root=scope.root)
 
 
 def main(argv=None, root=None):
