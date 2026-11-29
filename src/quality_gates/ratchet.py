@@ -31,9 +31,14 @@ UNMEASURED_ADVICE = (
     "the baseline keeps any entry they already have and records none for them."
 )
 
+STOPPED_FILE_BLOCKS_UPDATE = (
+    "In a file lizard stopped reading, a listed function over the threshold also blocks --update "
+    "until the file is taken out of the scan or the comment that stops lizard is deleted."
+)
 UNREAD_ADVICE = (
     "Unmeasured files fail the gate. Fix them or take them out of the scan; "
-    "the baseline keeps any entry their functions already have and records none for them."
+    "the baseline keeps any entry their functions already have and records none for them. "
+    + STOPPED_FILE_BLOCKS_UPDATE
 )
 
 Number = Union[int, float]
@@ -204,24 +209,24 @@ def unmeasured_files_in(result: Result) -> set:
     return {verdict.location.file for verdict in result.having(Outcome.UNMEASURED) if verdict.location.function is None}
 
 
-def frozen(stored: Optional[dict], dark: set) -> dict:
-    return {key: number for key, number in (stored or {}).items() if Location.from_key(key).file in dark}
+def frozen(stored: dict, dark: set) -> dict:
+    return {key: number for key, number in stored.items() if Location.from_key(key).file in dark}
 
 
-def unmeasured_allowances(stored: Optional[dict], result: Result) -> dict:
-    dark = set() if stored is None else unmeasured_files_in(result)
+def unmeasured_allowances(stored: dict, result: Result) -> dict:
+    dark = unmeasured_files_in(result)
     allowed = {verdict.location.key: verdict.allowed for verdict in result.having(Outcome.UNMEASURED)
                if verdict.allowed and verdict.location.file not in dark}
     return {**allowed, **frozen(stored, dark)}
 
 
-def surviving(stored: Optional[dict], result: Result, covers: Callable[[str], bool]) -> dict:
+def surviving(stored: dict, result: Result, covers: Callable[[str], bool]) -> dict:
     kept = {verdict.location.key: verdict.now for verdict in result.verdicts if owes(verdict)}
     survivors = {**held_back(stored, covers), **kept, **unmeasured_allowances(stored, result)}
     return {key: number for key, number in sorted(survivors.items()) if number}
 
 
-def lowered(result: Result, stored: Optional[dict] = None, covers: Callable[[str], bool] = covers_every_file) -> dict:
+def lowered(result: Result, stored: dict, covers: Callable[[str], bool] = covers_every_file) -> dict:
     return surviving(stored, result, covers)
 
 

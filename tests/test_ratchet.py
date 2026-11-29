@@ -162,7 +162,7 @@ class UnreadFileTest(unittest.TestCase):
 
     def test_the_baselined_functions_of_a_file_that_cannot_be_read_keep_their_entries(self):
         result = ratchet.judge([unread("a.py")], {"a.py::f": 9})
-        self.assertEqual(ratchet.lowered(result), {"a.py::f": 9})
+        self.assertEqual(ratchet.lowered(result, {"a.py::f": 9}), {"a.py::f": 9})
 
     def test_a_file_whose_name_starts_like_an_unread_one_is_not_held(self):
         result = ratchet.judge([unread("a.py")], {"a.pyc::f": 9})
@@ -689,7 +689,7 @@ class PaidDebtLeavesTheBaselineTest(unittest.TestCase):
         result = ratchet.judge([finding("zero.py", 0), finding("kept.py", 2)], {"zero.py::f": 3, "gone.py::f": 4, "kept.py::f": 2})
         owed = {v.location.key: ratchet.owes(v) for v in result.verdicts}
         self.assertEqual(owed, {"gone.py::f": False, "kept.py::f": True, "zero.py::f": False})
-        self.assertEqual(ratchet.lowered(result), {"kept.py::f": 2})
+        self.assertEqual(ratchet.lowered(result, {"zero.py::f": 3, "gone.py::f": 4, "kept.py::f": 2}), {"kept.py::f": 2})
 
     def test_cc_check_update_drops_a_function_paid_down_to_the_threshold(self):
         argv = [str(self.module), "--threshold", "3", "--baseline", str(self.file)]

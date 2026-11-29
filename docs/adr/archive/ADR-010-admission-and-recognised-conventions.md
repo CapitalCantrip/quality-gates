@@ -769,16 +769,20 @@ one, even for a function lizard listed and scored over the threshold: lizard
 did not read the whole file, so no number from it is the file's own. The rule
 lives in `ratchet.surviving`, the one place that decides what a write keeps; a
 Python file that cannot be read has no listed functions, so nothing changes for
-it.
+it. A listed function over the threshold in a stopped file therefore fails the
+plain check and blocks `--update` until the file is taken out of the scan or
+the comment that stops lizard is deleted; the unmeasured-file advice says so.
 
 **Each language brings its own rule.** The complexity scan holds one rule per
 lizard language for where lizard stops, keyed by registry name. #275 builds the
 path with no rule in it, so no language changes yet; the TypeScript and
 JavaScript rule (#276) and the Swift rule (#277) will recognise the comment in
 their own comment syntax, read through the shared code reader (ADR-011 addendum
-2026-11-29). A file the rule cannot open is left to lizard as before; a file the
-rule opens but cannot read (the errors that make a Python file unreadable) is
-unmeasured with the unreadable-file reason.
+2026-11-29). A file the rule cannot open is left to lizard as before. A file
+the rule opens but cannot read (the errors that make a Python file unreadable)
+is unmeasured with its own reason, `the stop rule could not read it, so its
+functions may not all have been counted`: lizard did read it, and its listed
+functions are scored as usual.
 
 **Rejected.**
 

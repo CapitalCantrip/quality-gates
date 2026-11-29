@@ -23,6 +23,7 @@ EXIT_0_ON_WARNINGS = ("-i", "-1")
 UNREADABLE = (OSError, ValueError, SyntaxError, RecursionError, MemoryError)
 UNREAD = f"{ratchet.UNREAD_FILE}, so its functions were not counted"
 LIZARD_STOPPED = "{cause}, so its functions from there on were not counted"
+RULE_COULD_NOT_READ = "the stop rule could not read it, so its functions may not all have been counted"
 
 ORDINAL_MARK = "#"
 NAME_SEPARATOR = "."
@@ -211,7 +212,7 @@ def _cause_in(source: str, rule) -> Optional[str]:
     try:
         cause = rule(source)
     except UNREADABLE:
-        return UNREAD
+        return RULE_COULD_NOT_READ
     return None if cause is None else LIZARD_STOPPED.format(cause=cause)
 
 

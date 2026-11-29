@@ -8,7 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from quality_gates import complexity_scan, crap
+from quality_gates import complexity_scan, crap, ratchet
 from quality_gates import quality_check as qc
 
 STOP = "STOP HERE"
@@ -94,10 +94,14 @@ class ScanWithAStopRuleTest(InGitTempDir):
 class ScanWithARuleThatCannotReadAFileTest(InGitTempDir):
     rules = {"typescript": refusing_rule}
 
-    def test_a_file_the_rule_cannot_read_is_unread_with_the_unreadable_files_reason(self):
+    def test_a_file_the_rule_cannot_read_is_unread_with_a_reason_saying_the_rule_could_not_read_it(self):
         found = complexity_scan.scan(["src"], "typescript")
         reasons = [f.reason for f in complexity_scan.unread_findings(found, "complexity")]
-        self.assertEqual((found.unread, reasons), (["src/gen.ts"], [complexity_scan.UNREAD]))
+        self.assertEqual((found.unread, reasons), (["src/gen.ts"], [complexity_scan.RULE_COULD_NOT_READ]))
+
+    def test_the_functions_lizard_listed_in_a_file_the_rule_cannot_read_are_still_scored(self):
+        found = complexity_scan.scan(["src"], "typescript")
+        self.assertIn("big", [fn.name for fn in found.functions if fn.file == "src/gen.ts"])
 
 
 class ScanOfALanguageWithNoStopRuleTest(InGitTempDir):
@@ -160,7 +164,7 @@ class GatesOnAStoppedFileTest(InGitTempDir):
 HELD_ENTRY = {"src/gen.ts::gone": 12}
 
 
-class BaselineRuns(InGitTempDir):
+class BaselineRuns:
 
     def setUp(self):
         super().setUp()
@@ -188,7 +192,7 @@ class BaselineRuns(InGitTempDir):
         return call(crap.main, argv, self.root)
 
 
-class BaselineOfAStoppedFileTest(BaselineRuns):
+class BaselineOfAStoppedFileTest(BaselineRuns, InGitTempDir):
 
     def assert_held_and_none_recorded(self, gate, *extra):
         code, out, err = gate(*extra)
@@ -224,7 +228,7 @@ BIG_THEN_STOP = f"function big(x) {{\n{BRANCHY}  return -1;\n}}\n// {STOP}\n"
 EVERY_RUN = ((), ("--update",), ("--rerecord",))
 
 
-class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns):
+class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns, InGitTempDir):
 
     def setUp(self):
         super().setUp()
@@ -257,6 +261,13 @@ class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns):
 
     def test_every_run_of_crap_keeps_the_stopped_files_entries_as_they_were(self):
         self.assert_every_run_leaves(self.crap, {**HELD_ENTRY, "src/gen.ts::big": 300.0})
+
+    def test_the_check_says_a_listed_function_over_the_threshold_blocks_update_until_the_file_or_comment_goes(self):
+        for gate in (self.cc_check, self.crap):
+            with self.subTest(gate=gate.__name__):
+                code, out, err = gate()
+                self.assertEqual(code, 1, out + err)
+                self.assertIn(ratchet.STOPPED_FILE_BLOCKS_UPDATE, out + err)
 
 
 if __name__ == "__main__":

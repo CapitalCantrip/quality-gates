@@ -402,10 +402,10 @@ class RatchetTest(unittest.TestCase):
         self.assertEqual(self.outcomes({}, {'gone.py': 4}), {'gone.py': (ratchet.Outcome.BEHIND, None, 4)})
 
     def test_lowering_never_raises_a_count(self):
-        self.assertEqual(ratchet.lowered(self.judged({'a.py': 2}, {'a.py': 3})), {'a.py': 2})
+        self.assertEqual(ratchet.lowered(self.judged({'a.py': 2}, {'a.py': 3}), {'a.py': 3}), {'a.py': 2})
 
     def test_lowering_drops_files_that_reach_zero(self):
-        self.assertEqual(ratchet.lowered(self.judged({'a.py': 0, 'b.py': 1}, {'a.py': 3, 'b.py': 1})), {'b.py': 1})
+        self.assertEqual(ratchet.lowered(self.judged({'a.py': 0, 'b.py': 1}, {'a.py': 3, 'b.py': 1}), {'a.py': 3, 'b.py': 1}), {'b.py': 1})
 
 
 class RepositoryTest(unittest.TestCase):
