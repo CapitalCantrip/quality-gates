@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Builds one GitHub issue (or one release's set of issues) test-first on an already-chosen branch and commits without pushing. Use when an orchestrator holds the plan and will review, merge and release; runs on Sonnet 5.5 at high effort by default; the orchestrator passes Opus 5.5 at medium effort for a skeleton ticket and for any ticket that changes an interface or the wiring.
+description: Builds one GitHub issue, or one release's issues, test-first on a chosen branch and commits without pushing. Use when an orchestrator holds the plan and will review and merge. Pass Opus at medium effort for a skeleton ticket or one that changes an interface or the wiring.
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill
 model: sonnet
 effort: high

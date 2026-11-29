@@ -1,6 +1,6 @@
 ---
 name: debt-payer
-description: Pays down one batch of quality-gate debt without changing behaviour: comment debt, functions over the complexity gate, or missing tests behind a CRAP failure. Use for long mechanical runs across many files, one batch per spawn, naming the kind (comments, complexity or coverage) and the files.
+description: Pays down one batch of quality-gate debt (comments, complexity or coverage) without changing behaviour. Use for long mechanical runs across many files; name the kind and the files, one batch per spawn.
 model: sonnet
 effort: medium
 ---
