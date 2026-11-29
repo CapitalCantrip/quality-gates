@@ -22,6 +22,7 @@ EXIT_0_ON_WARNINGS = ("-i", "-1")
 
 UNREADABLE = (OSError, ValueError, SyntaxError, RecursionError, MemoryError)
 UNREAD = f"{ratchet.UNREAD_FILE}, so its functions were not counted"
+LIZARD_STOPPED = "{cause}, so its functions from there on were not counted"
 
 ORDINAL_MARK = "#"
 NAME_SEPARATOR = "."
@@ -54,6 +55,8 @@ COUNTERS = {
     "typescript": Counter(LIZARD, ("typescript", "tsx", "javascript", "jsx")),
 }
 
+WHERE_LIZARD_STOPS: dict = {}
+
 
 @dataclass(frozen=True)
 class Sources:
@@ -67,10 +70,15 @@ class Scan:
     files: list
     skipped: list
     unread: list = field(default_factory=list)
+    reasons: dict = field(default_factory=dict)
 
 
-def unread_finding(file: str, kind: str) -> ratchet.Finding:
-    return ratchet.Finding(ratchet.Location(file), None, kind, UNREAD, UNREAD)
+def unread_finding(file: str, kind: str, reason: str = UNREAD) -> ratchet.Finding:
+    return ratchet.Finding(ratchet.Location(file), None, kind, reason, reason)
+
+
+def unread_findings(found: Scan, kind: str) -> list:
+    return [unread_finding(file, kind, found.reasons.get(file, UNREAD)) for file in found.unread]
 
 
 def print_skipped(skipped: list, out) -> None:
@@ -187,14 +195,36 @@ def with_labels(functions: list) -> list:
     return labelled
 
 
-def _count_with_radon(sources: list, counter: Counter, runner) -> Scan:
+def _count_with_radon(sources: list, lang: str, runner) -> Scan:
     functions, unread = _python_functions(sources)
     return Scan(with_labels(functions), [str(f) for f in sources], [], unread)
 
 
-def _count_with_lizard(sources: list, counter: Counter, runner) -> Scan:
-    functions = with_labels(_lizard_functions(sources, counter.lizard_languages, runner))
-    return Scan(functions, sorted({fn.file for fn in functions}), [])
+def _source_lizard_reads(file: Path) -> Optional[str]:
+    try:
+        return file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _where_lizard_stopped(file: Path, rule) -> Optional[str]:
+    source = _source_lizard_reads(file)
+    cause = None if source is None else rule(source)
+    return None if cause is None else LIZARD_STOPPED.format(cause=cause)
+
+
+def _lizard_stops(sources: list, lang: str) -> dict:
+    rule = WHERE_LIZARD_STOPS.get(lang)
+    if rule is None:
+        return {}
+    reasons = {str(file): _where_lizard_stopped(file, rule) for file in sources}
+    return {file: reason for file, reason in reasons.items() if reason is not None}
+
+
+def _count_with_lizard(sources: list, lang: str, runner) -> Scan:
+    functions = with_labels(_lizard_functions(sources, COUNTERS[lang].lizard_languages, runner))
+    stopped = _lizard_stops(sources, lang)
+    return Scan(functions, sorted({fn.file for fn in functions} | set(stopped)), [], list(stopped), stopped)
 
 
 COUNTING_TOOLS = {
@@ -210,8 +240,7 @@ def find_sources(paths: list, lang: str, root=None) -> Sources:
 
 
 def count_functions(sources: Sources, lang: str, runner=None) -> Scan:
-    counter = COUNTERS[lang]
-    return replace(COUNTING_TOOLS[counter.tool](sources.files, counter, runner), skipped=sources.skipped)
+    return replace(COUNTING_TOOLS[COUNTERS[lang].tool](sources.files, lang, runner), skipped=sources.skipped)
 
 
 def scan(paths: list, lang: str, runner=None, root=None) -> Scan:

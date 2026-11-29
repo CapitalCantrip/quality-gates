@@ -104,10 +104,6 @@ def findings(functions, threshold):
     return [to_finding(fn) for fn in functions if fn.cc > threshold]
 
 
-def unread_findings(unread):
-    return [complexity_scan.unread_finding(file, FINDING_KIND) for file in unread]
-
-
 def report(found, flagged, args):
     if args.format == "json":
         print(json_report.dumped([to_result(fn, args.threshold) for fn in found.functions]))
@@ -143,7 +139,7 @@ def gate(argv, root):
     report(found, flagged, args)
     out = sys.stderr if args.format == "json" else sys.stdout
     complexity_scan.print_skipped(found.skipped, out)
-    owed = flagged + unread_findings(found.unread)
+    owed = flagged + complexity_scan.unread_findings(found, FINDING_KIND)
     where = lambda: project_files.root_for(args.paths, root)
     return ratchet.enforce(lambda: owed, asked(args, where), out, root=where)
 

@@ -459,13 +459,13 @@ def _shown(r: FunctionResult) -> str:
     return f"{r.grade}  CRAP={_fmt_crap(r.crap).strip()}  {r.file}:{r.line}  {r.name}"
 
 
-def findings(results: list, unread: list = ()) -> list:
+def findings(results: list) -> list:
     found = []
     for r in results:
         if r.grade == "FAIL" or r.grade == UNMEASURED:
             number = None if r.crap is None else round(r.crap, 2)
             found.append(ratchet.Finding(ratchet.Location(r.file, r.name), number, FINDING_KIND, _shown(r)))
-    return found + [complexity_scan.unread_finding(file, FINDING_KIND) for file in unread]
+    return found
 
 
 def _asked(args, where) -> ratchet.Asked:
@@ -486,7 +486,7 @@ def gate(argv, root) -> ratchet.Result:
     results = score(found.functions, coverage_of, Limits(args.min_cc, args.warn, args.threshold))
     _check_results_empty(results, args, found)
     _check_report_matched(report, results)
-    failing = findings(results, found.unread)
+    failing = findings(results) + complexity_scan.unread_findings(found, FINDING_KIND)
     _emit_output(results, args, len(failing), found, _coverage_source(report))
     out = sys.stderr if args.json_output else sys.stdout
     where = lambda: project_files.root_for(args.paths, root)
