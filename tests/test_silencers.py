@@ -80,18 +80,21 @@ class PythonSilencerReadingTest(unittest.TestCase):
         found = reading(source)
         self.assertEqual((found.silencers, found.debt), ((), {}))
 
-    def test_a_pragma_inside_a_string_of_any_form_is_not_a_silencer(self):
-        for literal in (f'"{COVER}"', f"'{COVER}'", f'"""{COVER}"""', f'f"{{1}} {COVER}"', f'f"{COVER} {{1}}"', f'b"{COVER}"', f'r"{COVER}"'):
+    def test_a_pragma_inside_a_single_double_triple_or_f_string_is_a_silencer_because_coverage_py_excludes_its_line(self):
+        for literal in (f"'{COVER}'", f'"{COVER}"', f'"""{COVER}"""', f'f"{{1}} {COVER}"', f'f"{COVER} {{1}}"', f'b"{COVER}"', f'r"{COVER}"'):
             with self.subTest(literal=literal):
-                self.assertEqual(reading(f'x = 1\ns = {literal}\n').silencers, ())
+                found = reading(f'x = 1\ns = {literal}\n')
+                self.assertEqual((found.silencers, found.debt), ((2,), {}))
 
-    def test_a_pragma_on_an_inner_line_of_a_multi_line_string_is_not_a_silencer(self):
-        self.assertEqual(reading(f's = """one\n{COVER}\nthree"""\n').silencers, ())
-        self.assertEqual(reading(f's = f"""one {{1}}\n{COVER}\nthree"""\n').silencers, ())
+    def test_a_pragma_on_an_inner_line_of_a_multi_line_string_is_a_silencer_on_that_line(self):
+        self.assertEqual(reading(f's = """one\n{COVER}\nthree"""\n').silencers, (2,))
+        self.assertEqual(reading(f's = f"""one {{1}}\n{COVER}\nthree"""\n').silencers, (2,))
 
-    def test_a_string_holding_a_pragma_beside_a_real_comment_leaves_that_comment_as_a_comment_line(self):
-        found = reading(f's = "{COVER}"  # a real comment\n')
-        self.assertEqual((found.silencers, list(found.debt)), ((), [1]))
+    def test_a_string_holding_a_pragma_beside_a_real_comment_is_a_silencer_and_that_comment_is_still_a_comment_line(self):
+        for literal in (f"'{COVER}'", f'"{COVER}"', f'"""{COVER}"""', f'f"{{1}} {COVER}"'):
+            with self.subTest(literal=literal):
+                found = reading(f's = {literal}  # a real comment\n')
+                self.assertEqual((found.silencers, list(found.debt)), ((1,), [1]))
 
     def test_a_string_holding_a_pragma_beside_a_real_pragma_comment_is_one_silencer_at_its_line(self):
         found = reading(f's = "{COVER}"  {BRANCH}\n')
@@ -100,9 +103,9 @@ class PythonSilencerReadingTest(unittest.TestCase):
     def test_a_pragma_comment_after_a_multi_line_string_is_a_silencer_on_the_line_it_is_on(self):
         self.assertEqual(reading(f's = """one\ntwo"""  {COVER}\n').silencers, (2,))
 
-    def test_a_docstring_line_holding_a_pragma_is_not_a_silencer_and_is_a_string_comment_line(self):
+    def test_a_docstring_line_holding_a_pragma_is_a_silencer_and_still_a_string_comment_line(self):
         found = reading(f'def f():\n    """One.\n    {COVER}\n    """\n    return 1\n')
-        self.assertEqual((found.silencers, list(found.debt)), ((), [2, 3, 4]))
+        self.assertEqual((found.silencers, list(found.debt)), ((3,), [2, 3, 4]))
 
     def test_a_pragma_for_a_tool_that_is_not_ours_stays_a_comment_line(self):
         found = reading('x = 1  # pragma: no mutate\n')

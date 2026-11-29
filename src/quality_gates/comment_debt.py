@@ -71,7 +71,8 @@ def python_comment_tokens(source):
 
 
 def comment_lines(source):
-    return {tok.start[0] for tok in python_comment_tokens(source) if not exempt(tok.string, tok.start[0])}
+    return {tok.start[0] for tok in python_comment_tokens(source)
+            if not exempt(tok.string, tok.start[0]) and not PYTHON_SILENCER.search(tok.string)}
 
 
 def is_bare_string(node):
@@ -105,7 +106,7 @@ def python_kinds(source):
 
 
 def python_silencers(reading, source):
-    return tuple(tok.start[0] for tok in python_comment_tokens(source) if PYTHON_SILENCER.search(tok.string))
+    return tuple(number for number, line in enumerate(source.split(code_reader.NEWLINE), 1) if PYTHON_SILENCER.search(line))
 
 
 def silences_nothing(reading, source):
@@ -303,7 +304,7 @@ class CommentLanguage:
 
 
 LANGUAGES = {
-    "python": CommentLanguage("no-comments", python_silencers),
+    "python": CommentLanguage("no-comments", python_silencers, comment_borne=False),
     "rust": CommentLanguage("no-comments-rust", rust_silencers, RUST, comment_borne=False),
     "typescript": CommentLanguage("no-comments-typescript",
                                   any_of(in_comments(TYPESCRIPT_SILENCER), in_comments(LIZARD_SILENCER)), TYPESCRIPT),

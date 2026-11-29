@@ -256,6 +256,14 @@ class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns, InGi
                 self.assertEqual(code, 1, out + err)
                 self.assertNotIn("src/gen.ts::big", json.loads(self.file.read_text()))
 
+    def test_a_rerecord_that_leaves_a_listed_function_over_the_threshold_names_it_in_a_fail_line(self):
+        for gate in (self.cc_check, self.crap):
+            with self.subTest(gate=gate.__name__):
+                self.file.write_text(json.dumps(HELD_ENTRY))
+                code, out, err = gate("--rerecord")
+                self.assertEqual(code, 1, out + err)
+                self.assertRegex(out, r"(?m)^FAIL src/gen\.ts::big: [\d.]+, new$")
+
     def test_every_run_of_cc_check_keeps_the_stopped_files_entries_as_they_were(self):
         self.assert_every_run_leaves(self.cc_check, {**HELD_ENTRY, "src/gen.ts::big": 30})
 
@@ -267,7 +275,7 @@ class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns, InGi
             with self.subTest(gate=gate.__name__):
                 code, out, err = gate()
                 self.assertEqual(code, 1, out + err)
-                self.assertIn(ratchet.STOPPED_FILE_BLOCKS_UPDATE, out + err)
+                self.assertIn(complexity_scan.STOPPED_FILE_BLOCKS_UPDATE, out + err)
 
 
 if __name__ == "__main__":

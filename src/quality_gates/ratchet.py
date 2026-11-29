@@ -30,15 +30,9 @@ UNMEASURED_ADVICE = (
     "Unmeasured functions fail the gate. Measure their files or take them out of the scan; "
     "the baseline keeps any entry they already have and records none for them."
 )
-
-STOPPED_FILE_BLOCKS_UPDATE = (
-    "In a file lizard stopped reading, a listed function over the threshold also blocks --update "
-    "until the file is taken out of the scan or the comment that stops lizard is deleted."
-)
 UNREAD_ADVICE = (
     "Unmeasured files fail the gate. Fix them or take them out of the scan; "
-    "the baseline keeps any entry their functions already have and records none for them. "
-    + STOPPED_FILE_BLOCKS_UPDATE
+    "the baseline keeps any entry their functions already have and records none for them."
 )
 
 Number = Union[int, float]
@@ -74,6 +68,7 @@ class Finding:
     kind: str
     display: str
     reason: str = ""
+    advice: str = ""
 
 
 @dataclass(frozen=True)
@@ -354,6 +349,10 @@ class Settled:
     def reasons(self) -> dict:
         return {finding.location.key: finding.reason for finding in self.findings if finding.reason}
 
+    @cached_property
+    def advices(self) -> dict:
+        return {finding.location.key: finding.advice for finding in self.findings if finding.advice}
+
     def shown(self, verdict: Verdict) -> str:
         return self.displays[verdict.location.key]
 
@@ -439,7 +438,8 @@ def describe_unread(findings, out):
 
 def advice_for(unmeasured, settled: Settled, wording: Wording) -> list:
     unread = [verdict.location.key in settled.reasons for verdict in unmeasured]
-    return ([wording.unmeasured_advice] if not all(unread) else []) + ([UNREAD_ADVICE] if any(unread) else [])
+    own = sorted({settled.advices[verdict.location.key] for verdict in unmeasured if verdict.location.key in settled.advices})
+    return ([wording.unmeasured_advice] if not all(unread) else []) + ([UNREAD_ADVICE] if any(unread) else []) + own
 
 
 def describe_unmeasured(settled: Settled, out, wording: Wording):
@@ -471,6 +471,8 @@ def describe_update(settled: Settled, out, wording: Wording):
         out.write(wording.refusal)
         return
     wording.recorded(settled.recorded, out)
+    if settled.failed:
+        wording.failed(settled, out)
     describe_unmeasured(settled, out, wording)
 
 

@@ -59,7 +59,7 @@ A function already over the limit gets `// swiftlint:disable:next cyclomatic_com
 
 lizard, which `crap --lang swift` runs, drops the next function that ends after a `// #lizard forgive` comment, so `crap` never scores it. Add none: with `no-comments-swift` chosen `comment-debt` counts it as a silencer too, in the same baseline, and a new one fails the gate.
 
-A comment containing `GENERATED CODE` (capitals, one space, in any comment form, a nested block comment included; a raw string with six or more `#` excepted, see the reference; #290) makes lizard stop reading the file there, so `crap --lang swift` names the file `UNMEASURED`, with the line, and fails. The functions before the comment are still scored; a function the comment sits inside is not scored at all. Move generated files out of the scan with `exclude` in `quality-gates.json`: an `exclude` entry grows the tolerated list, so ask the builder for the `tolerated-growth` label on that pull request (an agent never applies it). In a file that is not generated, delete the comment instead: the functions it hid then appear, and one over the threshold is new, or worse than its entry, so `--update` refuses it; fix it, or `--rerecord` and ask the builder for the label. SwiftLint's own check is unchanged. The [complexity ceiling](references/complexity-ceiling.md) holds the full rule.
+A comment containing `GENERATED CODE` makes lizard stop reading the file there, so `crap --lang swift` names the file `UNMEASURED` and fails; the [complexity ceiling](references/complexity-ceiling.md) says what is scored and how to clear it.
 
 Done when `comment-debt` passes with the disable lines in place (with `no-comments-swift` chosen) and `swiftlint lint` reports no error.
 

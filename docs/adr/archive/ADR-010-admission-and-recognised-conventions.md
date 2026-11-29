@@ -275,7 +275,7 @@ because it describes the file to the compiler.
 
 Amends: [The comment gate in more languages](#the-comment-gate-in-more-languages)
 
-Amended by: [Addendum 2026-11-29: a Python silencer is read in a comment only (#271)](#addendum-2026-11-29-a-python-silencer-is-read-in-a-comment-only-271)
+Amended by: [Addendum 2026-11-29: a Python silencer counts where coverage.py honours it, and a comment beside it still counts (#271)](#addendum-2026-11-29-a-python-silencer-counts-where-coveragepy-honours-it-and-a-comment-beside-it-still-counts-271)
 
 Settled at the 3a ticket cut (#195, plan #232) after the review of 2026-11-25
 showed a function at CC 8 with six untested branches under `# pragma: no cover`
@@ -754,9 +754,10 @@ and JavaScript rule is in (#276), with known gaps where it names a file lizard
 reads on (a template literal's placeholder, an unclosed block comment, JSX text:
 #288), and so is Swift's (#277), whose known gaps are an unclosed block comment
 at the end of a file and a comment after or inside an extended regex literal
-(`#/ab/#`), both where it names a file lizard reads on, and a raw string with six
-or more `#`, whose interpolation the reader does not follow, so a comment in it
-passes.
+(`#/ab/#`), both where it names a file lizard reads on. A raw string with six
+or more `#` was a third gap until #290: the reader now takes the number of `#`
+from the string's opener, so it follows the interpolation of a raw string with
+any number.
 
 **Rejected.**
 
@@ -802,14 +803,21 @@ lives in `ratchet.surviving`, the one place that decides what a write keeps; a
 Python file that cannot be read has no listed functions, so nothing changes for
 it. A listed function over the threshold in a stopped file therefore fails the
 plain check and blocks `--update` until the file is taken out of the scan or
-the comment that stops lizard is deleted; the unmeasured-file advice says so.
+the comment that stops lizard is deleted. The advice printed under a file lizard
+stopped reading says so; a Python file radon cannot parse does not get that
+sentence, since no listed function of its can block anything. A `--rerecord`
+writes the baseline and still exits 1 for such a function, and names it in a
+`FAIL <file>::<function>: <number>, new` line after the `baseline:` line.
 
 **Each language brings its own rule.** The complexity scan holds one rule per
 lizard language for where lizard stops, keyed by registry name. #275 builds the
 path with no rule in it, so no language changes there; the TypeScript and
 JavaScript rule (#276) and the Swift rule (#277) each recognise the comment in
 the language's comment syntax, read through the shared code reader (ADR-011
-addendum 2026-11-29). A file the rule cannot open is left to lizard as before. A file
+addendum 2026-11-29). The scan reads each file through lizard's own
+`auto_read` (`lizard_ext.auto_open`, the reader `lizard.py` 1.26.1 imports), so
+the rule sees the text lizard reads: a UTF-8 byte-order mark dropped, and bytes
+that are not UTF-8 skipped rather than failing the read. A file the rule cannot open is left to lizard as before. A file
 the rule opens but cannot read (the errors that make a Python file unreadable)
 is unmeasured with its own reason, `the stop rule could not read it, so its
 functions may not all have been counted`: lizard did read it, and its listed
@@ -885,46 +893,51 @@ installs with `uv tool install`. `pip install coverage` in a consumer's own CI
 (the `setup-standards` CI templates) is the consumer's own install and is not
 changed here.
 
-## Addendum 2026-11-29: a Python silencer is read in a comment only (#271)
+## Addendum 2026-11-29: a Python silencer counts where coverage.py honours it, and a comment beside it still counts (#271)
 
 Amends: [Addendum 2026-11-26: silencers, a second kind of finding](#addendum-2026-11-26-silencers-a-second-kind-of-finding)
 
-Settled in the brief of #271 (plan #232, sprint 3b): text inside a
-string is never a silencer. The first silencers addendum read Python's from the
-physical source lines "as coverage.py matches them", so a pragma in a string or
-docstring counted. That made a string a silencer and let a real comment hide
-beside it: with `silencer-baseline.json` at `{"pkg/a.py": 1}`, both
-`s = "# pragma: no cover"` and `s = "# pragma: no cover"  # a real comment` read
-as one silencer, and the new comment passed (run 2026-11-29 on `main` at
-063da42). TypeScript, Swift and Rust already skip string text.
+Settled in the brief of #271 (plan #232, sprint 3b) and its review fix round.
+The first silencers addendum read Python's silencers from the physical source
+lines "as coverage.py matches them", and took every comment-debt line that held
+one out of the comment count. So a pragma in a string counted as a silencer and
+hid a real comment beside it: with `silencer-baseline.json` at
+`{"pkg/a.py": 1}`, `s = "# pragma: no cover"  # a real comment` read as one
+silencer and no comment line, and the new comment passed (run 2026-11-27 on
+`main` at 02d7b42, in #271).
 
-**A Python silencer is `# pragma: no cover` or `# pragma: no branch` in a
-comment token.** The reader takes the tokenizer's `COMMENT` tokens, the ones the
-comment reader already counts, and matches `PYTHON_SILENCER` against each, at
-the token's own line. A string of any form (single, double, triple-quoted,
-f-string, byte or raw, on one line or across several) is never read, so a line
-holding such a string and a real comment counts that comment as comment debt. A
-pragma comment after a string still counts, on the line it is on. The pattern
-and the set of pragmas that count are unchanged.
+**A Python silencer is `# pragma: no cover` or `# pragma: no branch` anywhere on
+a physical line, a string included.** coverage.py 7.10.7 matches its exclusion
+pattern against the raw source line, so a pragma inside a string excludes that
+line and the statement it belongs to from the report, and the code it marks is
+hidden from `crap` as surely as by a comment. Counting it keeps that hidden
+code on the silencer baseline. This holds for every string form: single,
+double, triple-quoted, f-string, byte and raw, and an inner line of a
+multi-line string.
 
-**Known gap, out of scope here:** coverage.py itself still excludes a line whose
-string holds the pragma, so such a line hides code from `crap` without counting
-as a silencer. That is the gap the 2026-11-26 addendum's rejected alternative
-("Finding silencers only in the comment list") named; the decision above takes
-it, as it does for TypeScript's markers in strings.
+**A real comment on that line still counts as comment debt.** The comment
+reader drops only a comment token that itself holds the pragma; every other
+comment token on the line is counted, whatever the line's string holds. A
+docstring line holding the pragma is both a silencer and a string comment line.
+The pattern and the set of pragmas that count are unchanged.
 
-**What a consumer sees.** A silencer baseline that recorded a string as a
-silencer now has an entry above the count: `comment-debt` prints
-`PAID <file>: <n> silencers, baseline still says <m>` and exits 1 until
-`comment-debt --update` lowers it. A line that held a string and a real comment
-now fails as `comment lines`, as any new comment does.
+**What a consumer sees.** Silencer counts are as in the last release. A line
+that held a string with the pragma and a real comment now fails as
+`comment lines`, as any new comment does.
 
-**Evidence.** The new tests in `tests/test_silencers.py` fail ten times (one per string form
-and one per case) on the line reader and pass on the token reader. The runs on this branch with the baseline
-at `{}`, in a fresh git project with `pyproject.toml`, 2026-11-29:
-`s = "# pragma: no cover"`, `'...'`, `f"{1} # pragma: no cover"` and `"""..."""`
-each print `comment debt: 0 lines in 0 files, none new`, exit 0;
-`s = "# pragma: no cover"  # a real comment` prints
-`FAIL pkg/a.py: 1 comment lines, baseline allows 0 — lines 2`, exit 1, with the
-baseline at `{}` and at `{"pkg/a.py": 1}`; `x = 1  # pragma: no cover` still
-prints `FAIL pkg/a.py: 1 silencers, baseline allows 0 — lines 2`.
+**Evidence.** The real run of coverage.py 7.10.7 on a function whose untaken
+branch held `a = "# pragma: no cover"`, `b = 'x # pragma: no cover'`, a
+triple-quoted string with the pragma on its inner line, and
+`d = f"{x} # pragma: no cover"`, then `return a, b, c, d`, reported 5
+statements, 1 missed, line 9 only: all four string lines were excluded
+(2026-11-29). `tests/test_silencers.py`
+`test_a_pragma_inside_a_single_double_triple_or_f_string_is_a_silencer_because_coverage_py_excludes_its_line`
+and
+`test_a_string_holding_a_pragma_beside_a_real_comment_is_a_silencer_and_that_comment_is_still_a_comment_line`
+pin both halves. The runs in a fresh git project with `pyproject.toml` and both
+baselines at `{}`, 2026-11-29: `s = "# pragma: no cover"` prints
+`FAIL pkg/a.py: 1 silencers, baseline allows 0 — lines 2`, exit 1;
+`s = "# pragma: no cover"  # a real comment` prints that line and
+`FAIL pkg/a.py: 1 comment lines, baseline allows 0 — lines 2`, exit 1; with
+the silencer baseline at `{"pkg/a.py": 1}` it prints the comment-lines `FAIL`
+and `silencers: 1 in 1 files, none new`, exit 1.

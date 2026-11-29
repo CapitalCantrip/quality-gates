@@ -15,8 +15,9 @@ docstrings and strings used as comments too. Bare tool pragmas
 (`# noqa: E402`, `eslint-disable`, `swiftlint:enable`) are exempt. Python's
 `# pragma: no cover` and `# pragma: no branch` are not: they are silencers (they
 switch off the coverage half of `crap`), reported as their own finding, held in
-`silencer-baseline.json` and not counted as comment lines. Python's is read in a
-comment only, so the same text in a string is not one. Swift's
+`silencer-baseline.json` and not counted as comment lines. They count wherever
+they sit on a line, a string included, as coverage.py reads the line; a real
+comment beside one still counts as a comment line. Swift's
 `// swiftlint:disable`, in every form and for any rule, is a silencer too (it
 switches off the complexity lint): with `no-comments-swift` chosen, a `//` line
 comment holding it counts, a block or doc comment does not (SwiftLint ignores

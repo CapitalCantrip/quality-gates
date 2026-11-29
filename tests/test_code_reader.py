@@ -185,13 +185,13 @@ def swift_comments(source):
 class ReadingSwiftRawStrings(unittest.TestCase):
 
     def test_a_comment_inside_an_interpolation_of_a_raw_string_is_found_for_each_hash_count(self):
-        for hashes in ("#", "##", "###", "####", "#####"):
+        for hashes in ("#", "##", "###", "####", "#####", "######", "#" * 12):
             with self.subTest(hashes=hashes):
                 source = f'let s = {hashes}"a \\{hashes}(1 /* c */) b"{hashes}\n'
                 self.assertEqual(swift_comments(source), ["/* c */"])
 
     def test_a_comment_inside_an_interpolation_of_a_raw_multi_line_string_is_found_for_each_hash_count(self):
-        for hashes in ("#", "##", "###", "####", "#####"):
+        for hashes in ("#", "##", "###", "####", "#####", "######", "#" * 12):
             with self.subTest(hashes=hashes):
                 source = f'let s = {hashes}"""\n  \\{hashes}(1 /* c */)\n  """{hashes}\nlet t = 1 // d\n'
                 self.assertEqual(swift_comments(source), ["/* c */", "// d"])
@@ -210,8 +210,12 @@ class ReadingSwiftRawStrings(unittest.TestCase):
         source = 'let s = ##"a "# \\##(1) "# b"## // d\n'
         self.assertEqual(swift_comments(source), ["// d"])
 
-    def test_a_raw_string_with_more_hashes_than_the_reader_names_is_one_string_with_no_interpolation(self):
-        source = 'let s = ######"a \\######(1 /* c */) b"###### // d\n'
+    def test_text_after_the_interpolation_of_a_raw_string_with_six_hashes_is_still_inside_the_string(self):
+        source = 'let s = ######"a \\######(1 /* c */) "# // not a comment"###### // d\n'
+        self.assertEqual(swift_comments(source), ["/* c */", "// d"])
+
+    def test_a_backslash_paren_with_fewer_hashes_than_a_six_hash_string_is_not_an_interpolation(self):
+        source = 'let s = ######"a \\#####(1 /* c */) b"###### // d\n'
         self.assertEqual(swift_comments(source), ["// d"])
 
 
