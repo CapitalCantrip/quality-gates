@@ -960,6 +960,7 @@ addendum there, and the same pull request updates the compendium page
 | [ADR-011](docs/adr/archive/ADR-011-code-structure.md) | The code's structure |
 | [ADR-012](docs/adr/archive/ADR-012-decisions-compendium.md) | A thematic compendium over an archive of decisions |
 | [ADR-013](docs/adr/archive/ADR-013-shipped-agents.md) | Shipping agent definitions through `qg-skills` |
+| [ADR-014](docs/adr/archive/ADR-014-module-map-and-shape-checks.md) | The module map before tickets, and shape checks during the build |
 
 ## Licence
 
