@@ -129,6 +129,13 @@
         },
         {
           "kind": "skill",
+          "id": "module-map",
+          "origin": {
+            "type": "ours"
+          }
+        },
+        {
+          "kind": "skill",
           "id": "to-tickets",
           "origin": {
             "type": "upstream",
