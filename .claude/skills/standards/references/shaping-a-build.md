@@ -45,7 +45,8 @@ tracer-bullet ticket that fills in modules the walking skeleton already holds.
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
 the tickets fill in different modules, none changes an interface or the
-wiring, and the run's concurrency setting allows more than one live subagent. A ticket that changes either runs alone. When it changes the map,
+wiring, and the run is not limited to one live subagent at a time. A ticket
+that changes an interface or the wiring runs alone. When it changes the map,
 `/module-map` runs again and the builder agrees the change before the next
 ticket starts.
 

@@ -66,14 +66,18 @@ the merge command `gh pr merge --merge` becomes
 ### `implement-spec` takes its concurrency from a setting
 
 **Why:** upstream asks for "maximum concurrency"; the builder wants one live
-subagent at a time unless a kickoff says otherwise (#278).
+subagent at a time unless a kickoff says otherwise, and a ticket with its own
+PR is built on that PR's base, not the integration branch (#278).
 
 **How to redo:** in `src/quality_gates/skills/implement-spec/SKILL.md`, the
 paragraph on **implementer subagents** says they run in the background "within
 the run's concurrency setting (**Concurrency**, below)", and step 6 kicks off
 implementer subagents "as many as the concurrency setting and the parallel rule
 allow". The phrase "maximum concurrency" appears nowhere; the setting is the
-**Concurrency** rule of our section.
+**Concurrency** rule of our section. In step 4 the implementer "confirms its
+worktree is based on its **base branch**" and "merges its base branch tip",
+where upstream says the integration branch; the **Review placement** rule says
+which branch is the base of a ticket with its own PR.
 
 ### `implement-spec` gains a section of ours: agents, the module map and shape checks
 

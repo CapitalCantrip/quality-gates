@@ -6,7 +6,10 @@ running tickets in parallel, or when you change the `module-map` skill, the
 The terms are GLOSSARY.md § Shaping a build.
 
 Source: [ADR-014](archive/ADR-014-module-map-and-shape-checks.md), with its
-[addendum of 2026-11-30](archive/ADR-014-module-map-and-shape-checks.md#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules).
+[addendum of 2026-11-30](archive/ADR-014-module-map-and-shape-checks.md#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules);
+the concurrency limit in the parallel rule and the own-PR exception in the
+final review come from the
+[ADR-003 addendum of 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec).
 
 ## The module map file
 
@@ -70,7 +73,8 @@ tracer-bullet ticket that fills in modules the walking skeleton already holds.
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
 the tickets fill in different modules, none changes an interface or the
-wiring, and the run's concurrency setting allows more than one live subagent. A ticket that changes either runs alone. When it changes the map,
+wiring, and the run is not limited to one live subagent at a time. A ticket
+that changes an interface or the wiring runs alone. When it changes the map,
 `/module-map` runs again and the builder agrees the change before the next
 ticket starts.
 
@@ -121,13 +125,15 @@ The rules are in the `implement-spec` section of ours.
   time) unless the kickoff sets `at most N`. Every spawn obeys it, and a
   running subagent is left to finish.
 - **Review placement follows the ticket.** A ticket that names its own pull
-  request gets a fresh `reviewer` before its merge, round by round until no
-  hard finding remains. A ticket merged into the integration branch is covered
-  by the end-of-branch review and its re-checks.
+  request gets a fresh `reviewer` before its branch is pushed, round by round
+  until no hard finding remains; it never merges with one open. A ticket
+  merged into the integration branch is covered by the end-of-branch review
+  and its re-checks.
 - **A hard failure goes to the `diagnoser`.** An `implementer` that still has a
   failing test or gate after one attempted fix stops and reports; the
-  `diagnoser` returns a root cause, and an `implementer` fixes it. The run
-  stops for the builder only when the `diagnoser` cannot confirm a cause.
+  `diagnoser` returns a root cause, and an `implementer` fixes it. A ticket
+  gets one such hand-off; the run pauses it for the builder when the
+  `diagnoser` cannot confirm a cause or the fix fails again.
 
 ## The cost of not preventing
 

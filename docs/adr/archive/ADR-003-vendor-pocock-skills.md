@@ -164,9 +164,12 @@ Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-r
 `serial` (one live subagent at a time) unless the kickoff sets `at most N`,
 which every spawn obeys. His step 7 reviews the whole integration branch once;
 that stays for tickets merged into it, and a ticket that names its own pull
-request gets a fresh `reviewer` before its merge instead, under step 8's
-re-check rules. A failure the `implementer` cannot explain after one attempted
-fix goes to the shipped `diagnoser`, and the run stops for the builder only
-when it cannot confirm a cause. Two copied lines change and the rest is added
-to our section, so an update redoes the two lines and re-appends the section.
+request is built on its PR's base and gets a fresh `reviewer` before its
+branch is pushed instead, under step 8's re-check rules, except that it never
+merges with a hard finding open. A failure the `implementer` cannot explain
+after one attempted fix goes to the shipped `diagnoser`, once per ticket, and
+the run pauses the ticket for the builder when it cannot confirm a cause or
+the fix fails again. Four copied lines change (line 17, step 6 and two lines of
+step 4) and the rest is added to our section, so an update redoes the four
+lines and re-appends the section.
 `docs/upstream-adaptations.md` lists both with how to redo them.
