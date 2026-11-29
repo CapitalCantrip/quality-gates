@@ -76,6 +76,22 @@ _Avoid_: routing, triage
 A named, one-rule standard for judging a step, applied by the agent reading it.
 _Avoid_: rule, guideline, value
 
+**Fix order**:
+The order to try when a function fails CC or CRAP: delete branches, give a
+repeated rule one home, check input once, write the missing test, and split
+only along a real idea that passes the deletion test.
+_Avoid_: refactor recipe
+
+**Review check**:
+A judgement a reviewer applies to every diff, listed on the `standards` skill's
+review checks page; with the reviewable principles it is the review baseline.
+_Avoid_: smell (that is the vendored Fowler list)
+
+**Comment corpus**:
+The folder of comment-reader test cases, one file per case, each named with
+the comment-line count it must produce.
+_Avoid_: fixtures (the older pass/fail folders)
+
 **Lesson**:
 A correction recorded in one project; it becomes a principle or a gate only
 when it has recurred and would recur elsewhere.

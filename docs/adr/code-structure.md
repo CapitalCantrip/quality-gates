@@ -20,15 +20,18 @@ once the builder agrees a build's map, updates it.
 files of each language, and it applies the choice file, so the gate lists no
 files itself. It also owns reading and writing every
 file quality-gates keeps in a project: the choice file, baselines, the hook,
-CI, the instruction file, `docs/agents/*`, the PR template and the escaped
-issue template. `qg setup`'s writes go
+CI, the instruction file, `docs/agents/*`, the PR template, the escaped
+issue template and, from sprint 3c (quality-gates#229, #303), a scaffolded
+`CODING_STANDARDS.md` at the root. `qg setup`'s writes go
 through one planned-changes step that setup shows before the builder's "go";
 `qg-agent-docs` writes `docs/agents/*`, the PR template and the escaped issue
 template itself, each only after checking that its path and its record stay
 inside the project.
 Setup never edits a CI workflow (quality-gates#234): it checks that a workflow
 running on pull requests runs `qg tolerated` in a step, and prints the step to
-paste when none does. Decided, not built yet: code edits the hook only between
+paste when none does; from sprint 3c (quality-gates#272) it prints the
+GitHub step only when the project has a `.github/workflows/` folder, and a
+plain note otherwise. Decided, not built yet: code edits the hook only between
 quality-gates' markers.
 Built (quality-gates#234): it reads main's copy of a file, the bytes
 committed on the default branch or a plain "absent", a file's bytes at any
@@ -128,7 +131,10 @@ No row is a module or part of the registry
 ([ADR-011 addendum 2026-11-29](archive/ADR-011-code-structure.md#addendum-2026-11-29-typescript-and-swift-comment-syntax-lives-beside-the-code-reader)). A literal
 with interpolation, such as TypeScript's `${}` or Swift's `\( )`, names its
 bracket pair and the pattern that reads the literal on after the closing
-bracket; the reader reads the code between the brackets as code. Python keeps
+bracket; the reader reads the code between the brackets as code. From sprint
+3c (quality-gates#223, #303), the rest of a heredoc opener's line is read by
+the reader's own token scan, so quotes, comments and continuations there are
+read as they are anywhere else; there is no second shell reader. Python keeps
 its own reader.
 
 ## Left to the runner
