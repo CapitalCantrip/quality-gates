@@ -114,8 +114,13 @@ language's syntax it returns each comment (kind, text, start and end line) and
 a copy of the source with strings and comments blanked, line numbers kept. It
 is a module-level function, not private to `comment-debt`, because the
 swallowed-error and escape-hatch gates (quality-gates#132, #133) search that
-copy. Each language's comment syntax is a row in `comment-debt`'s own table,
-keyed by registry name, not a module and not part of the registry. A literal
+copy. The TypeScript and Swift comment-syntax rows live beside the reader, as
+`code_reader.TYPESCRIPT` and `code_reader.SWIFT`, so the complexity scan can
+find comments without depending on the comment gate; `comment-debt`'s table
+takes its syntax from there and keeps its own pragmas, conventions and
+silencer readers. Rust's and shell's rows are still in `comment-debt`'s table.
+No row is a module or part of the registry
+([ADR-011 addendum 2026-11-29](archive/ADR-011-code-structure.md#addendum-2026-11-29-typescript-and-swift-comment-syntax-lives-beside-the-code-reader)). A literal
 with interpolation, such as TypeScript's `${}` or Swift's `\( )`, names its
 bracket pair and the pattern that reads the literal on after the closing
 bracket; the reader reads the code between the brackets as code. Python keeps

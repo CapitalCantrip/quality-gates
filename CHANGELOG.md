@@ -6,6 +6,7 @@
 - **The gates give the same exit codes and messages on Python 3.13 and 3.14 as on 3.9 to 3.12 (#269).** A symlink loop is `cannot resolve path …`, exit 2, and a baseline in a folder that cannot be searched is `Permission denied`, exit 2, where 3.13 keyed the loop under a wrong path and 3.14 printed a traceback or "No baseline". Nothing to do on the bump; consumers whose `python3` is Homebrew's get the right result.
 - **`review-against-spec` runs both axes in turn when it cannot spawn sub-agents; `implement-spec` merges and then deletes the branch, and points fix briefs at `CODING_STANDARDS.md` rules 11 to 13.** Run `qg-skills` and commit `.claude/`.
 - **The `implementer`, `reviewer`, `diagnoser` and `debt-payer` agents' descriptions carry only their triggers (197 words down to 143), so every session loads less.** Run `qg-skills` and commit `.claude/agents/`.
+- **The complexity references say how a TypeScript, JavaScript or Swift file lizard stops reading will be reported (`UNMEASURED`, failing), and that `cc-check --format json` without `--baseline` only reports, until #138 (#275, #270).** No gate result changes in this step: no language has a rule yet. Run `qg-skills` and commit `.claude/`.
 
 ## 0.15.0 — 2026-11-27
 
