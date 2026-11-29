@@ -306,6 +306,34 @@ class BaselineFromBytesTest(unittest.TestCase):
             self.assertIn(why, str(raised.exception))
 
 
+class StoredBaselineTest(unittest.TestCase):
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_a_baseline_that_is_not_there_is_the_missing_baseline_error_unless_updating(self):
+        with self.assertRaises(ratchet.BaselineError) as raised:
+            ratchet.stored_baseline(self.root / "b.json", updating=False)
+        self.assertIn("No baseline at", str(raised.exception))
+        self.assertIsNone(ratchet.stored_baseline(self.root / "b.json", updating=True))
+
+    def test_a_baseline_below_a_file_is_not_there(self):
+        (self.root / "a.py").write_text("x = 1\n")
+        self.assertIsNone(ratchet.stored_baseline(self.root / "a.py" / "b.json", updating=True))
+
+    def test_a_baseline_in_a_folder_that_cannot_be_searched_is_the_permission_error_whether_updating_or_not(self):
+        folder = self.root / "locked"
+        folder.mkdir()
+        folder.chmod(0o600)
+        self.addCleanup(folder.chmod, 0o700)
+        for updating in (False, True):
+            with self.subTest(updating=updating), self.assertRaises(ratchet.BaselineError) as raised:
+                ratchet.stored_baseline(folder / "b.json", updating=updating)
+            self.assertIn("Permission denied", str(raised.exception))
+
+
 class SilencerBaselineTest(unittest.TestCase):
 
     def test_the_ratchet_asks_for_the_silencer_baseline_by_the_name_the_project_module_knows(self):
