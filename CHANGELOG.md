@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.16.0 — 2026-11-30
+
+**On bumping the pin,** do these in order; each step applies only to a project
+that uses what it names, and one pull request can carry them all. The lines
+below say why each step is needed.
+
+1. Reinstall with the new tag through the `coverage` extra (the README's
+   install line); the `coverage` on your PATH becomes 7.10.7 (#266).
+2. Run `qg-skills` and commit `.claude/` (the skills and `.claude/agents/`).
+3. With one baseline file shared by two languages, or split files you want to
+   share, follow the #263 line below; it replaces 0.15.0's step 6.
+4. Run `comment-debt`. Delete a new comment it reports (Python string-plus-comment
+   lines, #271; comments inside Swift raw-string interpolation, #277); for a
+   TypeScript silencer that is really there, `comment-debt --rerecord` and ask the
+   builder for the `tolerated-growth` label (#260).
+5. Run `cc-check` and `crap` as the project's hook and CI do, for each
+   language. For each TypeScript, JavaScript or Swift file named `UNMEASURED`,
+   exclude it (generated) or delete the `GENERATED CODE` comment (hand-written),
+   then fix or `--rerecord` what appears (#276, #277).
+
 - **`implement-spec` step 8 treats a re-check whose every finding is a nit as clean: it files the nits as one issue and goes on, instead of fixing and re-checking again (#299).** Before, any finding sent the run round another `code-review high`, and the third round could end in a question to the builder. Run `qg-skills` and commit `.claude/`.
 - **`implement-spec` step 5 merges a ticket's PR only when CI passes: `gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge` (#299).** Before, the merger could merge on a misread `gh pr checks` table before CI had finished. Run `qg-skills` and commit `.claude/`.
 - **A real comment on a Python line whose string holds `# pragma: no cover` or `# pragma: no branch` now counts as comment debt (#271).** The silencer reader matched the pragma on the whole line and the comment reader then dropped every comment on a silencer line, so with the silencer recorded in `silencer-baseline.json`, `s = "# pragma: no cover"  # a real comment` passed the comment gate. The pragma in the string still counts as a silencer, because coverage.py honours it there: it excludes that line and its statement from the report (every string form: single, double, triple-quoted, f-string). Now only a comment that itself holds the pragma is left out of the comment count, so a docstring or bare-string line holding the pragma (`"""Excluded."""  # pragma: no cover`, or a docstring that mentions it) now counts as a string comment line too. On the bump, run `comment-debt`: a string-plus-comment line or such a docstring line prints `FAIL <file>: <n> comment lines, baseline allows <m>`, so delete that comment or docstring, as for any new comment. Silencer counts do not change. Run `qg-skills` and commit `.claude/` (the `no-comments` skill now says this).
