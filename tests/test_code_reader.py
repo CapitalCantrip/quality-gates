@@ -185,13 +185,13 @@ def swift_comments(source):
 class ReadingSwiftRawStrings(unittest.TestCase):
 
     def test_a_comment_inside_an_interpolation_of_a_raw_string_is_found_for_each_hash_count(self):
-        for hashes in ("#", "##", "###"):
+        for hashes in ("#", "##", "###", "####", "#####"):
             with self.subTest(hashes=hashes):
                 source = f'let s = {hashes}"a \\{hashes}(1 /* c */) b"{hashes}\n'
                 self.assertEqual(swift_comments(source), ["/* c */"])
 
     def test_a_comment_inside_an_interpolation_of_a_raw_multi_line_string_is_found_for_each_hash_count(self):
-        for hashes in ("#", "##", "###"):
+        for hashes in ("#", "##", "###", "####", "#####"):
             with self.subTest(hashes=hashes):
                 source = f'let s = {hashes}"""\n  \\{hashes}(1 /* c */)\n  """{hashes}\nlet t = 1 // d\n'
                 self.assertEqual(swift_comments(source), ["/* c */", "// d"])
