@@ -56,7 +56,8 @@ class ShippedManifest(unittest.TestCase):
 
     def test_the_shipped_admissions_cover_every_source_in_use_and_every_test_only_tool(self):
         kinds = {a.name: a.kind for a in manifest.load_components().admissions}
-        self.assertEqual(kinds, {"radon": "dependency", "lizard": "dependency", "mattpocock/skills": "upstream",
+        self.assertEqual(kinds, {"radon": "dependency", "lizard": "dependency", "coverage": "dependency",
+                                 "mattpocock/skills": "upstream",
                                  "cursor/plugins": "upstream", "ruff": "test-only", "eslint": "test-only",
                                  "swiftlint": "test-only"})
 
