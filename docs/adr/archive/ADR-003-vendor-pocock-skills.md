@@ -157,7 +157,7 @@ re-appended. `docs/upstream-adaptations.md` lists it with how to redo it.
 
 ## Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off in `implement-spec`
 
-Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-restated-2026-10-12-the-vendored-skills)
+Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-restated-2026-10-12-the-vendored-skills), and ADR-014's [Decision](ADR-014-module-map-and-shape-checks.md#decision)
 
 `implement-spec` changes in three more ways. His line 17 and step 6 asked for
 "maximum concurrency"; they now point at a setting the run states first:
