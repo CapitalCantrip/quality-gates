@@ -469,6 +469,8 @@ points there.
 
 Amends: [Admitting an outside source](#admitting-an-outside-source), [Rejected](#rejected)
 
+Amended by: [Addendum 2026-11-29: coverage.py is pinned exactly (#266)](#addendum-2026-11-29-coveragepy-is-pinned-exactly-266)
+
 Settled in the build plan (#232, 2026-11-25) and written up in #198. It closes
 #173 and #123.
 
@@ -800,3 +802,63 @@ functions are scored as usual.
   that did not run rather than a finding about the code, and judge none of the
   other files; `UNMEASURED` fails the same run, judges the rest and says why, as
   #212 does for a file that does not parse.
+
+## Addendum 2026-11-29: coverage.py is pinned exactly (#266)
+
+Amends: [Addendum 2026-11-26: counting tools are pinned exactly (#198)](#addendum-2026-11-26-counting-tools-are-pinned-exactly-198)
+
+Decided by the builder on #266 (2026-11-27): pin coverage.py exactly, at
+`7.10.7`, in both extras. coverage.py supplies the line and branch coverage
+that the Python CRAP score reads, so it counts for the gate as radon and lizard
+do. The #198 addendum left the optional `coverage` extra (`coverage>=7.10`) out
+of the rule because it is not in `dependencies`, and CI installed coverage
+unpinned, so the day of the install chose the version (a fresh install on
+2026-11-27 resolved 7.17.5).
+
+**Now, every requirement of the package is pinned exactly:** the entries of
+`dependencies` and of every list under `[project.optional-dependencies]`.
+`pyproject.toml` asks for `coverage==7.10.7` in both the `coverage` and the
+`dev` extras, and the admission record for coverage names `7.10.7` as
+`minimum_version` and `tested_version`. The tests
+`test_every_python_requirement_of_the_package_is_written_as_a_name_double_equals_and_a_version_and_nothing_else`
+and
+`test_every_python_requirement_of_the_package_has_a_dependency_admission_naming_the_same_version_as_minimum_and_tested`
+read the extras as well as `dependencies` (the reader's own tests are in
+`ExactPinRule`); a ranged or disagreeing extra fails them, run on this branch
+with `dev = ["coverage>=7"]` and with `dev = ["coverage==7.10.6"]`.
+`test_the_tests_workflow_installs_coverage_through_the_extra_and_never_by_name`
+holds the tests workflow to `pip install -e ".[coverage]"`.
+
+**Why 7.10.7.** CLAUDE.md sets Python 3.9 as the floor, and one exact pin has to
+install on every supported Python. On PyPI on 2026-11-27, 7.10.7 (2025-09-21)
+is the last release that declares `requires_python >=3.9`: 7.11.0 to 7.16.2 need
+3.10 or later and 7.17.0 to 7.17.5 need 3.11 or later. 7.10.7 ships wheels for
+cp39 to cp314, and `pip install coverage==7.10.7` followed by `coverage
+--version` printed `Coverage.py, version 7.10.7 with C extension` on Python
+3.9, 3.12, 3.13 and 3.14 on 2026-11-29. An environment-marker pin per Python is
+not an exact pin (`test_an_entry_with_an_environment_marker_is_not_an_exact_pin`).
+
+**No score on this repo moves.** The full suite ran under `coverage run` with
+7.17.5 and with 7.10.7, and `crap --lang python src --coverage-json … --baseline
+crap-baseline.json --json` compared the two reports on this branch on 2026-11-29: 600 functions under each,
+0 CRAP scores differ (CC, coverage and score each compared), and total
+coverage is 99.356% under both. Both runs measured line coverage only, as the
+workflow does.
+
+**Moving coverage.py is a release,** like moving radon or lizard: read its
+changelog, run the suite under both versions and compare the CRAP scores, move
+the admission record and `pyproject.toml` together, and say in the CHANGELOG
+what a consumer sees. No workflow watches coverage.py's releases, as
+`.github/workflows/lizard.yml` does for lizard: the pin is exact, so a new
+release changes nothing until someone moves it, and the floor is a builder
+decision (dropping Python 3.9 would allow a newer coverage; it is not made
+here).
+
+**A consumer's own coverage is its own.** `uv tool install --with-executables-from
+coverage "quality-gates[coverage] @ …"` gets 7.10.7 in the tool's own
+environment. A project that adds quality-gates to its dev dependencies, or
+installs coverage next to it, can see a resolver conflict if its own
+requirements need another coverage; it then moves its own requirement or
+installs with `uv tool install`. `pip install coverage` in a consumer's own CI
+(the `setup-standards` CI templates) is the consumer's own install and is not
+changed here.

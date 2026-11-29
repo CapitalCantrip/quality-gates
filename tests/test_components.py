@@ -17,6 +17,7 @@ SKILLS = PACKAGE / "skills"
 MANIFEST = manifest.load_components()
 SOURCES = manifest.load_sources()
 PYPROJECT = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+TESTS_WORKFLOW = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
 LIZARD_WORKFLOW = (ROOT / ".github/workflows/lizard.yml").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
 
@@ -38,9 +39,16 @@ def version_tuple(version):
 EXACT_PIN = re.compile(r"^([\w-]+)==([\d.]+)$")
 
 
-def requirement_entries(pyproject):
-    listed = re.search(r"(?m)^dependencies = \[(.*)\]$", pyproject).group(1)
+def quoted_entries(listed):
     return [double or single for double, single in re.findall(r'"([^"]*)"|\'([^\']*)\'', listed)]
+
+
+def requirement_entries(pyproject):
+    entries = quoted_entries(re.search(r"(?m)^dependencies = \[(.*)\]$", pyproject).group(1))
+    extras = re.search(r"(?ms)^\[project\.optional-dependencies\]\n(.*?)(?=^\[|\Z)", pyproject)
+    for listed in re.findall(r"(?m)^[\w-]+ = \[(.*)\]$", extras.group(1)) if extras else ():
+        entries.extend(quoted_entries(listed))
+    return entries
 
 
 def exact_pins(pyproject):
@@ -223,7 +231,8 @@ class AdmissionsAgreeWithWhatShips(unittest.TestCase):
     def test_every_python_requirement_of_the_package_is_written_as_a_name_double_equals_and_a_version_and_nothing_else(self):
         for entry in requirement_entries(PYPROJECT):
             self.assertRegex(entry, EXACT_PIN, entry)
-        self.assertEqual(len(pyproject_requirements()), len(requirement_entries(PYPROJECT)))
+        self.assertEqual(sorted(f"{name}=={version}" for name, version in pyproject_requirements().items()),
+                         sorted(set(requirement_entries(PYPROJECT))))
 
     def test_every_python_requirement_of_the_package_has_a_dependency_admission_naming_the_same_version_as_minimum_and_tested(self):
         dependencies = admissions_of("dependency")
@@ -231,6 +240,10 @@ class AdmissionsAgreeWithWhatShips(unittest.TestCase):
         self.assertEqual(sorted(requirements), sorted(dependencies))
         for name, version in requirements.items():
             self.assertEqual((dependencies[name].minimum_version, dependencies[name].tested_version), (version, version), name)
+
+    def test_the_tests_workflow_installs_coverage_through_the_extra_and_never_by_name(self):
+        installs = re.findall(r"(?m)^\s*- run: pip install (.*)$", TESTS_WORKFLOW)
+        self.assertEqual(installs, ['-e ".[coverage]"'])
 
     def test_the_lizard_workflow_has_looked_at_a_release_no_older_than_the_one_pinned(self):
         seen = re.search(r'LAST_SEEN: "([\d.]+)"', LIZARD_WORKFLOW).group(1)
@@ -246,6 +259,10 @@ class AdmissionsAgreeWithWhatShips(unittest.TestCase):
 class ExactPinRule(unittest.TestCase):
     def pinned(self, *entries):
         return "dependencies = [" + ", ".join(f'"{entry}"' for entry in entries) + "]\n"
+
+    def with_extras(self, **extras):
+        lines = "".join(f'{name} = [{", ".join(entries)}]\n' for name, entries in extras.items())
+        return self.pinned("radon==6.0.1") + "\n[project.optional-dependencies]\n" + lines
 
     def test_an_entry_with_no_version_is_not_an_exact_pin(self):
         self.assertEqual(exact_pins(self.pinned("pyyaml")), {})
@@ -266,6 +283,21 @@ class ExactPinRule(unittest.TestCase):
         listed = self.pinned("radon==6.0.1", "pyyaml", "lizard==1.26.1")
         self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "pyyaml", "lizard==1.26.1"])
         self.assertEqual(exact_pins(listed), {"radon": "6.0.1", "lizard": "1.26.1"})
+
+
+    def test_an_entry_of_an_extras_table_is_read_like_one_of_dependencies_quoted_either_way(self):
+        listed = self.with_extras(coverage=['"coverage==7.10.7"', "'pyyaml'"], dev=['"coverage==7.10.7"'])
+        self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage==7.10.7", "pyyaml", "coverage==7.10.7"])
+        self.assertEqual(exact_pins(listed), {"radon": "6.0.1", "coverage": "7.10.7"})
+
+    def test_a_ranged_entry_of_an_extras_table_shows_in_the_entry_list_and_is_not_an_exact_pin(self):
+        listed = self.with_extras(coverage=['"coverage>=7.10"'])
+        self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage>=7.10"])
+        self.assertEqual(exact_pins(listed), {"radon": "6.0.1"})
+
+    def test_a_table_after_the_extras_table_is_not_read_as_extras(self):
+        listed = self.with_extras(coverage=['"coverage==7.10.7"']) + '\n[project.scripts]\nqg = ["not-a-requirement"]\n'
+        self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage==7.10.7"])
 
 
 class ComponentManifestAgreesWithTheReadme(unittest.TestCase):

@@ -686,9 +686,10 @@ line, like any other tool error.
 - Instead of `uv tool install`, you can add the same requirement to the
   project's dev dependencies; `/setup-standards` does this for a Python
   project. lizard, which counts Swift and TypeScript, installs with the package,
-  and radon and lizard are pinned to exact versions: a project whose own
-  dependencies need another radon or lizard gets a resolver conflict, and then
-  moves its own requirement or installs with `uv tool install`.
+  and radon, lizard and coverage.py (7.10.7) are pinned to exact versions: a
+  project whose own dependencies need another radon, lizard or coverage gets a
+  resolver conflict, and then moves its own requirement or installs with
+  `uv tool install`.
 - The `coverage` extra installs coverage.py beside the gates, and
   `--with-executables-from coverage` puts its command on your PATH. That
   `coverage` runs tests with the tool's own Python, so it suits a project whose
