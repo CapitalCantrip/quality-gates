@@ -10,7 +10,7 @@ from pathlib import Path
 from subprocess import PIPE, run
 from typing import Optional
 
-from quality_gates import languages, project_files, ratchet
+from quality_gates import code_reader, languages, project_files, ratchet
 from quality_gates.errors import ToolError
 
 LIZARD_CCN = 1
@@ -24,6 +24,8 @@ UNREADABLE = (OSError, ValueError, SyntaxError, RecursionError, MemoryError)
 UNREAD = f"{ratchet.UNREAD_FILE}, so its functions were not counted"
 LIZARD_STOPPED = "{cause}, so its functions from there on were not counted"
 RULE_COULD_NOT_READ = "the stop rule could not read it, so its functions may not all have been counted"
+GENERATED_CODE = "GENERATED CODE"
+GENERATED_CODE_STOPS_LIZARD = "lizard stops reading at the {words} comment on line {line}"
 
 ORDINAL_MARK = "#"
 NAME_SEPARATOR = "."
@@ -56,7 +58,19 @@ COUNTERS = {
     "typescript": Counter(LIZARD, ("typescript", "tsx", "javascript", "jsx")),
 }
 
-WHERE_LIZARD_STOPS: dict = {}
+
+def stops_at_generated_code(syntax: code_reader.Syntax):
+    def rule(source: str) -> Optional[str]:
+        for comment in code_reader.read(source, syntax).comments:
+            if GENERATED_CODE in comment.text:
+                return GENERATED_CODE_STOPS_LIZARD.format(words=GENERATED_CODE, line=comment.start)
+        return None
+    return rule
+
+
+WHERE_LIZARD_STOPS: dict = {
+    "typescript": stops_at_generated_code(code_reader.TYPESCRIPT),
+}
 
 
 @dataclass(frozen=True)
@@ -202,8 +216,9 @@ def _count_with_radon(sources: list, lang: str, runner) -> Scan:
 
 
 def _source_lizard_reads(file: Path) -> Optional[str]:
+    from lizard_ext.auto_open import auto_read
     try:
-        return file.read_text(encoding="utf-8", errors="replace")
+        return auto_read(str(file))
     except OSError:
         return None
 

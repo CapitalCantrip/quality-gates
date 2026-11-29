@@ -56,10 +56,24 @@ is. A TypeScript, JavaScript or Swift file is unmeasured in the same way when
 its language's rule says lizard stopped reading it: both gates name it
 `UNMEASURED <file>: <where lizard stops>, so its functions from there on were
 not counted` and fail; with a baseline they keep any entry its functions have
-and record none for it, and they still score the functions lizard did list. No
-language has a rule yet: the TypeScript and JavaScript rule (quality-gates#276)
-and the Swift rule (quality-gates#277) will recognise lizard's `GENERATED CODE`
-comment.
+and record none for it, and they still score the functions lizard did list.
+lizard 1.26.1 stops reading a file at a comment containing `GENERATED CODE`.
+The TypeScript and JavaScript rule finds that comment in any of the language's
+comment forms (`// GENERATED CODE`, `/* GENERATED CODE */`, `/** GENERATED CODE
+*/`, `/// GENERATED CODE`, or the words inside a longer comment, one space,
+capitals only) and says `UNMEASURED src/gen.ts: lizard stops reading at the
+GENERATED CODE comment on line 2, so its functions from there on were not
+counted`; the same words in a string, in lower case, with two spaces, or as
+`// @generated` change nothing, because lizard reads on. A function the comment
+sits inside is scored only up to the comment, so its CC is cut down. The rule
+also names a file where lizard reads on, for a comment inside a template
+literal's `${ }`, an unclosed block comment, or JSX text in a TSX or JSX
+file (quality-gates#288): a false alarm on the safe side. Move generated files
+out of the scan (`exclude` in `quality-gates.json`; an `exclude` entry grows the
+tolerated list, so ask the builder for the `tolerated-growth` label on that pull
+request, an agent never applies it) or delete the comment, after which the
+functions it hid appear and one over the threshold is new, or worse than its
+entry (a function the comment sat inside). The Swift rule (quality-gates#277) will recognise the same comment in Swift.
 
 **One run reports without judging,** until quality-gates#138: `cc-check --format
 json` without `--baseline` prints every measured function with whether it is
