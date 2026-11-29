@@ -15,6 +15,13 @@ SWIFT = cd.LANGUAGES['swift']
 PYTHON = cd.LANGUAGES['python']
 
 FORGIVE = '// #lizard forgive\n'
+REGEXES = {
+    'of': 'for (const x of /[// #lizard forgive]/g.exec(s)) {}',
+    'await': 'async function q() { await /[// #lizard forgive]/.test(s); }',
+    '>': 'const b = x > /[// #lizard forgive]/.exec(s).length;',
+    '=>': 'const t = (x) => /[// #lizard forgive]/.test(x);',
+}
+DIVISIONS = ('export function half(of: number): number { return of / 2; }', 'const y = await / 2;', 'const y = a.b<c> / 2;')
 TS_SUFFIXES = ('ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs')
 
 HONOURED = (
@@ -119,13 +126,40 @@ class LizardForgiveFormsTest(unittest.TestCase):
                 self.assertEqual(lizard_sees(text, 'swift', 'swift'), ['f'])
                 self.assertEqual((found.silencers, found.debt), ((), {}))
 
-    def test_a_forgive_after_a_division_the_reader_takes_for_a_regex_start_is_missed_where_lizard_honours_it_a_known_gap_of_260(self):
-        for line in ('return of / 2;', 'const y = await / 2;', 'const y = a.b<c> / 2;'):
+    def test_a_forgive_after_a_division_following_of_await_or_a_generic_is_a_silencer_where_lizard_honours_it_in_every_typescript_and_javascript_file_kind(self):
+        for suffix in TS_SUFFIXES:
+            for line in DIVISIONS:
+                with self.subTest(suffix=suffix, line=line):
+                    text = f'{line} // #lizard forgive\n' + ts_function()
+                    self.assertNotIn('f', lizard_sees(text, suffix, 'typescript'))
+                    self.assertEqual(TYPESCRIPT.reading(text, ()).silencers, (1,))
+
+    def test_a_forgive_inside_a_regex_after_of_in_a_for_loop_is_neither_a_silencer_nor_comment_debt(self):
+        self.assertNoDebtIn(REGEXES['of'])
+
+    def test_a_forgive_inside_a_regex_after_await_in_an_async_function_is_neither_a_silencer_nor_comment_debt(self):
+        self.assertNoDebtIn(REGEXES['await'])
+
+    def test_a_forgive_inside_a_regex_after_a_greater_than_sign_is_neither_a_silencer_nor_comment_debt(self):
+        self.assertNoDebtIn(REGEXES['>'])
+
+    def test_a_forgive_inside_a_regex_after_an_arrow_is_neither_a_silencer_nor_comment_debt(self):
+        self.assertNoDebtIn(REGEXES['=>'])
+
+    def test_where_a_slash_after_a_closing_angle_bracket_or_await_is_ambiguous_the_reader_picks_division_for_a_generic_and_a_regex_for_await_with_no_space_after_the_slash(self):
+        generic = TYPESCRIPT.reading('const c = x>/2; // #lizard forgive\n', ())
+        regex = TYPESCRIPT.reading('const d = await /[// #lizard forgive]/.test(s);\n', ())
+        self.assertEqual((generic.silencers, regex.silencers, regex.debt), ((1,), (), {}))
+
+    def assertNoDebtIn(self, line):
+        found = TYPESCRIPT.reading(line + '\n' + ts_function(), ())
+        self.assertEqual((found.silencers, found.debt), ((), {}))
+
+    def test_a_plain_comment_after_a_division_following_of_await_or_a_generic_is_comment_debt(self):
+        for line in DIVISIONS:
             with self.subTest(line=line):
-                text = f'{line} // #lizard forgive\n' + ts_function()
-                found = TYPESCRIPT.reading(text, ())
-                self.assertTrue(lizard_forgives(text, 'ts', 'typescript'))
-                self.assertEqual((found.silencers, found.debt), ((), {}))
+                found = TYPESCRIPT.reading(f'{line} // note\n', ())
+                self.assertEqual((found.silencers, found.debt), ((), {1: 'line'}))
 
     def test_a_forgive_the_reader_counts_and_lizard_ignores_is_a_known_over_count_listed_in_the_addendum(self):
         cases = (
@@ -348,6 +382,19 @@ class LizardForgiveTypeScriptGateTest(LizardForgiveGateTests, SilencerGateCase):
         self.put('m.js', ts_function(FORGIVE).replace(': number', '').replace('export ', ''))
         self.assertEqual(self.gate('--update')[0], 0)
         self.assertEqual(self.recorded(), {'m.js': 1})
+
+
+    def test_a_forgive_after_a_division_following_of_await_or_a_generic_fails_the_comment_gate_in_a_ts_and_a_js_file(self):
+        for name in ('m.ts', 'm.js'):
+            for line in DIVISIONS:
+                with self.subTest(name=name, line=line):
+                    text = f'{line} // #lizard forgive\n' + ts_function()
+                    self.put(name, text if name == 'm.ts' else text.replace(': number', ''))
+                    self.comments.write_text('{}\n')
+                    self.silencers.write_text('{}\n')
+                    code, out = self.gate()
+                    self.assertEqual(code, 1)
+                    self.assertIn(f'FAIL {name}: 1 silencers, baseline allows 0 — lines 1', out)
 
 
 class LizardForgiveSwiftGateTest(LizardForgiveGateTests, SilencerGateCase):

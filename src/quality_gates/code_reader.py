@@ -267,14 +267,19 @@ def read(source: str, syntax: Syntax) -> Reading:
     return Reading(tuple(comments), blanked(source, spans))
 
 
-BEFORE_A_REGEX = r"[(,=:;!&|?{\[*%>^~]"
-OPERATORS_BEFORE_A_REGEX = (r"(?<!\+)\+", r"(?<!-)-", r"<\s", r"[\w$\]}]\sof")
+BEFORE_A_REGEX = r"[(,=:;!&|?{\[*%^~]"
+GREATER_THAN_THAT_DOES_NOT_CLOSE_A_GENERIC = r">(?<![\w$\]>]>)"
+OPERATORS_BEFORE_A_REGEX = (r"(?<!\+)\+", r"(?<!-)-", r"<\s", GREATER_THAN_THAT_DOES_NOT_CLOSE_A_GENERIC)
 KEYWORDS_BEFORE_A_REGEX = ("return", "typeof", "instanceof", "in", "new", "void", "delete", "case", "yield",
-                           "await", "else", "do")
+                           "else", "do")
 WHOLE_WORD = r"(?<![\w$.#])"
+KEYWORDS_BEFORE_A_NAME = KEYWORDS_BEFORE_A_REGEX + ("await",)
+OF_AFTER_A_BINDING = r"[\w$\]}]\sof" + "".join(rf"(?<!{WHOLE_WORD}{word}\sof)" for word in KEYWORDS_BEFORE_A_NAME)
 REGEX_MAY_START = "(?:" + "|".join([r"\A", f"(?<={BEFORE_A_REGEX})"]
                                    + [f"(?<={operator})" for operator in OPERATORS_BEFORE_A_REGEX]
+                                   + [f"(?<={OF_AFTER_A_BINDING})"]
                                    + [f"(?<={WHOLE_WORD}{word})" for word in KEYWORDS_BEFORE_A_REGEX]) + r")\s*"
+REGEX_AFTER_AWAIT = f"(?<={WHOLE_WORD}await)" + r"\s*(?=/[^\s/*])"
 TEMPLATE_PIECE = r"(?:\\[\s\S]|\$(?!\{)|[^`\\$])*(?:`|\$\{)"
 
 TYPESCRIPT = Syntax(
@@ -285,7 +290,7 @@ TYPESCRIPT = Syntax(
         Literal(r'"', r'"(?:\\[\s\S]|[^"\\\n])*"'),
         Literal(r"'", r"'(?:\\[\s\S]|[^'\\\n])*'"),
         Literal(r"`", r"`" + TEMPLATE_PIECE, Interpolation(("{", "}"), TEMPLATE_PIECE)),
-        Literal(REGEX_MAY_START + r"/(?![/*])",
+        Literal(f"{REGEX_MAY_START}/(?![/*])|{REGEX_AFTER_AWAIT}",
                 r"\s*/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[A-Za-z]*"),
     ),
 )

@@ -176,6 +176,15 @@ class GitHubFetch(unittest.TestCase):
         with self.assertRaisesRegex(upstream.FetchError, "HTTP 403"):
             self.fetch(error)
 
+    def test_a_caught_http_error_is_closed_so_nothing_is_left_to_warn_when_it_is_collected(self):
+        for code in (upstream.NOT_FOUND, 403):
+            with self.subTest(code=code):
+                body = io.BytesIO()
+                error = urllib.error.HTTPError("u", code, "reason", {}, body)
+                with contextlib.suppress(upstream.FetchError):
+                    self.fetch(error)
+                self.assertTrue(body.closed)
+
     def test_no_network_is_a_fetch_error(self):
         with self.assertRaisesRegex(upstream.FetchError, "offline"):
             self.fetch(urllib.error.URLError("offline"))

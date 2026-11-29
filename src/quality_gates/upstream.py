@@ -44,6 +44,8 @@ def github_fetch(url, accept="application/vnd.github.raw"):
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as reply:
             return reply.read().decode("utf-8")
     except urllib.error.HTTPError as error:
+        if error.fp is not None:
+            error.fp.close()
         if error.code == NOT_FOUND:
             return None
         raise FetchError(f"{url}: HTTP {error.code}")

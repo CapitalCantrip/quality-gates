@@ -31,6 +31,9 @@ DROPPING_FORMS = {
     "a line comment with the words inside a sentence": "// This file is GENERATED CODE, do not edit",
     "a block comment with the words on its second line": "/*\n * Header\n * GENERATED CODE\n */",
     "a trailing comment after code": "const x = 1; // GENERATED CODE",
+    "a trailing comment after a division by of": "return of / 2; // GENERATED CODE",
+    "a trailing comment after a division by await": "const y = await / 2; // GENERATED CODE",
+    "a trailing comment after a division after a generic": "const y = a.b<c> / 2; // GENERATED CODE",
 }
 NON_DROPPING_FORMS = {
     "a lower-case comment": "// generated code",
