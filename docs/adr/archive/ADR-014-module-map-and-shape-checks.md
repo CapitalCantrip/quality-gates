@@ -24,6 +24,8 @@ The builder settled the rules in a grilling session on 2026-11-14
 
 ## Decision
 
+Amended by: [Addendum 2026-11-30](#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules)
+
 **A module map is settled before tickets are cut, and the build is checked
 against it while it runs.**
 
@@ -98,3 +100,35 @@ against it while it runs.**
   check comes too late.
 - **A gate or finder for duplicate code.** Detection after the fact; the
   builder chose prevention (quality-gates#202).
+
+## Addendum 2026-11-30: the comment's layout, drift fixes and the agents' module rules
+
+Amends: [Decision](#decision)
+
+Review of the first build of this ADR found rules an agent could not apply as
+written. These settle them; no threshold, counting tool or gate scope changes.
+
+- **The comment has a layout:** sections headed Modules, Seams, Tested
+  interface, Small pieces, Choices (each choice put to the builder, with the
+  answer) and the closing Skeleton ticket line. A piece that is not code but
+  that code loads (a prompt, a plist, a schema) is listed under the module
+  that loads it.
+- **A test's scripted stand-in counts as an adapter,** as `codebase-design`
+  reads it, so a seam with one real adapter and a stand-in is on the map.
+- **A first map file holds this build's modules and the existing modules they
+  touch,** not the whole repo.
+- **Agreement is a reply on the spec issue.** A change to the map reruns
+  `/module-map`, which edits the comment, adds a dated line under Choices, and
+  waits for a new agreeing reply before the next ticket starts.
+- **A drift fix goes through a branch of its own** and the same CI-gated merge
+  as a ticket, never straight onto the integration branch. Another shape check
+  follows; new tickets start only when one reports no drift. The build's final
+  review runs after that, once every ticket is complete.
+- **The reviewer's hard finding** covers code in a module the map does not
+  name and code in a mapped module other than the one the map names for it.
+- **The implementer has no adapter exception:** a module the map lacks is
+  reported, never built, adapters included.
+- **The agents find the map file by the lookup rule:** the file the project's
+  `CLAUDE.md`, `AGENTS.md` or decisions index names, else
+  `docs/module-map.md`. This repo's `CLAUDE.md` names
+  `docs/adr/code-structure.md`.

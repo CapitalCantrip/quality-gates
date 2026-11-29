@@ -5,69 +5,114 @@ running tickets in parallel, or when you change the `module-map` skill, the
 `implement-spec` section of ours, or the module rules in the shipped agents.
 The terms are GLOSSARY.md § Shaping a build.
 
-Source: [ADR-014](archive/ADR-014-module-map-and-shape-checks.md).
+Source: [ADR-014](archive/ADR-014-module-map-and-shape-checks.md), with its
+[addendum of 2026-11-30](archive/ADR-014-module-map-and-shape-checks.md#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules).
 
-## The module map
+## The module map file
 
-- **One standing file plus one comment per spec.** Each project keeps its
-  module map in one file, `docs/module-map.md` unless the project names
-  another. The `module-map` skill runs after `/to-spec` and before
-  `/to-tickets`, proposes this build's additions and changes as a comment on
-  the spec issue headed **Module map**, and updates the file once the builder
-  agrees.
-- **What the comment lists:** each module, named with a glossary term, what it
-  hides and its operations in words; whether it extends a module (by path) or
-  is new; each seam and its adapters (a seam with one adapter is not on the
-  map); the one interface the tests drive; the small pieces that stay as
-  functions inside a named module. It closes with a **Skeleton ticket** line
-  for `/to-tickets`.
-- **Required** for a build of four or more tickets, or any build that runs
-  tickets in parallel. A smaller build without a map runs one ticket at a time.
-- **This repo's module map** is the [Code structure](code-structure.md) page.
+Each project keeps its module map in one file: the file its `CLAUDE.md`,
+`AGENTS.md` or decisions index names as its module map, else
+`docs/module-map.md`. The `module-map` skill runs after `/to-spec` and before
+`/to-tickets`, proposes this build's additions and changes as a comment on the
+spec issue headed **Module map**, and updates the file once the builder agrees.
+When no file exists, the agreed map becomes its first version, holding this
+build's modules and the existing modules they touch, not the whole repo.
 
-## The walking skeleton
+This repo's module map is the [Code structure](code-structure.md) page, which
+this repo's `CLAUDE.md` names.
+
+## The rules
+
+The `module-map` and `implement-spec` skills link this section as a generated
+reference file.
+
+<!-- rule:shaping-a-build -->
+### The map comment
+
+The comment on the spec issue is headed `## Module map` and holds these
+sections, in this order:
+
+- **Modules:** each module, named with a glossary term, what it hides and its
+  operations in words, and whether it extends an existing module (by path) or
+  is new. A piece that is not code but that code loads, such as a prompt, a
+  plist or a schema, is listed under the module that loads it, never as a
+  module of its own.
+- **Seams:** each seam with its adapters. A test's scripted stand-in counts as
+  an adapter, so a seam with one real adapter and a stand-in is on the map,
+  and a seam with a single adapter and no stand-in stays off it.
+- **Tested interface:** the one interface the tests drive.
+- **Small pieces:** the pieces that stay as functions inside a named module
+  rather than becoming files.
+- **Choices:** each choice put to the builder, with the answer.
+- **Skeleton ticket:** the closing line that tells `/to-tickets` what the first
+  ticket builds.
+
+The builder's agreement is a reply on the spec issue saying the map is agreed.
+A later change to the map edits the comment, adds a dated line under
+**Choices** saying what changed, and gets its own agreeing reply before the map
+file changes.
+
+### When a map is required
+
+A build of four or more tickets, or any build that runs tickets in parallel,
+needs an agreed map before its first ticket starts. A smaller build without a
+map runs one ticket at a time.
+
+### The walking skeleton
 
 The skeleton ticket comes first. It creates every module on the map with its
 interface in place (empty or raising), the adapters' scripted stand-ins, and
 one end-to-end test through the tested interface. Every later ticket is a
 tracer-bullet ticket that fills in modules the walking skeleton already holds.
 
-## When tickets run in parallel
+### When tickets run in parallel
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
 the tickets fill in different modules, and none changes an interface or the
-wiring. A ticket that changes either runs alone, and the map is updated before
-the next ticket starts.
+wiring. A ticket that changes either runs alone. When it changes the map,
+`/module-map` runs again and the builder agrees the change before the next
+ticket starts.
 
-## Shape checks
+### Shape checks
 
 - **When:** after the skeleton ticket merges; after each parallel batch merges,
   where a batch of fewer than four waits until four tickets have merged since
   the last check; and whenever the map changes.
-- **What the `reviewer` compares:** modules not on the map (**hard**),
-  single-caller modules that fail the deletion test, one concept split across
-  modules, tests that reach past the interface.
-- **Then:** new tickets wait until one implementer has fixed the drift.
+- **What the `reviewer` compares:** code in a module the map does not name, or
+  in a mapped module other than the one the map names for it (**hard**);
+  single-caller modules that fail the deletion test; one concept split across
+  modules; tests that reach past the interface.
+- **Then:** new tickets wait. One implementer fixes the drift on a branch of
+  its own, merged the way a ticket is merged, with CI passing. Another shape
+  check follows, and new tickets start only when one reports no drift.
+- **The final review is separate.** Once every ticket is complete and the last
+  shape check has reported no drift, the whole build gets its final review.
 
-## The agents' module rules
+### The agents' module rules
+
+Each agent reads the map from the spec issue's Module map comment, then from
+the project's module map file.
 
 - `implementer`: when a ticket needs a module the map lacks, it stops and
-  reports what that module would hold.
-- `reviewer`: a module not on the map is a **hard** finding.
+  reports what that module would hold, and builds none of it. An adapter is no
+  exception: an adapter the ticket needs is on the map or is reported.
+- `reviewer`: code in a module the map does not name, or in a mapped module
+  other than the one the map names for it, is a **hard** finding.
 - `debt-payer`: splits code into functions inside the same module and never
   adds a file the map does not name.
 
-## Outside the map
+### Outside the map
 
 The map file has a section listing folders it does not govern (an unrelated
 side project, a throwaway prototype), each with a one-line reason. An agent
 may propose an entry; only the builder approves one. Agents and shape checks
 leave those folders alone.
+<!-- /rule:shaping-a-build -->
 
 ## The cost of not preventing
 
 The checkpoint at "built" states the number of review rounds and the number of
 rework commits after the build was first reported done. Until quality-gates#112
 ships checkpoints, a closing comment on the spec issue carries the two numbers.
-The builder reads them to see whether the map pays off; they are never a target
-given to agents.
+The builder reads them to see whether the map pays off; they are never given
+to agents as a target.

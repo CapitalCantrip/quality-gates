@@ -24,7 +24,7 @@ Done when every file in the batch passes the gate or is listed with a reason, th
 ## Rules
 
 - Behaviour is frozen: same outputs, same errors, same side effects. A change that needs a behaviour change goes in the report.
-- Split code into functions inside the same module. Add a file only where the project's module map names it; a split that seems to need a new file goes in the report.
+- Split code into functions inside the same module. Add a file only where the module map names it (the spec's Module map comment, then the project's module map file: the one its CLAUDE.md, AGENTS.md or decisions index names, else `docs/module-map.md`); a split that seems to need a new file goes in the report.
 - Match the surrounding hand-formatted style; leave formatters unrun.
 - Run Python tools from the repo's virtualenv (`.venv/bin/...`), installing into it with `uv pip` when a tool is missing.
 

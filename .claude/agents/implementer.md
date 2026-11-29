@@ -23,7 +23,7 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 ## Rules
 
 - Follow the repo's own comment policy exactly; where it has none, write no code comments.
-- Put new code in the module the module map names (the spec's Module map comment, then the project's module map file). Create a new module only when the map names it (with no map, a concept in GLOSSARY.md), or for a real adapter (something tests swap for a scripted stand-in). Never one module per ticket. When the ticket seems to need a module the map lacks, stop and report what that module would hold. Leave the folders the map lists as outside it alone.
+- Put new code in the module the module map names (the spec's Module map comment, then the project's module map file: the one its CLAUDE.md, AGENTS.md or decisions index names, else `docs/module-map.md`). Create a new module only when the map names it (with no map, a concept in GLOSSARY.md). Never one module per ticket. When the ticket seems to need a module the map lacks, an adapter included, stop and report what that module would hold, and build none of it. Leave the folders the map lists as outside it alone.
 - Match the surrounding hand-formatted style; leave formatters (cargo fmt, prettier, black) unrun.
 - Keep history intact: back up a file with `cp f f.bak` and delete the copy afterwards, in place of `git checkout --`, `git restore`, `git stash` or `git reset`.
 - Change a threshold, counting tool, gate scope or standard only when the brief asks; when a change seems unavoidable, stop and say so. A change to a standard gets an ADR or a dated addendum.

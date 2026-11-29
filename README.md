@@ -162,10 +162,10 @@ material, and a personal learning record kept outside the repo
 | is smaller than that | `/tdd`, or `/diagnosing-bugs` for a defect | |
 
 `/module-map` runs when the build will be four or more tickets or will run
-tickets in parallel ([ADR-014](docs/adr/archive/ADR-014-module-map-and-shape-checks.md)).
+tickets in parallel ([Shaping a build](docs/adr/shaping-a-build.md)).
 Every route ends with `/review-against-spec`, then the gates. The size rule and
-the principles ship as the `standards` skill, and Matt Pocock's skills for each
-step ship beside it, so a cloud session has them too
+the principles ship as the `standards` skill, and Matt Pocock's skills for the
+other steps ship beside it, so a cloud session has them too
 ([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)). The full list is under
 [Skills](#skills).
 
@@ -532,7 +532,7 @@ file-level record `qg-upstream` reads.
 | `research` | Pocock | Answers a question from primary sources into a Markdown file; `/wayfinder` calls it |
 | `prototype` | Pocock | Builds a throwaway prototype to settle a design question; `/wayfinder` calls it |
 | `/to-spec` | Pocock | Turns the conversation into a spec on the issue tracker |
-| `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets, and keeps the project's module map file |
+| `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets or any build that runs tickets in parallel, and keeps the project's module map file |
 | `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on |
 
 **Build**
