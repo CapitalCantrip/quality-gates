@@ -1039,6 +1039,14 @@ class CcCheckRatchetTest(unittest.TestCase):
         self.assertIn(ratchet.UNREAD_ADVICE, out)
         self.assertNotIn(ratchet.UNMEASURED_ADVICE, out)
 
+    def test_a_python_file_radon_cannot_parse_gets_no_advice_about_a_file_lizard_stopped_reading(self):
+        self.put(branchy("f", 5))
+        self.gate("--update")
+        self.put("def f(:\n")
+        out = self.gate()[1]
+        self.assertIn("UNMEASURED pkg/mod.py: " + complexity_scan.UNREAD, out)
+        self.assertNotIn("lizard stopped reading", out)
+
     def test_the_baselined_function_is_scored_again_once_its_file_parses(self):
         self.put(branchy("f", 5))
         self.gate("--update")

@@ -39,15 +39,34 @@ def version_tuple(version):
 EXACT_PIN = re.compile(r"^([\w-]+)==([\d.]+)$")
 
 
-def quoted_entries(listed):
-    return [double or single for double, single in re.findall(r'"([^"]*)"|\'([^\']*)\'', listed)]
+ARRAY = r"""\[((?:"[^"]*"|'[^']*'|\#[^\n]*|[^\]"'\#])*)\]"""
+DEPENDENCIES = re.compile(rf"(?m)^dependencies[ \t]*=[ \t]*{ARRAY}")
+EXTRA = re.compile(rf"(?m)^[\w.-]+[ \t]*=[ \t]*{ARRAY}[ \t]*(?:\#.*)?$")
+ARRAY_PIECE = re.compile(r""""([^"]*)"|'([^']*)'|(\#[^\n]*|[\s,]+)|(.)""")
+UNREAD_EXTRA = "the requirement reader cannot read {!r}"
+
+
+def quoted_entries(listed, whole):
+    pieces = ARRAY_PIECE.findall(listed)
+    if any(stray for _, _, _, stray in pieces):
+        raise ValueError(UNREAD_EXTRA.format(whole))
+    return [double or single for double, single, between, _ in pieces if not between]
+
+
+def extras_table(pyproject):
+    extras = re.search(r"(?ms)^\[project\.optional-dependencies\]\n(.*?)(?=^\[|\Z)", pyproject)
+    return extras.group(1) if extras else ""
 
 
 def requirement_entries(pyproject):
-    entries = quoted_entries(re.search(r"(?m)^dependencies = \[(.*)\]$", pyproject).group(1))
-    extras = re.search(r"(?ms)^\[project\.optional-dependencies\]\n(.*?)(?=^\[|\Z)", pyproject)
-    for listed in re.findall(r"(?m)^[\w-]+ = \[(.*)\]$", extras.group(1)) if extras else ():
-        entries.extend(quoted_entries(listed))
+    listed = DEPENDENCIES.search(pyproject)
+    entries = quoted_entries(listed.group(1), listed.group())
+    table = extras_table(pyproject)
+    for extra in EXTRA.finditer(table):
+        entries.extend(quoted_entries(extra.group(1), extra.group()))
+    unread = [line for line in EXTRA.sub("", table).splitlines() if line.strip() and not line.lstrip().startswith("#")]
+    if unread:
+        raise ValueError(UNREAD_EXTRA.format(unread[0]))
     return entries
 
 
@@ -294,6 +313,23 @@ class ExactPinRule(unittest.TestCase):
         listed = self.with_extras(coverage=['"coverage>=7.10"'])
         self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage>=7.10"])
         self.assertEqual(exact_pins(listed), {"radon": "6.0.1"})
+
+    def test_a_ranged_entry_of_a_multi_line_extra_shows_in_the_entry_list_and_is_not_an_exact_pin(self):
+        listed = self.pinned("radon==6.0.1") + '\n[project.optional-dependencies]\ndev = [\n    "coverage>=7",\n    \'pyyaml==6.0\',\n]\n'
+        self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage>=7", "pyyaml==6.0"])
+        self.assertEqual(exact_pins(listed), {"radon": "6.0.1", "pyyaml": "6.0"})
+
+    def test_a_multi_line_dependencies_array_is_read_entry_by_entry(self):
+        listed = 'dependencies = [\n    "radon==6.0.1",  # counts Python\n    "lizard>=1",\n]\n'
+        self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "lizard>=1"])
+
+    def test_an_extra_the_reader_cannot_read_fails_loudly_naming_its_line(self):
+        for extra in ("dev = coverage==7.10.7", 'dev = [coverage==7.10.7]', 'dev = ["coverage==7.10.7"'):
+            with self.subTest(extra=extra):
+                listed = self.pinned("radon==6.0.1") + "\n[project.optional-dependencies]\n" + extra + "\n"
+                with self.assertRaises(ValueError) as raised:
+                    requirement_entries(listed)
+                self.assertIn("dev = ", str(raised.exception))
 
     def test_a_table_after_the_extras_table_is_not_read_as_extras(self):
         listed = self.with_extras(coverage=['"coverage==7.10.7"']) + '\n[project.scripts]\nqg = ["not-a-requirement"]\n'

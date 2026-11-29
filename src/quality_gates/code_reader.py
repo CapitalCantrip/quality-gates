@@ -74,12 +74,12 @@ class Scanner:
     opener: re.Pattern
     literals: tuple
     doc: re.Pattern
-    rests: tuple
 
 
 @dataclass
 class Interpolating:
     literal: int
+    rest: re.Pattern
     depth: int = 0
 
 
@@ -107,10 +107,6 @@ def bracket_opener(literals):
     return [group(BRACKET, "|".join(map(re.escape, marks)))] if marks else []
 
 
-def rest_of(literal):
-    return re.compile(literal.interpolation.rest) if literal.interpolation else None
-
-
 @functools.lru_cache(maxsize=None)
 def scanner_for(syntax):
     openers = [group(f"{LINE}{n}", marker) for n, marker in enumerate(syntax.line)]
@@ -118,8 +114,7 @@ def scanner_for(syntax):
     openers += [group(f"{STRING}{n}", literal.start) for n, literal in enumerate(syntax.literals)]
     openers += bracket_opener(syntax.literals)
     literals = tuple(re.compile(literal.whole) for literal in syntax.literals)
-    rests = tuple(map(rest_of, syntax.literals))
-    return Scanner(syntax, alternatives(openers), literals, alternatives(syntax.doc), rests)
+    return Scanner(syntax, alternatives(openers), literals, alternatives(syntax.doc))
 
 
 def line_comment_end(source, start):
@@ -149,18 +144,18 @@ def block_comment_end(source, start, pair, nested):
     return len(source) if end is None else end
 
 
-def piece(source, start, at, literal, pattern, inside):
+def body_pattern(template, opener):
+    return re.compile(OPENER_GROUP.sub(lambda group: re.escape(opener.group(int(group.group(1)))), template))
+
+
+def piece(source, start, at, literal, pattern, inside, rest=None):
     found = pattern.match(source, at)
     if not found:
         return None
     interpolation = inside.syntax.literals[literal].interpolation
     if interpolation and found.group().endswith(interpolation.pair[0]):
-        inside.open.append(Interpolating(literal))
+        inside.open.append(Interpolating(literal, rest or body_pattern(interpolation.rest, found)))
     return Token(STRING, start, found.end())
-
-
-def body_pattern(template, opener):
-    return re.compile(OPENER_GROUP.sub(lambda group: re.escape(opener.group(int(group.group(1)))), template))
 
 
 def body_start(source, opener, inside):
@@ -213,7 +208,7 @@ def bracket_at(source, start, inside):
         top.depth -= 1
         return None
     inside.open.pop()
-    return piece(source, start, start + len(closing), top.literal, inside.scanner.rests[top.literal], inside)
+    return piece(source, start, start + len(closing), top.literal, top.rest, inside, top.rest)
 
 
 def token_at(found, source, inside):
@@ -300,23 +295,23 @@ SWIFT_PIECE = r'(?:\\(?!\()[\s\S]|[^"\\\n])*(?:"|\\\()'
 SWIFT_MULTILINE_PIECE = r'(?:\\(?!\()[\s\S]|(?!""")[^\\])*(?:"""|\\\()'
 SWIFT_INTERPOLATION = ("(", ")")
 
-RAW_STRING_HASH_COUNTS = range(5, 0, -1)
+MULTILINE_QUOTES = '"""'
+RAW_STRING_HASHES = r"\1"
+RAW_STRING_HASHES_IN_THE_REST = r"\g<1>"
 
 
-def swift_raw_piece(hashes, quotes, multiline):
-    mark = "#" * hashes
-    plain = r"[^\\]" if multiline else r"[^\\\n]"
+def swift_raw_piece(mark: str, quotes: str) -> str:
+    plain = r"[^\\]" if quotes == MULTILINE_QUOTES else r"[^\\\n]"
     return (rf'(?:\\{mark}(?!\()[\s\S]|(?!{quotes}{mark}){plain}|\\(?!{mark}))*'
             rf'(?:{quotes}{mark}|\\{mark}\()')
 
 
-def swift_raw_literal(hashes, quotes):
-    mark, piece = "#" * hashes, swift_raw_piece(hashes, quotes, len(quotes) == 3)
-    return Literal(rf'{mark}{quotes}', f'{mark}{quotes}{piece}', Interpolation(SWIFT_INTERPOLATION, piece))
+def swift_raw_literal(quotes: str) -> Literal:
+    return Literal(rf'#+{quotes}', f'(#+){quotes}{swift_raw_piece(RAW_STRING_HASHES, quotes)}',
+                   Interpolation(SWIFT_INTERPOLATION, swift_raw_piece(RAW_STRING_HASHES_IN_THE_REST, quotes)))
 
 
-SWIFT_RAW_STRINGS = tuple(swift_raw_literal(hashes, quotes)
-                          for hashes in RAW_STRING_HASH_COUNTS for quotes in ('"""', '"'))
+SWIFT_RAW_STRINGS = (swift_raw_literal(MULTILINE_QUOTES), swift_raw_literal('"'))
 
 SWIFT = Syntax(
     line=("//",),
@@ -324,8 +319,6 @@ SWIFT = Syntax(
     nested=True,
     doc=(r"///(?!/)", r"/\*\*(?![*/])"),
     literals=SWIFT_RAW_STRINGS + (
-        Literal(r'#+"""', r'(#+)"""[\s\S]*?"""\1'),
-        Literal(r'#+"', r'(#+)"[^\n]*?"\1'),
         Literal(r'"""', r'"""' + SWIFT_MULTILINE_PIECE,
                 Interpolation(SWIFT_INTERPOLATION, SWIFT_MULTILINE_PIECE)),
         Literal(r'"', r'"' + SWIFT_PIECE, Interpolation(SWIFT_INTERPOLATION, SWIFT_PIECE)),

@@ -125,6 +125,7 @@ GATES = languages_table.GATES
 LANGUAGE_TABLES = {
     **module_language_tables(outside_the_registry()),
     "complexity_scan.COUNTERS": complexity_scan.COUNTERS,
+    "complexity_scan.WHERE_LIZARD_STOPS": complexity_scan.WHERE_LIZARD_STOPS,
 }
 
 

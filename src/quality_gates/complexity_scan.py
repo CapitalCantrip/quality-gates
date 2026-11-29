@@ -23,6 +23,10 @@ EXIT_0_ON_WARNINGS = ("-i", "-1")
 UNREADABLE = (OSError, ValueError, SyntaxError, RecursionError, MemoryError)
 UNREAD = f"{ratchet.UNREAD_FILE}, so its functions were not counted"
 LIZARD_STOPPED = "{cause}, so its functions from there on were not counted"
+STOPPED_FILE_BLOCKS_UPDATE = (
+    "In a file lizard stopped reading, a listed function over the threshold also blocks --update "
+    "until the file is taken out of the scan or the comment that stops lizard is deleted."
+)
 RULE_COULD_NOT_READ = "the stop rule could not read it, so its functions may not all have been counted"
 GENERATED_CODE = "GENERATED CODE"
 GENERATED_CODE_STOPS_LIZARD = "lizard stops reading at the {words} comment on line {line}"
@@ -89,12 +93,17 @@ class Scan:
     reasons: dict = field(default_factory=dict)
 
 
-def unread_finding(file: str, kind: str, reason: str = UNREAD) -> ratchet.Finding:
-    return ratchet.Finding(ratchet.Location(file), None, kind, reason, reason)
+def unread_finding(file: str, kind: str, reason: str = UNREAD, advice: str = "") -> ratchet.Finding:
+    return ratchet.Finding(ratchet.Location(file), None, kind, reason, reason, advice)
+
+
+def stopped_finding(file: str, kind: str, reason: str) -> ratchet.Finding:
+    return unread_finding(file, kind, reason, STOPPED_FILE_BLOCKS_UPDATE)
 
 
 def unread_findings(found: Scan, kind: str) -> list:
-    return [unread_finding(file, kind, found.reasons.get(file, UNREAD)) for file in found.unread]
+    return [stopped_finding(file, kind, found.reasons[file]) if file in found.reasons else unread_finding(file, kind)
+            for file in found.unread]
 
 
 def print_skipped(skipped: list, out) -> None:

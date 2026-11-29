@@ -175,7 +175,9 @@ Source: [ADR-010](archive/ADR-010-admission-and-recognised-conventions.md#admitt
   never copied, may have any OSI-approved licence.
 - **Record:** each source is recorded once in `components.json` with its
   licence, a sentence on its author's practice, and a last release date or a
-  "stable" reason. A source with no admission does not ship. The monthly
+  "stable" reason. The date is the source's newest release, which can be newer
+  than the version pinned: coverage.py's is 7.17.5's, 2026-11-23, while the pin
+  is 7.10.7. A source with no admission does not ship. The monthly
   upstream workflow flags a source with no release in 12 months.
 - **Pinning:** a downloaded tool gets an exact, checksum-verified version; an
   entry of `dependencies` in `pyproject.toml`, and an entry of the `coverage` and

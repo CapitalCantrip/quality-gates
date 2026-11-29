@@ -9,7 +9,7 @@ import subprocess
 import sys
 from collections import namedtuple
 from dataclasses import dataclass, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from itertools import dropwhile, takewhile
 from pathlib import Path, PurePosixPath
 
@@ -966,6 +966,14 @@ def root_of_scanned(path):
 
 def root_for(paths, root=None):
     return root_of_scanned(Path(paths[0])) if root is None else root
+
+
+ScanScope = namedtuple("ScanScope", "root covers")
+
+
+def scan_scope(paths, name, root=None):
+    where = partial(root_for, paths, root)
+    return ScanScope(where, written_in_language(where, name))
 
 
 def spelled_on_disk(folder, name):
