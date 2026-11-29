@@ -27,7 +27,7 @@ class AgentDocs(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         self.templates = self.root / "templates"
         self.templates.mkdir()
-        for name in ["issue-tracker-github.md", "issue-tracker-gitlab.md", "issue-tracker-local.md", "triage-labels.md", "domain.md", "pull-request.md"]:
+        for name in ["issue-tracker-github.md", "issue-tracker-gitlab.md", "issue-tracker-local.md", "triage-labels.md", "domain.md", "pull-request.md", "coding-standards.md"]:
             (self.templates / name).write_text(f"{name} v1\n")
         (self.templates / "escaped.md").write_text("escaped.md v1 ({gates})\n")
         self.repo = self.root / "repo"
@@ -117,7 +117,7 @@ class AgentDocs(unittest.TestCase):
         out = self.run_tool()
         after = {p: p.read_bytes() for p in self.repo.rglob("*") if p.is_file()}
         self.assertEqual(before, after)
-        self.assertEqual(out.count("already in place"), 6)
+        self.assertEqual(out.count("already in place"), 7)
 
     def test_an_unedited_doc_follows_a_template_upgrade(self):
         self.run_tool()
@@ -150,6 +150,24 @@ class AgentDocs(unittest.TestCase):
         self.assertEqual((self.docs / "domain.md").read_text(), "hand written\n")
         self.assertIn("no record of the template it started from", out)
         self.assertIn("-hand written\n+domain.md v1\n", out)
+
+    def test_a_first_run_writes_coding_standards_at_the_project_root(self):
+        out = self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_text(), "coding-standards.md v1\n")
+        self.assertIn("CODING_STANDARDS.md: created", out)
+
+    def test_a_second_run_leaves_coding_standards_unchanged(self):
+        self.run_tool()
+        out = self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_text(), "coding-standards.md v1\n")
+        self.assertIn("CODING_STANDARDS.md: already in place", out)
+
+    def test_a_projects_own_coding_standards_is_kept_byte_for_byte(self):
+        own = b"# Our rules\r\n\r\n1. **Keep it.**\xc2\xa0\r\n"
+        (self.repo / "CODING_STANDARDS.md").write_bytes(own)
+        self.run_tool()
+        self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_bytes(), own)
 
     def test_the_package_ships_a_template_for_every_tracker_it_offers(self):
         for tracker in agent_docs.TRACKER_SUMMARIES:
