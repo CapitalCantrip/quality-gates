@@ -151,6 +151,11 @@ Any ticket after the skeleton ticket: one thin, working slice of behaviour
 through modules the walking skeleton already holds.
 _Avoid_: feature ticket, slice
 
+**Wiring**:
+Which module calls which, and the code that connects them, such as the entry
+point that builds each module and passes it to the next.
+_Avoid_: plumbing, glue, setup
+
 **Shape check**:
 A reviewer's comparison of a build in progress against the module map, made
 before more tickets start and whenever the map changes.

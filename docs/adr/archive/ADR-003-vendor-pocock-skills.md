@@ -90,7 +90,7 @@ bumping their pin; their `qg-skills --check` test fails until they rerun
 ## Current rule, restated 2026-10-12: the vendored skills
 
 Amends: [Decision](#decision)
-Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call)
+Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec)
 
 `qg-skills` ships 17 of Matt Pocock's skills beside the standards skills, copied
 from `mattpocock/skills` at one pinned commit:
@@ -141,3 +141,16 @@ Three more ship on their own merits, making 23: `grill-me` and `wait-what`,
 which the builder types and the agent cannot start, so they cost no context,
 and `wizard`, which writes a script that walks the builder through steps only
 a person can do.
+
+## Addendum 2026-11-30: a section of ours in `implement-spec`
+
+Amends: [Current rule, restated 2026-10-12](#current-rule-restated-2026-10-12-the-vendored-skills)
+
+`implement-spec` ends with a section of ours, `## Agents, the module map and
+shape checks`, which changes how a build runs: it spawns the shipped
+`implementer` and `reviewer` agents, needs a module map for a build of four or
+more tickets, runs tickets in parallel only under ADR-014's rule, and pauses
+the frontier for shape checks. It is appended rather than woven into his
+steps, so an upstream update keeps his text word for word and the section is
+re-appended. `docs/upstream-adaptations.md` lists it with how to redo it.
+([ADR-014](ADR-014-module-map-and-shape-checks.md))

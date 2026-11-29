@@ -9,6 +9,10 @@ Source: [ADR-011](archive/ADR-011-code-structure.md). Each part landed, or
 lands, as a refactor with no behaviour change just before the first build that
 needs it.
 
+This page is this repo's module map ([ADR-014](archive/ADR-014-module-map-and-shape-checks.md),
+[Shaping a build](shaping-a-build.md)): the `module-map` skill reads it and,
+once the builder agrees a build's map, updates it.
+
 ## One project module
 
 `project_files` owns finding the root, deciding which files the gates look at
@@ -149,3 +153,7 @@ installs for and what a gate scores stay separate, and a test fails when they
 differ. `qg` is a dispatcher with no logic of its own: every new command is a
 `qg` subcommand. Decided, not built yet: the old command names fold into
 `qg <name>` (quality-gates#138).
+
+## Outside the map
+
+No folder is outside the map.

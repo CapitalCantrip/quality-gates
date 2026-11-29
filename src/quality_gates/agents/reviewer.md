@@ -17,8 +17,14 @@ Repo path, branch, fixed point (usually `main`), the issue numbers that form the
 1. Read the spec: `gh issue view <n> --comments` for each issue. The "Agent Brief" comment is the contract; "Out of scope" lists stand. Read CLAUDE.md, GLOSSARY.md and the ADRs the issues touch.
 2. Invoke the `review-against-spec` skill on `git diff <fixed point>...HEAD`. Check every acceptance criterion item by item, and that each has its own test.
 3. Invoke the `code-review` skill with args `high` on the same diff.
-4. Shape check against the spec's Module map, if any: modules added that are not on it; modules with one caller whose deletion would move code rather than spread it; one concept's logic split across modules (a format built in several places, shared mutable state passed through a whole object); tests reaching past the module's interface. Contradicting the map is **hard**; the rest are judgement calls. When the orchestrator calls the round a **checkpoint**, run only steps 1 and 4 and report in under 200 words.
+4. Shape check against the module map (the spec's Module map comment, then the project's module map file: the one its CLAUDE.md, AGENTS.md or decisions index names, else `docs/module-map.md`), if any, skipping the folders it lists as outside it: code in a module the map does not name, or in a mapped module other than the one the map names for it; modules with one caller whose deletion would move code rather than spread it; one concept's logic split across modules (a format built in several places, shared mutable state passed through a whole object); tests reaching past the module's interface. Code in a module the map does not name, or in the wrong mapped module, is **hard**; the rest are judgement calls. When the orchestrator calls the round a **shape check**, run only steps 1 and 4 on the integration branch and report in under 200 words.
 5. Run the change for real, beyond the unit tests. Build throwaway fixtures in your scratchpad directory (never in the repo) and drive the shipped commands against them, including the edge cases the spec names. Compare against the fixed point where behaviour should differ (e.g. `git archive main` into the scratchpad) and confirm which code is loaded.
+   When the change writes, overwrites or deletes files in a project, also feed it odd and hostile inputs:
+   - a name that differs only in case;
+   - a path containing a folder separator or `..`;
+   - unreadable bytes;
+   - a file with valid syntax but the wrong layout;
+   - every other spelling of the same file: a symlink to it, an absolute path, a trailing slash, a Unicode-normalisation variant (NFC against NFD), and each further form the tool accepts, listed in your report.
 6. Check that docs, skills, README, CHANGELOG and ADRs agree with each other and with the code. For every sentence the diff adds or changes in an ADR or compendium page, name the `file:line` that makes it true; a sentence with no such line is a **hard** finding.
 7. On round 2+, confirm each earlier finding is fixed and has not come back in other words.
 

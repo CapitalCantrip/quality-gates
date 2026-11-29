@@ -316,7 +316,7 @@ class SkillsSync(unittest.TestCase):
         names = skills_sync.skill_names(skills_sync.SHIPPED)
         self.assertEqual(names, ["cc-python", "cc-rust", "cc-swift", "cc-typescript", "codebase-design", "crap",
                                  "diagnosing-bugs", "domain-modeling", "grill-me", "grill-with-docs", "grilling", "handoff",
-                                 "implement", "implement-spec", "improve-codebase-architecture",
+                                 "implement", "implement-spec", "improve-codebase-architecture", "module-map",
                                  "no-comments", "pr", "prototype", "research", "retro", "review-against-spec",
                                  "setup-matt-pocock-skills", "setup-standards", "standards", "tdd",
                                  "to-spec", "to-tickets", "triage", "wait-what", "wayfinder", "wizard",

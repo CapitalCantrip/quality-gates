@@ -5,9 +5,13 @@ start there.
 
 | The work... | Starts at | Then |
 |---|---|---|
-| will not fit in one agent session | `/wayfinder` | `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement-spec` |
+| will not fit in one agent session | `/wayfinder` | `/grill-with-docs`, `/to-spec`, `/module-map`, `/to-tickets`, `/implement-spec` |
 | fits in one session but changes more than one module | `/grill-with-docs` | `/to-spec`, `/implement` |
 | is smaller than that | `/tdd`, or `/diagnosing-bugs` for a defect | |
+
+Run `/module-map` when the build needs a module map; [shaping a
+build](references/shaping-a-build.md) says when, and how a build without one
+runs.
 
 Every route ends with `/review-against-spec`, then the project's gates. Run
 `/improve-codebase-architecture` when a module starts resisting change.
@@ -15,8 +19,9 @@ Every route ends with `/review-against-spec`, then the project's gates. Run
 When the size is unclear, say which row you picked and why in one line, then
 start; the builder can redirect you.
 
-These steps are Matt Pocock's skills (github.com/mattpocock/skills), which
-`qg-skills` copies into the project beside this one, so local and cloud sessions
-both have them. His `code-review` ships as `/review-against-spec`, so it does
-not hide Claude Code's own `/code-review`. Why they are copied: [vendored
+These steps, except `/module-map`, are Matt Pocock's skills
+(github.com/mattpocock/skills), which `qg-skills` copies into the project
+beside this one, so local and cloud sessions both have them. His `code-review`
+ships as `/review-against-spec`, so it does not hide Claude Code's own
+`/code-review`. Why they are copied: [vendored
 skills](references/vendored-skills.md).

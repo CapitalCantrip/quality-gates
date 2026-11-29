@@ -26,6 +26,8 @@ only to learn why something was decided.
   pre-commit hook), `cc-check` at 8 and `crap` at 8 on code you change.
 - **Skills and agent-facing prose follow `writing-for-agents`.** The checklist
   is in ADR-002 § Writing for agents; review a new or changed skill against it.
+- **The module map is `docs/adr/code-structure.md`.** `/module-map`, the
+  shipped agents and shape checks read it as this repo's module map file.
 - **New code goes in the module ADR-011 names.** Project files and the root
   through the project module, languages through the registry, the manifest
   through the manifest module, baselines and reasons through the ratchet,

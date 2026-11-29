@@ -16,7 +16,8 @@ This folder holds two things.
 | [Baselines and loosening](baselines-and-loosening.md) | a gate says `PAID`, `new` or `worse`, or a project wants to relax a standard |
 | [Components and setup](components-and-setup.md) | you touch a component, `qg setup`, `qg status`, `qg explain`, `/setup-standards`, the shipped skills or agents, or an outside source |
 | [How standards are made](how-standards-are-made.md) | you add or change a standard, principle or skill wording, plan a new gate, or ask the builder something |
-| [Code structure](code-structure.md) | you add a module, command or file format, or wonder where new code goes |
+| [Code structure](code-structure.md), this repo's module map | you add a module, command or file format, or wonder where new code goes |
+| [Shaping a build](shaping-a-build.md) | you cut tickets for a build of four or more, run tickets in parallel, or touch the module map, shape checks or the agents' module rules |
 
 ## Changing a decision
 

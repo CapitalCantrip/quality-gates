@@ -63,6 +63,28 @@ before confirming green (it was green).
 the merge command `gh pr merge --merge` becomes
 `gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge`.
 
+### `implement-spec` gains a section of ours: agents, the module map and shape checks
+
+**Why:** an 11-ticket build in a consumer project, and builds in this repo,
+ended with one module per ticket and near-duplicate code from separate
+subagents, then refactor rounds. ADR-014 settles the module shape before
+tickets and checks it during the build; `implement-spec` is where the build
+runs, so it carries the rules.
+
+**How to redo:** append the section `## Agents, the module map and shape
+checks` from our `src/quality_gates/skills/implement-spec/SKILL.md` to the end
+of the new upstream file, word for word, with its link to
+`references/shaping-a-build.md` (`qg-references` generates that file). It
+leaves the copied text as it is but overrides two of its steps for this repo's
+agents: step 4's implementer stops on a wrong base instead of resetting (the
+orchestrator creates the worktree), and step 5's merger pushes the
+implementer's branch and opens its PR with `gh pr create --base <integration
+branch> --head <ticket branch>` (`--head` because the merger does not run
+from the ticket's worktree). It conflicts with an upstream update when
+that update adds its own closing section, reworks the frontier or the worktree
+and merge handling in steps 4 to 6, or names its own agents or review loop;
+then reconcile the section's five rules with the new steps.
+
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 
 **Why:** `/setup-standards` writes `docs/agents/` from his templates, so his

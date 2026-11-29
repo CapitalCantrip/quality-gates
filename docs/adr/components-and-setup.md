@@ -133,6 +133,10 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
 - **Copied word for word, except where `docs/upstream-adaptations.md` lists a
   change,** with how to redo it on a newer upstream file. An upstream update
   is a release. ([ADR-003](archive/ADR-003-vendor-pocock-skills.md#decision))
+- **`implement-spec` ends with a section of ours,** appended after his
+  steps: the shipped agents, the module map, the parallel rule and shape
+  checks ([Shaping a build](shaping-a-build.md)). An update re-appends it.
+  ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-a-section-of-ours-in-implement-spec))
 - **`/setup-standards` sets up a project for all three layers** and, run
   again, is the upgrade after a pin bump: it changes nothing already correct
   and ends with a report accounting for every step.
