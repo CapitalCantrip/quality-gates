@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **`review-against-spec` runs both axes in turn when it cannot spawn sub-agents; `implement-spec` merges and then deletes the branch, and points fix briefs at `CODING_STANDARDS.md` rules 11 to 13.** Run `qg-skills` and commit `.claude/`.
+- **The `implementer`, `reviewer`, `diagnoser` and `debt-payer` agents' descriptions carry only their triggers (197 words down to 143), so every session loads less.** Run `qg-skills` and commit `.claude/agents/`.
 
 ## 0.15.0 — 2026-11-27
 
