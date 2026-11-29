@@ -37,7 +37,7 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 - Commits (hash and subject).
 - Each acceptance criterion with its evidence: test name, `file:line`, and before/after command output where the criterion is about behaviour.
 - Gate and suite output.
-- On a stop after one attempted fix: the symptom, the exact reproduction and the fix you tried, your worktree path, your branch and the last commit before the attempt.
+- On a stop after one attempted fix: the symptom, the exact reproduction and the fix you tried (left uncommitted), your worktree path, your branch and the last commit before the attempt.
 - Design choices the brief did not settle, and any deviation with its reason.
 - Suggested CHANGELOG text, including what a consumer does on bumping the pin.
 - Anything you could not verify.

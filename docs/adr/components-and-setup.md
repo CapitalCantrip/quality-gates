@@ -160,8 +160,8 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   core component, so a consumer cannot switch them off. `skill-vetter` stays
   in the builder's user-level folder.
 - **The implementer stops after one failed fix** it cannot explain and reports
-  the symptom, the reproduction, the fix it tried, its worktree path and its
-  branch; the `diagnoser` agent then looks for the root cause, read-only
+  the symptom, the reproduction, the fix it tried (left uncommitted), its
+  worktree path, its branch and the last commit before the attempt; the `diagnoser` agent then looks for the root cause, read-only
   ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)).
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
