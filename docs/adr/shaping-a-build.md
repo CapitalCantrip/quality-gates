@@ -50,7 +50,8 @@ sections, in this order:
 The builder's agreement is a reply on the spec issue saying the map is agreed.
 A later change to the map edits the comment, adds a dated line under
 **Choices** saying what changed, and gets its own agreeing reply before the map
-file changes.
+file changes. The map counts as agreed only when an agreeing reply is dated
+after the comment's latest dated **Choices** line.
 
 ### When a map is required
 
