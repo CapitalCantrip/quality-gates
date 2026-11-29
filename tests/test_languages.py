@@ -3,6 +3,7 @@ import ast
 import importlib
 import os
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -41,7 +42,6 @@ def reader(flag):
 PACKAGE = ROOT / "src/quality_gates"
 REGISTRY_MODULE = "languages"
 WILDCARD = "*"
-TABLE_NAME = "LANGUAGES"
 ALLOWED_NAMES = {
     ("project_files.hook_names", "*.py"): "lists the package's own hooks, which are Python scripts",
     ("project_files.PIN_FILE", "pyproject.toml"): "the pin is read from the Python dependency file, not to detect a language",
@@ -103,30 +103,33 @@ def outside_the_registry():
     return [path for path in sorted(PACKAGE.rglob("*.py")) if path.stem != REGISTRY_MODULE]
 
 
-def declares_a_language_table(node):
-    targets = node.targets if isinstance(node, ast.Assign) else [getattr(node, "target", None)]
-    return any(isinstance(target, ast.Name) and target.id == TABLE_NAME for target in targets)
-
-
-def declares_one_in(path):
-    return any(declares_a_language_table(node) for node in ast.parse(path.read_text(encoding="utf-8")).body)
-
-
 def module_name(path):
     return ".".join((PACKAGE.name, *path.relative_to(PACKAGE).with_suffix("").parts))
 
 
-def module_language_tables(module_paths):
-    return {f"{path.stem}.{TABLE_NAME}": getattr(importlib.import_module(module_name(path)), TABLE_NAME)
-            for path in module_paths if declares_one_in(path)}
+def keyed_by_a_language(value):
+    return isinstance(value, dict) and bool(set(value) & set(languages.LANGUAGES))
+
+
+def language_tables_in(module):
+    return {f"{module.__name__.rpartition('.')[2]}.{name}": value
+            for name, value in vars(module).items() if keyed_by_a_language(value)}
+
+
+def package_language_tables(module_paths):
+    tables = {}
+    for path in module_paths:
+        tables.update(language_tables_in(importlib.import_module(module_name(path))))
+    return tables
+
+
+def unregistered_keys(tables):
+    return {name: set(table) - set(languages.LANGUAGES) for name, table in tables.items()
+            if set(table) - set(languages.LANGUAGES)}
 
 
 GATES = languages_table.GATES
-LANGUAGE_TABLES = {
-    **module_language_tables(outside_the_registry()),
-    "complexity_scan.COUNTERS": complexity_scan.COUNTERS,
-    "complexity_scan.WHERE_LIZARD_STOPS": complexity_scan.WHERE_LIZARD_STOPS,
-}
+LANGUAGE_TABLES = package_language_tables(outside_the_registry())
 
 
 def installed_for(command, components):
@@ -141,18 +144,20 @@ class GateTables(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn(id(table), found)
 
-    def test_the_package_scan_finds_a_language_table_declared_in_any_module(self):
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "planted.py"
-            for source in ("LANGUAGES = {}\n", "LANGUAGES: dict = {}\n"):
-                with self.subTest(source):
-                    path.write_text(source, encoding="utf-8")
-                    self.assertTrue(declares_one_in(path))
+    def test_the_package_scan_finds_a_dict_keyed_by_a_language_whatever_it_is_named(self):
+        planted = types.ModuleType("planted")
+        planted.WHERE_IT_STOPS = {"swift": 1}
+        planted.NOT_A_TABLE = {"other": 1}
+        planted.ALSO_NOT = ["swift"]
+        self.assertEqual(language_tables_in(planted), {"planted.WHERE_IT_STOPS": {"swift": 1}})
 
     def test_every_gate_table_names_only_registered_languages(self):
-        for name, table in LANGUAGE_TABLES.items():
-            with self.subTest(name):
-                self.assertLessEqual(set(table), set(languages.LANGUAGES))
+        self.assertEqual(unregistered_keys(LANGUAGE_TABLES), {})
+
+    def test_a_misspelt_language_key_in_a_table_with_another_name_is_reported(self):
+        planted = types.ModuleType("planted")
+        planted.WHERE_IT_STOPS = {"python": 1, "swfit": 2}
+        self.assertEqual(unregistered_keys(language_tables_in(planted)), {"planted.WHERE_IT_STOPS": {"swfit"}})
 
     def test_a_shell_shebang_names_shell_directly_or_through_env(self):
         for line in ("#!/bin/sh", "#!/bin/bash -e", "#! /usr/bin/zsh", "#!/usr/bin/env dash", "#!/usr/bin/env -S bash -eu"):
