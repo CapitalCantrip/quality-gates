@@ -485,11 +485,21 @@ line here, and the pages it names in the `standards` skill.
 
 - **#228: a function that fails `cc-check` or `crap` is fixed in a set
   order,** on the *fix order* page; a split names a real idea, or the fix is a
-  test or fewer branches.
+  test or fewer branches. Built: the page gives five steps (delete branches,
+  one rule one home, check input once, write the missing test for CRAP, split
+  only along a real idea by the deletion test) and the signs of a split made to
+  pass a gate.
 - **#201: the `crap` skill stops offering a split as the cheap fix for an
-  untested function,** and points at the fix order.
+  untested function,** and points at the fix order. Built, with the same
+  change in `cc-python`, `cc-typescript`, `cc-swift` and `cc-rust`: each points
+  at the fix order, none tells an agent to extract helpers in advance or as the
+  first fix, and the advice that is not a split stays.
 - **#183: *stop and report* also fires when two review rounds in a row end
-  with hard findings,** commits or not.
+  with hard findings,** commits or not. Built: the agent runs `/retro` and
+  applies the checks it names before a third round, then reports; a commit
+  does not reset that count. *Encode lessons in structure* keeps "the same
+  correction a second time", since two rounds can find two different
+  problems.
 - **#125: every review checks whether a changed test got weaker,** on the
   *review checks* page.
 - **#229: a project's review rules live in `CODING_STANDARDS.md`,** numbered,
