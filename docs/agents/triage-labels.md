@@ -30,3 +30,10 @@ and one PR per language, after the skeleton ticket that adds the shared
 part. A fix to one language's patterns then reverts without taking the
 others with it (PR #219 carried four languages, so reverting its round 3
 took out every language's fixes).
+
+A brief that changes what a gate counts quotes a real run of the counting
+tool (coverage.py, lizard or radon) on the case it changes, with the output
+pasted in the brief. A brief that says to ignore a pragma inside a string,
+for example, shows what coverage.py does with that pragma (#271: coverage.py
+7.10.7 honours it, so following the brief let code hide from `crap` with
+nothing recorded).

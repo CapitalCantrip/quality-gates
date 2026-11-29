@@ -39,8 +39,12 @@ only to learn why something was decided.
 ```bash
 uv venv && uv pip install -e .
 .venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s tests -p 'test_x.py'
 .venv/bin/comment-debt
 ```
+
+`-p 'test_x.py'` runs one test module; `python -m unittest tests.test_x` fails
+because some tests import their neighbours by bare name.
 
 Shell is zsh: an unquoted `$VAR` stays one word, so pass file lists with
 `xargs -0`. Stage files by name; the guard blocks `-a`, `-u` and `-A`.
