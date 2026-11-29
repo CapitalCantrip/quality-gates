@@ -134,9 +134,13 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   change,** with how to redo it on a newer upstream file. An upstream update
   is a release. ([ADR-003](archive/ADR-003-vendor-pocock-skills.md#decision))
 - **`implement-spec` ends with a section of ours,** appended after his
-  steps: the shipped agents, the module map, the parallel rule and shape
-  checks ([Shaping a build](shaping-a-build.md)). An update re-appends it.
-  ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-a-section-of-ours-in-implement-spec))
+  steps: the shipped agents, the module map, the parallel rule, shape checks,
+  the concurrency setting (`serial` unless the kickoff says otherwise), review
+  before merge for a ticket with its own pull request, and the `diagnoser`
+  hand-off for a failure the `implementer` cannot explain
+  ([Shaping a build](shaping-a-build.md)). An update re-appends it.
+  ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-a-section-of-ours-in-implement-spec),
+  [second addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec))
 - **`/setup-standards` sets up a project for all three layers** and, run
   again, is the upgrade after a pin bump: it changes nothing already correct
   and ends with a report accounting for every step.
@@ -155,6 +159,10 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   `implementer`, `reviewer`, `debt-payer` and `diagnoser`. They belong to the
   core component, so a consumer cannot switch them off. `skill-vetter` stays
   in the builder's user-level folder.
+- **The implementer stops after one failed fix** it cannot explain and reports
+  the symptom, the reproduction, the fix it tried (left uncommitted), its
+  worktree path, its branch and the last commit before the attempt; the `diagnoser` agent then looks for the root cause, read-only
+  ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)).
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The

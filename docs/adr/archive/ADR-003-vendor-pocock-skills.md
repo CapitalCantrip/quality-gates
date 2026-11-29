@@ -90,7 +90,7 @@ bumping their pin; their `qg-skills --check` test fails until they rerun
 ## Current rule, restated 2026-10-12: the vendored skills
 
 Amends: [Decision](#decision)
-Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec)
+Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec), [Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off](#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)
 
 `qg-skills` ships 17 of Matt Pocock's skills beside the standards skills, copied
 from `mattpocock/skills` at one pinned commit:
@@ -154,3 +154,25 @@ the frontier for shape checks. It is appended rather than woven into his
 steps, so an upstream update keeps his text word for word and the section is
 re-appended. `docs/upstream-adaptations.md` lists it with how to redo it.
 ([ADR-014](ADR-014-module-map-and-shape-checks.md))
+
+## Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off in `implement-spec`
+
+Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-restated-2026-10-12-the-vendored-skills), and ADR-014's [Decision](ADR-014-module-map-and-shape-checks.md#decision)
+
+`implement-spec` changes in three more ways. His line 17 and step 6 asked for
+"maximum concurrency"; they now point at a setting the run states first:
+`serial` (one live subagent at a time) unless the kickoff sets `at most N`,
+which every spawn obeys. His step 7 reviews the whole integration branch once;
+that stays for tickets merged into it, and a ticket that names its own pull
+request is built on its PR's base and gets a fresh `reviewer` before its
+branch is pushed instead, under step 8's re-check rules, except that one
+waiting on a ticket merged into the integration branch pauses for the builder
+first; the skill's **Review placement** rule is the full list of where it
+differs from step 8. A failure
+the `implementer` cannot explain after one attempted fix, or a merger's failing
+CI checks, goes to the shipped `diagnoser`, once per ticket, and the run
+pauses the ticket for the builder when it cannot confirm a cause or the fix
+fails again. Copied lines change in line 17, step 6, step 4 and step 5 and the rest is
+added to our section, so an update redoes those lines and re-appends the
+section.
+`docs/upstream-adaptations.md` lists both with how to redo them.

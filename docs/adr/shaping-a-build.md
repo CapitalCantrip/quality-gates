@@ -6,7 +6,10 @@ running tickets in parallel, or when you change the `module-map` skill, the
 The terms are GLOSSARY.md § Shaping a build.
 
 Source: [ADR-014](archive/ADR-014-module-map-and-shape-checks.md), with its
-[addendum of 2026-11-30](archive/ADR-014-module-map-and-shape-checks.md#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules).
+[addendum of 2026-11-30](archive/ADR-014-module-map-and-shape-checks.md#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules);
+the concurrency limit in the parallel rule and the own-PR exception in the
+final review come from the
+[ADR-003 addendum of 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec).
 
 ## The module map file
 
@@ -69,8 +72,9 @@ tracer-bullet ticket that fills in modules the walking skeleton already holds.
 ### When tickets run in parallel
 
 Only when all of these hold: the map is agreed, the skeleton ticket is merged,
-the tickets fill in different modules, and none changes an interface or the
-wiring. A ticket that changes either runs alone. When it changes the map,
+the tickets fill in different modules, none changes an interface or the
+wiring, and the run is not limited to one live subagent at a time. A ticket
+that changes an interface or the wiring runs alone. When it changes the map,
 `/module-map` runs again and the builder agrees the change before the next
 ticket starts.
 
@@ -82,12 +86,15 @@ ticket starts.
 - **What the `reviewer` compares:** code in a module the map does not name, or
   in a mapped module other than the one the map names for it (**hard**);
   single-caller modules that fail the deletion test; one concept split across
-  modules; tests that reach past the interface.
+  modules; tests that reach past the interface. A ticket that ships as its own
+  pull request gets the same comparison in its pre-merge review.
 - **Then:** new tickets wait. One implementer fixes the drift on a branch of
   its own, merged the way a ticket is merged, with CI passing. Another shape
   check follows, and new tickets start only when one reports no drift.
 - **The final review is separate.** Once every ticket is complete and the last
-  shape check has reported no drift, the whole build gets its final review.
+  shape check has reported no drift, the whole build gets its final review. A
+  ticket that ships as its own pull request is reviewed by a fresh `reviewer`
+  before its merge instead, and the final review leaves it out.
 
 ### The agents' module rules
 
@@ -109,6 +116,28 @@ side project, a throwaway prototype), each with a one-line reason. An agent
 may propose an entry; only the builder approves one. Agents and shape checks
 leave those folders alone.
 <!-- /rule:shaping-a-build -->
+
+## Concurrency, review placement and hard failures
+
+Source: [ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec).
+The rules are in the `implement-spec` section of ours.
+
+- **A run states its concurrency first:** `serial` (one live subagent at a
+  time) unless the kickoff sets `at most N`. Every spawn obeys it, and a
+  running subagent is left to finish.
+- **Review placement follows the ticket.** A ticket that names its own pull
+  request gets a fresh `reviewer` before its branch is pushed, round by round
+  until no hard finding remains; it never merges with one open, and a fix made
+  after a clean round gets another round. One that waits on a ticket merged
+  into the integration branch pauses for the builder first, who has it
+  retargeted there or waits. A ticket merged into the integration
+  branch is covered by the end-of-branch review and its re-checks.
+- **A hard failure goes to the `diagnoser`.** An `implementer` that still has a
+  failing test or gate after one attempted fix, or a merger whose CI checks
+  fail, hands the failure to the `diagnoser`; it returns a root cause, and an
+  `implementer` fixes it. A failure a `reviewer` finds stays in the review
+  rounds. A ticket gets one such hand-off; the run pauses it for the builder
+  when the `diagnoser` cannot confirm a cause or the fix fails again.
 
 ## The cost of not preventing
 

@@ -63,6 +63,23 @@ before confirming green (it was green).
 the merge command `gh pr merge --merge` becomes
 `gh pr checks <n> --watch --fail-fast && gh pr merge <n> --merge`.
 
+### `implement-spec` takes its concurrency from a setting
+
+**Why:** upstream asks for "maximum concurrency"; the builder wants one live
+subagent at a time unless a kickoff says otherwise, and a ticket with its own
+PR is built on that PR's base, not the integration branch (#278).
+
+**How to redo:** in `src/quality_gates/skills/implement-spec/SKILL.md`, the
+paragraph on **implementer subagents** says they run in the background "within
+the run's concurrency setting (**Concurrency**, below)", and step 6 kicks off
+implementer subagents "as many as the concurrency setting and the parallel rule
+allow". The phrase "maximum concurrency" appears nowhere; the setting is the
+**Concurrency** rule of our section. In step 4 the implementer "confirms its
+worktree is based on its **base branch**" and "merges its base branch tip", and
+step 5 merges "to its base branch", where upstream says the integration branch;
+the **Review placement** rule says
+which branch is the base of a ticket with its own PR.
+
 ### `implement-spec` gains a section of ours: agents, the module map and shape checks
 
 **Why:** an 11-ticket build in a consumer project, and builds in this repo,
@@ -75,15 +92,33 @@ runs, so it carries the rules.
 checks` from our `src/quality_gates/skills/implement-spec/SKILL.md` to the end
 of the new upstream file, word for word, with its link to
 `references/shaping-a-build.md` (`qg-references` generates that file). It
-leaves the copied text as it is but overrides two of its steps for this repo's
-agents: step 4's implementer stops on a wrong base instead of resetting (the
-orchestrator creates the worktree), and step 5's merger pushes the
-implementer's branch and opens its PR with `gh pr create --base <integration
-branch> --head <ticket branch>` (`--head` because the merger does not run
-from the ticket's worktree). It conflicts with an upstream update when
+leaves the copied text as it is except where this list overrides it:
+
+- step 3's "first merge" is the first merge into the integration branch, and
+  its draft PR closes only tickets merged there;
+- step 4's implementer stops on a wrong base instead of resetting, the
+  orchestrator creates every worktree, and a step 7 or 8 fix or a drift fix
+  gets a new fix branch cut from the integration branch tip;
+- step 5's merger pushes the implementer's branch and opens its PR with `gh pr
+  create --base <base branch> --head <ticket or fix branch>` (`--head` because
+  the merger does not run from the implementer's worktree), and the fix
+  branches merge through step 5 before the next check;
+- step 7's review axes run one at a time under `serial`;
+- steps 3 and 7 to 9 are skipped when no ticket is merged into the integration
+  branch, each ticket resolving when its PR merges (step 9);
+- step 5 waits for the per-PR `reviewer` rounds of a ticket with its own PR
+  before it pushes;
+- the run pauses a ticket on a hard failure after one `diagnoser` hand-off.
+
+It conflicts with an upstream update when
 that update adds its own closing section, reworks the frontier or the worktree
 and merge handling in steps 4 to 6, or names its own agents or review loop;
-then reconcile the section's five rules with the new steps.
+then reconcile the section's rules with the new steps.
+The **Concurrency**, **Review placement** and **Hard failures** rules go with
+the section, word for word: they say how every spawn is limited, that a ticket
+with its own PR is reviewed before step 5's merge so steps 7 and 8 cover only
+the rest, and that an implementer's failure it cannot explain, or a merger's
+failing CI checks, goes to the `diagnoser`.
 
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 

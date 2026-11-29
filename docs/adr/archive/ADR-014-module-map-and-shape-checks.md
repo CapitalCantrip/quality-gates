@@ -24,7 +24,7 @@ The builder settled the rules in a grilling session on 2026-11-14
 
 ## Decision
 
-Amended by: [Addendum 2026-11-30](#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules)
+Amended by: [Addendum 2026-11-30](#addendum-2026-11-30-the-comments-layout-drift-fixes-and-the-agents-module-rules), [ADR-003 addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off](ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)
 
 **A module map is settled before tickets are cut, and the build is checked
 against it while it runs.**
