@@ -43,6 +43,8 @@ Functions that start on the same line, such as a callback in the first line of i
 
 ## Baseline keys
 
+A TypeScript run shares `cc-baseline.json` with a Python one: it judges and writes only its own language's entries and keeps the rest, by the [baseline ratchet](references/baseline-ratchet.md). Where the file already holds Python's entries, record TypeScript's with `--rerecord`, since `--update` refuses a new function.
+
 A name that repeats in a file is keyed with its order, `path::(anonymous)#2`, by the [repeated-names rule](references/repeated-names.md). A file behind a symlinked folder is keyed by its real path, by the [baseline key rule](references/baseline-keys.md).
 
 ## Dependencies

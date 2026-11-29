@@ -181,6 +181,11 @@ gate, or `qg-agent-docs` reported it kept.
 Record today's debt so the gates fail only on new problems. Run each command
 from the repo root and commit the file it writes.
 
+Each gate keeps one file for every language: a second language's run adds its
+entries to the same `cc-baseline.json` or `crap-baseline.json` and keeps the
+first's. Where that file already exists, record the second language with
+`--rerecord` in place of `--update`, which refuses a new function.
+
 - **Python:** `comment-debt --update`;
   `cc-check <source dirs> --baseline cc-baseline.json --update`; collect
   coverage (`coverage erase`, then `coverage run -m pytest` or
