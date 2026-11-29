@@ -174,6 +174,37 @@ class ReadmeLinksRules(unittest.TestCase):
             self.assertNotIn(example, text)
 
 
+STANDARDS = SKILLS / "standards"
+INDEX_LINK = re.compile(r"\]\(([^)#]+\.md)\)")
+NEW_STANDARDS_PAGES = {
+    "principles/fix-order.md": "when a function fails `cc-check` or `crap`",
+    "review-checks.md": "when reviewing a change",
+}
+
+
+def index_entries():
+    index = (STANDARDS / "SKILL.md").read_text(encoding="utf-8")
+    entries = flat(index).split("- **")[1:]
+    return {link: entry for entry in entries for link in INDEX_LINK.findall(entry)}
+
+
+class StandardsIndex(unittest.TestCase):
+    def test_every_page_of_the_standards_skill_is_listed_in_its_index(self):
+        pages = [*STANDARDS.glob("*.md"), *STANDARDS.glob("principles/*.md")]
+        listed = index_entries()
+        for page in pages:
+            name = page.relative_to(STANDARDS).as_posix()
+            if name != "SKILL.md":
+                self.assertTrue(name in listed, f"{name} is not linked from the standards index")
+
+    def test_the_fix_order_and_review_checks_pages_are_listed_with_their_triggers(self):
+        listed = index_entries()
+        for page, trigger in NEW_STANDARDS_PAGES.items():
+            self.assertTrue(page in listed, f"{page} is not linked from the standards index")
+            self.assertIn(trigger, listed[page].lower())
+            self.assertTrue((STANDARDS / page).read_text(encoding="utf-8").startswith("# "), page)
+
+
 class SetupStandards(unittest.TestCase):
     def baselines(self):
         return section(self, SETUP_STANDARDS, "## 3. Baselines", "## 4. Hooks")
