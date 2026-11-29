@@ -94,7 +94,8 @@ of the new upstream file, word for word, with its link to
 `references/shaping-a-build.md` (`qg-references` generates that file). It
 leaves the copied text as it is except where this list overrides it:
 
-- step 3's "first merge" is the first merge into the integration branch;
+- step 3's "first merge" is the first merge into the integration branch, and
+  its draft PR closes only tickets merged there;
 - step 4's implementer stops on a wrong base instead of resetting, the
   orchestrator creates every worktree, and a step 7 or 8 fix or a drift fix
   gets a new fix branch cut from the integration branch tip;
@@ -103,9 +104,10 @@ leaves the copied text as it is except where this list overrides it:
   the merger does not run from the implementer's worktree), and the fix
   branches merge through step 5 before the next check;
 - step 7's review axes run one at a time under `serial`;
-- step 8 reverts a fix round's merge commit on a fix branch;
 - steps 3 and 7 to 9 are skipped when no ticket is merged into the integration
-  branch;
+  branch, each ticket resolving when its PR merges (step 9);
+- step 5 waits for the per-PR `reviewer` rounds of a ticket with its own PR
+  before it pushes;
 - the run pauses a ticket on a hard failure after one `diagnoser` hand-off.
 
 It conflicts with an upstream update when
