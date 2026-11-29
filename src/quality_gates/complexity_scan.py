@@ -217,7 +217,7 @@ def _count_with_radon(sources: list, lang: str, runner) -> Scan:
 
 def _source_lizard_reads(file: Path) -> Optional[str]:
     try:
-        return file.read_text(encoding="utf-8", errors="replace")
+        return file.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return None
 

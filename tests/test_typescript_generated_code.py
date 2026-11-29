@@ -9,11 +9,12 @@ import lizard
 
 from quality_gates import crap
 from quality_gates import quality_check as qc
-from tests.test_where_lizard_stops import BRANCHY, OTHER_FILE, call
+from test_where_lizard_stops import BRANCHY, OTHER_FILE, call
 
 OK = "export function ok() { return 1; }\n"
 BIG = f"function big(x) {{\n{BRANCHY}  return -1;\n}}\n"
 EXTENSIONS = (".ts", ".js")
+LIZARD_EXTENSIONS = (".ts", ".js", ".tsx", ".jsx")
 BOTH_GATES = ("cc_check", "crap")
 
 DROPPING_FORMS = {
@@ -35,8 +36,19 @@ NON_DROPPING_FORMS = {
 }
 
 
+def lizard_functions(source, extension):
+    return lizard.analyze_file.analyze_source_code(f"gen{extension}", source).function_list
+
+
 def lizard_names(source, extension):
-    return [fn.name for fn in lizard.analyze_file.analyze_source_code(f"gen{extension}", source).function_list]
+    return [fn.name for fn in lizard_functions(source, extension)]
+
+
+def lizard_names_in_bytes(raw, extension):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / f"gen{extension}"
+        path.write_bytes(raw)
+        return [fn.name for fn in lizard.analyze_files([str(path)]).__next__().function_list]
 
 
 def file_with(middle):
@@ -74,13 +86,13 @@ class TypeScriptGeneratedCodeTest(InGitTempDir):
 
     def test_lizard_still_stops_reading_at_each_form_the_rule_names(self):
         for label, comment in DROPPING_FORMS.items():
-            for extension in EXTENSIONS:
+            for extension in LIZARD_EXTENSIONS:
                 with self.subTest(form=label, extension=extension):
                     self.assertEqual(lizard_names(file_with(comment), extension), ["ok"])
 
     def test_lizard_still_reads_past_each_form_the_rule_leaves_alone(self):
         for label, comment in NON_DROPPING_FORMS.items():
-            for extension in EXTENSIONS:
+            for extension in LIZARD_EXTENSIONS:
                 with self.subTest(form=label, extension=extension):
                     self.assertEqual(lizard_names(file_with(comment), extension), ["ok", "big"])
 
@@ -157,9 +169,60 @@ class TypeScriptGeneratedCodeTest(InGitTempDir):
         self.write("src/gen.ts", file_with("// an ordinary comment"))
         self.assertNotIn("UNMEASURED", self.cc_check()[1])
 
+    def test_a_file_whose_words_are_split_by_a_byte_lizard_discards_is_unmeasured(self):
+        raw = file_with("// GENERATED\x80 CODE").encode("latin-1")
+        self.assertEqual(lizard_names_in_bytes(raw, ".ts"), ["ok"])
+        Path("src/gen.ts").write_bytes(raw)
+        code, out, err = self.cc_check()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("UNMEASURED src/gen.ts: ", out)
+
+    def test_a_function_the_comment_sits_inside_is_scored_only_up_to_the_comment(self):
+        inside = f"function mid(x) {{\n{BRANCHY}  // GENERATED CODE\n{BRANCHY}  return -1;\n}}\n"
+        self.assertEqual([(fn.name, fn.cyclomatic_complexity) for fn in lizard_functions(inside, ".ts")],
+                         [("mid", 10)])
+        self.write("src/gen.ts", inside)
+        report = json.loads(self.crap("--json")[1])
+        self.assertEqual([(row["name"], row["cc"]) for row in report["functions"] if row["file"] == "src/gen.ts"],
+                         [("mid", 10)])
+        self.assertEqual(report["unmeasured"], ["src/gen.ts"])
+
     def test_a_regex_literal_holding_the_words_is_not_a_comment(self):
         self.write("src/gen.ts", file_with("const r = /GENERATED CODE/;"))
         self.assertNotIn("UNMEASURED", self.cc_check()[1])
+
+
+KNOWN_GAPS = {
+    "JSX text in a tsx file": (".tsx", "const e = <div>// GENERATED CODE</div>;", ["ok", "big"]),
+    "JSX text in a jsx file": (".jsx", "const e = <div>// GENERATED CODE</div>;", ["ok", "big"]),
+    "a comment inside a template literal's placeholder": (".ts", "const t = `a ${ /* GENERATED CODE */ 1 }`;",
+                                                         ["ok", "big"]),
+    "an unclosed block comment before a function": (".ts", "/* GENERATED CODE", ["ok", "big"]),
+}
+
+
+class KnownGapsTest(InGitTempDir):
+
+    def test_lizard_reads_on_where_the_rule_names_the_file_for_each_known_gap(self):
+        for label, (extension, middle, lizard_lists) in KNOWN_GAPS.items():
+            with self.subTest(gap=label):
+                source = file_with(middle)
+                self.assertEqual(lizard_names(source, extension), lizard_lists)
+                name = f"src/gen{extension}"
+                self.write(name, source)
+                self.assertIn(f"UNMEASURED {name}: ", self.cc_check()[1])
+
+    def test_an_unclosed_block_comment_at_the_end_of_the_file_is_named_though_nothing_follows_it(self):
+        source = f"{OK}{BIG}/* GENERATED CODE\n"
+        self.assertEqual(lizard_names(source, ".ts"), ["ok", "big"])
+        self.write("src/gen.ts", source)
+        self.assertIn("UNMEASURED src/gen.ts: ", self.cc_check()[1])
+
+    def test_a_jsx_comment_in_a_js_file_stops_lizard_as_the_rule_says(self):
+        source = file_with("const e = <div>// GENERATED CODE</div>;")
+        self.assertEqual(lizard_names(source, ".js"), ["ok"])
+        self.write("src/gen.js", source)
+        self.assertIn("UNMEASURED src/gen.js: ", self.cc_check()[1])
 
 
 if __name__ == "__main__":

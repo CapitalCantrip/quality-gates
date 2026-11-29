@@ -293,7 +293,8 @@ names it and fails, as `comment-debt` and `crap` do. So is a TypeScript or
 JavaScript file holding a comment that contains `GENERATED CODE`, where lizard
 stops reading: the gate names the file and the line, fails, and still scores the
 functions before the comment; move generated files out of the scan with
-`exclude`, or delete the comment. lizard drops the next
+`exclude` (an entry there grows the tolerated list: ask the builder for the
+`tolerated-growth` label), or delete the comment. lizard drops the next
 function that ends after a `// #lizard forgive` comment, so the gate never scores
 it; with `no-comments-typescript` chosen (otherwise uncounted, #252) `comment-debt`
 counts that comment as a silencer,
