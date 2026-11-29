@@ -90,7 +90,7 @@ and a rename would change nothing about how they work.
 
 ### Principles: a vocabulary with a promotion path
 
-Amended by: [Addendum 2026-10-06: building the two skills (v0.4.0)](#addendum-2026-10-06-building-the-two-skills-v040), [Current rule, restated 2026-10-12: principles from use](#current-rule-restated-2026-10-12-principles-from-use), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path), [Addendum 2026-11-26: three more pstack principles](#addendum-2026-11-26-three-more-pstack-principles), [Addendum 2026-11-26: the escape log (#196)](#addendum-2026-11-26-the-escape-log-196)
+Amended by: [Addendum 2026-10-06: building the two skills (v0.4.0)](#addendum-2026-10-06-building-the-two-skills-v040), [Current rule, restated 2026-10-12: principles from use](#current-rule-restated-2026-10-12-principles-from-use), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path), [Addendum 2026-11-26: three more pstack principles](#addendum-2026-11-26-three-more-pstack-principles), [Addendum 2026-11-26: the escape log (#196)](#addendum-2026-11-26-the-escape-log-196), [Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)](#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229)
 
 The principles ship as one skill, `standards`, through `qg-skills` like the
 gates' skills. Its `SKILL.md` is an index of one line per principle, saying
@@ -475,3 +475,22 @@ that `qg tolerated` should have caught is answered in the fourth answer's free
 text, `qg tolerated`, and the count shows it as its own gate line. Offering it
 in the list would need the choice file to record the step; that is a separate
 change.
+
+## Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)
+
+Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path)
+
+Decided, not built yet. Each issue's ticket in sprint 3c (#303) fills in its
+line here, and the pages it names in the `standards` skill.
+
+- **#228: a function that fails `cc-check` or `crap` is fixed in a set
+  order,** on the *fix order* page; a split names a real idea, or the fix is a
+  test or fewer branches.
+- **#201: the `crap` skill stops offering a split as the cheap fix for an
+  untested function,** and points at the fix order.
+- **#183: *stop and report* also fires when two review rounds in a row end
+  with hard findings,** commits or not.
+- **#125: every review checks whether a changed test got weaker,** on the
+  *review checks* page.
+- **#229: a project's review rules live in `CODING_STANDARDS.md`,** numbered,
+  each with its reason and its source, and a review cites them by number.

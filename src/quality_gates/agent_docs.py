@@ -49,6 +49,7 @@ def plan(tracker):
         project_files.TRIAGE_LABELS_DOC: "triage-labels.md",
         project_files.DOMAIN_DOC: "domain.md",
         project_files.PR_TEMPLATE: "pull-request.md",
+        project_files.CODING_STANDARDS: "coding-standards.md",
     }
     if tracker == GITHUB:
         files[project_files.ESCAPED_TEMPLATE] = "escaped.md"

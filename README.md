@@ -578,7 +578,8 @@ Three more commands support them:
 
 - `qg-agent-docs --tracker github|gitlab|local` writes `docs/agents/` from
   Matt Pocock's setup templates, `.github/pull_request_template.md` from
-  the `pr` skill's headings, and, with `--tracker github`,
+  the `pr` skill's headings, `CODING_STANDARDS.md` at the root (a heading
+  and one sentence, for the project's review rules), and, with `--tracker github`,
   `.github/ISSUE_TEMPLATE/escaped.md`, the
   four questions to answer when a problem got past every gate; its fourth
   question lists the gates in `quality-gates.json`. It never overwrites a file

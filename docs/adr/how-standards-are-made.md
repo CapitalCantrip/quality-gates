@@ -77,6 +77,13 @@ recur in another project.** One-off and project-specific lessons stay in their
 project.
 <!-- /rule:promotion-path -->
 
+- **Decided, not built yet: the fix order and the review checks.** A function
+  that fails `cc-check` or `crap` gets its fixes in a set order, every review
+  makes the same checks, and a project's review rules live in
+  `CODING_STANDARDS.md`; the `standards` skill holds a stub page for each of
+  the first two.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
+
 ## The escape log
 
 **A threshold, or the order of the gates, changes only with the escape count

@@ -40,7 +40,8 @@ explanation fresh.
    `domain.md` (Pocock's earlier layout), `git mv` each into `docs/agents/`.
 3. Run `qg-agent-docs --tracker <github|gitlab|local>`. It writes
    `docs/agents/` from Matt Pocock's setup templates, writes
-   `.github/pull_request_template.md` with the `pr` skill's headings, adds the
+   `.github/pull_request_template.md` with the `pr` skill's headings, writes
+   `CODING_STANDARDS.md` at the root when the project has none, adds the
    Agent skills block to `CLAUDE.md` (with a *Pull requests* section that
    sends PR bodies to the `pr` skill), on a GitHub tracker writes
    `.github/ISSUE_TEMPLATE/escaped.md` (the escape template: four questions,

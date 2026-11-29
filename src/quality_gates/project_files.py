@@ -90,6 +90,7 @@ GITHUB_FOLDER = Path(".github")
 PR_TEMPLATE = GITHUB_FOLDER / "pull_request_template.md"
 ISSUE_TEMPLATES = GITHUB_FOLDER / "ISSUE_TEMPLATE"
 ESCAPED_TEMPLATE = ISSUE_TEMPLATES / "escaped.md"
+CODING_STANDARDS = Path("CODING_STANDARDS.md")
 ESCAPED_NAME = "escaped"
 FORM_SUFFIXES = (".yml", ".yaml")
 COMMENT_DEBT_BASELINE = "comment-debt.json"

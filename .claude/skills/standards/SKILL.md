@@ -18,6 +18,11 @@ file when its trigger matches; read only the files that apply.
 - **Size rule** — at the start of any piece of work, to pick the step it begins
   at. [workflow.md](workflow.md)
 
+## Reviewing
+
+- **Review checks** — when reviewing a change.
+  [review-checks.md](review-checks.md)
+
 ## Principles
 
 - **Ask the builder** — before a decision that is irreversible, outward-facing
@@ -45,6 +50,8 @@ file when its trigger matches; read only the files that apply.
   [principles/minimise-reader-load.md](principles/minimise-reader-load.md)
 - **Fix root causes** — when debugging a failure, crash or wrong result.
   [principles/fix-root-causes.md](principles/fix-root-causes.md)
+- **Fix order** — when a function fails `cc-check` or `crap`.
+  [principles/fix-order.md](principles/fix-order.md)
 - **Attack the premise** — when a second fix resting on the same assumption has
   failed. [principles/attack-the-premise.md](principles/attack-the-premise.md)
 - **Guard the context window** — before a read or command that could return

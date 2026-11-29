@@ -24,9 +24,9 @@ CI, the instruction file, `docs/agents/*`, the PR template, the escaped
 issue template and, from sprint 3c (quality-gates#229, #303), a scaffolded
 `CODING_STANDARDS.md` at the root. `qg setup`'s writes go
 through one planned-changes step that setup shows before the builder's "go";
-`qg-agent-docs` writes `docs/agents/*`, the PR template and the escaped issue
-template itself, each only after checking that its path and its record stay
-inside the project.
+`qg-agent-docs` writes `docs/agents/*`, the PR template, `CODING_STANDARDS.md`
+and the escaped issue template itself, each only after checking that its path
+and its record stay inside the project.
 Setup never edits a CI workflow (quality-gates#234): it checks that a workflow
 running on pull requests runs `qg tolerated` in a step, and prints the step to
 paste when none does; from sprint 3c (quality-gates#272) it prints the
