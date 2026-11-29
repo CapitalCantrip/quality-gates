@@ -60,8 +60,8 @@ interface, depth, seam, adapter, the deletion test) and use its terms exactly.
    name. Done when the agreeing reply is posted and the file matches the
    agreed comment.
 
-When the map changes during a build, run these steps again on the same
-comment, as the reference's § The map comment says.
+When the map changes during a build, run these steps again, but edit the
+comment instead of step 5's post, as the reference's § The map comment says.
 
 Done when the agreed map is on the spec issue and in the map file, and the next
 step is `/to-tickets <spec issue>` with the skeleton ticket first.

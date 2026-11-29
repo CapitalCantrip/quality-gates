@@ -78,10 +78,11 @@ of the new upstream file, word for word, with its link to
 leaves the copied text as it is but overrides two of its steps for this repo's
 agents: step 4's implementer stops on a wrong base instead of resetting (the
 orchestrator creates the worktree), and step 5's merger pushes the
-implementer's branch and opens its PR against the integration branch. It conflicts with an upstream update
-when that update adds its own closing section, reworks the frontier or the
-worktree and merge handling in steps 4 to 6, or names its own agents or review
-loop; then reconcile the section's five rules with the new steps.
+implementer's branch and opens its PR with `gh pr create --base <integration
+branch> --head <ticket branch>`. It conflicts with an upstream update when
+that update adds its own closing section, reworks the frontier or the worktree
+and merge handling in steps 4 to 6, or names its own agents or review loop;
+then reconcile the section's five rules with the new steps.
 
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 
