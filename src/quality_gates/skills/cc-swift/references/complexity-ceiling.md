@@ -52,7 +52,20 @@ opened, does not parse or is not UTF-8 as `UNMEASURED` and fail (exit 1), with
 no traceback. With a baseline they keep any entry its functions have and record
 none for it. `crap --json` lists it under `"unmeasured"`. lizard scores
 malformed TypeScript or Swift leniently and does not skip it; that stays as it
-is.
+is. A TypeScript, JavaScript or Swift file is unmeasured in the same way when
+its language's rule says lizard stopped reading it: both gates name it
+`UNMEASURED <file>: <where lizard stops>, so its functions from there on were
+not counted` and fail; with a baseline they keep any entry its functions have
+and record none for it, and they still score the functions lizard did list. No
+language has a rule yet: the TypeScript and JavaScript rule (quality-gates#276)
+and the Swift rule (quality-gates#277) will recognise lizard's `GENERATED CODE`
+comment.
+
+**One run reports without judging,** until quality-gates#138: `cc-check --format
+json` without `--baseline` prints every measured function with whether it is
+above the threshold, names each unmeasured file on stderr, and exits 0 even when
+a function is flagged or a file is unmeasured (quality-gates#270). With
+`--baseline` it judges and fails like the text form.
 
 **A function behind `#lizard forgive` is not scored,** in TypeScript,
 JavaScript or Swift: lizard drops it, so neither gate sees it. With

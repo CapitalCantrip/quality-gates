@@ -57,7 +57,20 @@ opened, does not parse or is not UTF-8 as `UNMEASURED` and fail (exit 1), with
 no traceback. With a baseline they keep any entry its functions have and record
 none for it. `crap --json` lists it under `"unmeasured"`. lizard scores
 malformed TypeScript or Swift leniently and does not skip it; that stays as it
-is.
+is. A TypeScript, JavaScript or Swift file is unmeasured in the same way when
+its language's rule says lizard stopped reading it: both gates name it
+`UNMEASURED <file>: <where lizard stops>, so its functions from there on were
+not counted` and fail; with a baseline they keep any entry its functions have
+and record none for it, and they still score the functions lizard did list. No
+language has a rule yet: the TypeScript and JavaScript rule (quality-gates#276)
+and the Swift rule (quality-gates#277) will recognise lizard's `GENERATED CODE`
+comment.
+
+**One run reports without judging,** until quality-gates#138: `cc-check --format
+json` without `--baseline` prints every measured function with whether it is
+above the threshold, names each unmeasured file on stderr, and exits 0 even when
+a function is flagged or a file is unmeasured (quality-gates#270). With
+`--baseline` it judges and fails like the text form.
 
 **A function behind `#lizard forgive` is not scored,** in TypeScript,
 JavaScript or Swift: lizard drops it, so neither gate sees it. With
@@ -197,6 +210,10 @@ them. Any other exit is a tool error that shows lizard's error output.
   worst-case ranking, never a result. A function the report holds no figure
   for is `UNMEASURED` and fails, rather than scoring worst case.
   ([ADR-001 addendum 2026-10-25](archive/ADR-001-complexity-standards.md#addendum-2026-10-25-unmeasured-functions-v0120))
+- **A file lizard stops reading is unmeasured, not a silencer and not
+  refused.** Each lizard language brings its own rule for where lizard stops;
+  the gates fail on the file and keep its baseline entries.
+  ([ADR-010 addendum 2026-11-29](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-29-a-file-lizard-stops-reading-is-unmeasured-261-275))
 - **A project may tighten these limits, never loosen them,** until recorded
   loosening ships (see [Baselines and loosening](baselines-and-loosening.md)).
 - **Decided, not built yet: one matcher pairs scanned functions with coverage

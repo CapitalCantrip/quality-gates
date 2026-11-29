@@ -1,6 +1,6 @@
 import unittest
 
-from quality_gates import code_reader
+from quality_gates import code_reader, comment_debt
 from quality_gates.code_reader import Balanced, Comment, Interpolation, Literal, Syntax
 from quality_gates.comment_debt import RUST
 
@@ -176,6 +176,14 @@ class ReadingOneRustFile(unittest.TestCase):
         self.assertEqual(reading.blanked.count("\n"), RUST_SOURCE.count("\n"))
         self.assertEqual([(c.kind, c.start, c.end) for c in reading.comments],
                          [("doc", 1, 1), ("line", 2, 2), ("block", 4, 5)])
+
+
+class CommentSyntaxBesideTheReader(unittest.TestCase):
+
+    def test_the_comment_gate_reads_typescript_and_swift_with_the_rows_kept_beside_the_reader(self):
+        for name, row in (("typescript", code_reader.TYPESCRIPT), ("swift", code_reader.SWIFT)):
+            with self.subTest(language=name):
+                self.assertIs(comment_debt.LANGUAGES[name].syntax.syntax, row)
 
 
 if __name__ == "__main__":

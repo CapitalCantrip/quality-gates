@@ -267,12 +267,18 @@ def _print_unmeasured(results: list) -> None:
         print(f"  {len(_unmeasured(results))} unmeasured in {len(files)} file(s): {', '.join(files)}")
 
 
-def _print_unread(unread: list) -> None:
-    if unread:
-        print(f"  {len(unread)} file(s) could not be read: {', '.join(unread)}")
+def _print_unread(unread: list, reasons: Optional[dict]) -> None:
+    reasons = reasons or {}
+    unreadable = [file for file in unread if file not in reasons]
+    if unreadable:
+        print(f"  {len(unreadable)} file(s) could not be read: {', '.join(unreadable)}")
+    for file in unread:
+        if file in reasons:
+            print(f"  {file} unmeasured: {reasons[file]}")
 
 
-def print_summary(results: list, warn_threshold: float, fail_threshold: float, unread: list = ()) -> None:
+def print_summary(results: list, warn_threshold: float, fail_threshold: float, unread: list = (),
+                  reasons: Optional[dict] = None) -> None:
     measured = _measured(results)
     n_fail = sum(1 for r in measured if r.grade == "FAIL")
     n_warn = sum(1 for r in measured if r.grade == "WARN")
@@ -280,7 +286,7 @@ def print_summary(results: list, warn_threshold: float, fail_threshold: float, u
     print()
     print(f"  {len(results)} function(s) · {n_ok} ok · {n_warn} warn · {n_fail} fail")
     _print_unmeasured(results)
-    _print_unread(unread)
+    _print_unread(unread, reasons)
     if measured:
         avg_crap = sum(r.crap for r in measured) / len(measured)
         print(f"  Max CRAP: {max(r.crap for r in measured):.1f}  ·  Mean CRAP: {avg_crap:.1f}")
@@ -440,7 +446,8 @@ def _emit_output(results: list, args, n_fail: int, found: complexity_scan.Scan, 
         _print_json(results, args, n_fail, found, cov_source)
         return
     print_table(results, no_color=args.no_color, top=args.top)
-    print_summary(results, warn_threshold=args.warn, fail_threshold=args.threshold, unread=found.unread)
+    print_summary(results, warn_threshold=args.warn, fail_threshold=args.threshold, unread=found.unread,
+                  reasons=found.reasons)
     complexity_scan.print_skipped(found.skipped, sys.stdout)
 
 
@@ -459,13 +466,13 @@ def _shown(r: FunctionResult) -> str:
     return f"{r.grade}  CRAP={_fmt_crap(r.crap).strip()}  {r.file}:{r.line}  {r.name}"
 
 
-def findings(results: list, unread: list = ()) -> list:
+def findings(results: list) -> list:
     found = []
     for r in results:
         if r.grade == "FAIL" or r.grade == UNMEASURED:
             number = None if r.crap is None else round(r.crap, 2)
             found.append(ratchet.Finding(ratchet.Location(r.file, r.name), number, FINDING_KIND, _shown(r)))
-    return found + [complexity_scan.unread_finding(file, FINDING_KIND) for file in unread]
+    return found
 
 
 def _asked(args, where) -> ratchet.Asked:
@@ -486,7 +493,7 @@ def gate(argv, root) -> ratchet.Result:
     results = score(found.functions, coverage_of, Limits(args.min_cc, args.warn, args.threshold))
     _check_results_empty(results, args, found)
     _check_report_matched(report, results)
-    failing = findings(results, found.unread)
+    failing = findings(results) + complexity_scan.unread_findings(found, FINDING_KIND)
     _emit_output(results, args, len(failing), found, _coverage_source(report))
     out = sys.stderr if args.json_output else sys.stdout
     where = lambda: project_files.root_for(args.paths, root)

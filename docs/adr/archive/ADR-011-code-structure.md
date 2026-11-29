@@ -67,7 +67,7 @@ look at, and reading and writing every file quality-gates keeps in a project.
 
 ### 2. One language registry
 
-Amended by: [Addendum 2026-11-01: the languages-by-gates generator has its own module](#addendum-2026-11-01-the-languages-by-gates-generator-has-its-own-module)
+Amended by: [Addendum 2026-11-01: the languages-by-gates generator has its own module](#addendum-2026-11-01-the-languages-by-gates-generator-has-its-own-module), [Addendum 2026-11-29: TypeScript and Swift comment syntax lives beside the code reader](#addendum-2026-11-29-typescript-and-swift-comment-syntax-lives-beside-the-code-reader)
 
 - **The registry holds what makes a language, and nothing about gates:** name,
   label, file suffixes, project markers, and the `.xcodeproj` rule. Each gate
@@ -293,3 +293,37 @@ markers" no longer holds.
 - **Placing the step between markers.** Each fix opened the next way to put it
   in the wrong job or break the file, and a broken workflow is worse than six
   pasted lines.
+
+## Addendum 2026-11-29: TypeScript and Swift comment syntax lives beside the code reader
+
+Amends: [2. One language registry](#2-one-language-registry) (each gate's own table holds its comment syntax), and the compendium's *One code reader* in [Code structure](../code-structure.md#one-code-reader)
+
+Decided by the builder on #232 (sprint 3b module map, 2026-11-29), built in
+#275.
+
+**The TypeScript and Swift comment-syntax rows live in `code_reader`,** as
+`code_reader.TYPESCRIPT` and `code_reader.SWIFT`, beside the one reader of
+comments and strings. `comment-debt`'s table keeps what is the comment gate's
+own: each language's bare pragmas, its conventions and its silencer reader, and
+it takes the syntax from `code_reader`. Rust's and shell's rows stay in
+`comment-debt`'s table until a second user needs them.
+
+**Why.** The complexity scan needs to find comments in TypeScript, JavaScript
+and Swift files to say where lizard stops reading (#261, ADR-010 addendum
+2026-11-29). Taking the rows from the comment gate would make one gate depend on
+another; a second copy would be a second comment reader. The swallowed-error
+and escape-hatch gates (quality-gates#132, #133) read the same rows later.
+
+**Still one reader.** `comment-debt` calls `code_reader.read` with these rows,
+and the scan's TypeScript and Swift rules (#276, #277) are to call it with the
+same ones; nothing reads comments another way.
+
+### Rejected
+
+- **The scan imports `comment-debt`'s table.** A gate would depend on another
+  gate, and a change to the comment gate's pragmas or silencers would touch the
+  complexity gates' imports.
+- **A module of its own for the rows.** It would hold no behaviour, only data
+  the reader alone interprets; the rows sit with the reader they configure.
+- **The rows in the language registry.** The registry holds nothing about
+  gates or reading (§ 2).

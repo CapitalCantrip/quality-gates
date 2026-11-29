@@ -265,3 +265,46 @@ def read(source: str, syntax: Syntax) -> Reading:
         comments.append(Comment(kind, text, line, line + text.count(NEWLINE)))
         counted = token.start
     return Reading(tuple(comments), blanked(source, spans))
+
+
+BEFORE_A_REGEX = r"[(,=:;!&|?{\[*%>^~]"
+OPERATORS_BEFORE_A_REGEX = (r"(?<!\+)\+", r"(?<!-)-", r"<\s", r"[\w$\]}]\sof")
+KEYWORDS_BEFORE_A_REGEX = ("return", "typeof", "instanceof", "in", "new", "void", "delete", "case", "yield",
+                           "await", "else", "do")
+WHOLE_WORD = r"(?<![\w$.#])"
+REGEX_MAY_START = "(?:" + "|".join([r"\A", f"(?<={BEFORE_A_REGEX})"]
+                                   + [f"(?<={operator})" for operator in OPERATORS_BEFORE_A_REGEX]
+                                   + [f"(?<={WHOLE_WORD}{word})" for word in KEYWORDS_BEFORE_A_REGEX]) + r")\s*"
+TEMPLATE_PIECE = r"(?:\\[\s\S]|\$(?!\{)|[^`\\$])*(?:`|\$\{)"
+
+TYPESCRIPT = Syntax(
+    line=("//",),
+    block=(("/*", "*/"),),
+    doc=(r"/\*\*(?![*/])", r"///\s*<reference\b"),
+    literals=(
+        Literal(r'"', r'"(?:\\[\s\S]|[^"\\\n])*"'),
+        Literal(r"'", r"'(?:\\[\s\S]|[^'\\\n])*'"),
+        Literal(r"`", r"`" + TEMPLATE_PIECE, Interpolation(("{", "}"), TEMPLATE_PIECE)),
+        Literal(REGEX_MAY_START + r"/(?![/*])",
+                r"\s*/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/[A-Za-z]*"),
+    ),
+)
+
+
+SWIFT_PIECE = r'(?:\\(?!\()[\s\S]|[^"\\\n])*(?:"|\\\()'
+SWIFT_MULTILINE_PIECE = r'(?:\\(?!\()[\s\S]|(?!""")[^\\])*(?:"""|\\\()'
+SWIFT_INTERPOLATION = ("(", ")")
+
+SWIFT = Syntax(
+    line=("//",),
+    block=(("/*", "*/"),),
+    nested=True,
+    doc=(r"///(?!/)", r"/\*\*(?![*/])"),
+    literals=(
+        Literal(r'#+"""', r'(#+)"""[\s\S]*?"""\1'),
+        Literal(r'#+"', r'(#+)"[^\n]*?"\1'),
+        Literal(r'"""', r'"""' + SWIFT_MULTILINE_PIECE,
+                Interpolation(SWIFT_INTERPOLATION, SWIFT_MULTILINE_PIECE)),
+        Literal(r'"', r'"' + SWIFT_PIECE, Interpolation(SWIFT_INTERPOLATION, SWIFT_PIECE)),
+    ),
+)

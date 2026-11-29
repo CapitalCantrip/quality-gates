@@ -628,6 +628,8 @@ step does.
 
 Amends: [The comment gate in more languages](#the-comment-gate-in-more-languages)
 
+Amended by: [Addendum 2026-11-29: a file lizard stops reading is unmeasured (#261, #275)](#addendum-2026-11-29-a-file-lizard-stops-reading-is-unmeasured-261-275)
+
 Settled by the builder on #244 (2026-11-26): "A lizard `#lizard forgive` marker
 counts as a silencer, recorded in `silencer-baseline.json` like Python's pragmas
 (only shrinks)." The other choice, scoring the function anyway, was built in
@@ -738,3 +740,56 @@ separately (#261).
 - **Telling a marker that hides a function from one that hides nothing.** It
   would mean running lizard per file in the comment gate; the form is the
   decision, as it is for the coverage markers.
+
+## Addendum 2026-11-29: a file lizard stops reading is unmeasured (#261, #275)
+
+Amends: [Addendum 2026-11-26: lizard's `#lizard forgive` marker is a silencer (#244)](#addendum-2026-11-26-lizards-lizard-forgive-marker-is-a-silencer-244)
+
+Settled by the builder on #261 (2026-11-27): "report a file lizard stopped
+reading at a `GENERATED CODE` comment as UNMEASURED in `cc-check` and `crap`, as
+#212 does for unreadable files." This is the gate-scope change that decision
+needs. lizard 1.26.1 stops reading a TypeScript, JavaScript or Swift file at any
+comment containing `GENERATED CODE`, so no function after it reaches either gate
+(the runs in #261's brief, 2026-11-27); alone in a run such a file looked empty,
+beside any other file it passed.
+
+**A lizard-read file is unmeasured when its language's rule says lizard stopped
+in it.** `cc-check` and `crap` name it `UNMEASURED <file>: <where lizard stops>,
+so its functions from there on were not counted`, the wording of the
+unreadable-Python line with the rule's cause, and fail (exit 1). Alone in a run
+it is named rather than reported as no functions found. With a baseline they
+keep any entry its functions have and record none for the file, on the plain
+check, `--update` and `--rerecord`. `crap --json` lists it under
+`"unmeasured"`. Functions lizard did list for it are scored as before.
+
+**A stopped file's entries are frozen.** While the file is unmeasured, every
+write (`--update`, `--rerecord`, and a first write with no baseline file) keeps
+each entry its functions already have at its stored number and records no new
+one, even for a function lizard listed and scored over the threshold: lizard
+did not read the whole file, so no number from it is the file's own. The rule
+lives in `ratchet.surviving`, the one place that decides what a write keeps; a
+Python file that cannot be read has no listed functions, so nothing changes for
+it. A listed function over the threshold in a stopped file therefore fails the
+plain check and blocks `--update` until the file is taken out of the scan or
+the comment that stops lizard is deleted; the unmeasured-file advice says so.
+
+**Each language brings its own rule.** The complexity scan holds one rule per
+lizard language for where lizard stops, keyed by registry name. #275 builds the
+path with no rule in it, so no language changes yet; the TypeScript and
+JavaScript rule (#276) and the Swift rule (#277) will recognise the comment in
+their own comment syntax, read through the shared code reader (ADR-011 addendum
+2026-11-29). A file the rule cannot open is left to lizard as before. A file
+the rule opens but cannot read (the errors that make a Python file unreadable)
+is unmeasured with its own reason, `the stop rule could not read it, so its
+functions may not all have been counted`: lizard did read it, and its listed
+functions are scored as usual.
+
+**Rejected.**
+
+- **Counting the comment as a silencer,** like `#lizard forgive`. It would hold
+  the hidden functions in `silencer-baseline.json` and let them stay hidden
+  once recorded; a generated file is not a function a project chose to forgive.
+- **Refusing the file** (a tool error, exit 2). The run would read as a gate
+  that did not run rather than a finding about the code, and judge none of the
+  other files; `UNMEASURED` fails the same run, judges the rest and says why, as
+  #212 does for a file that does not parse.
