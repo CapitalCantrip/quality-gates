@@ -1,3 +1,4 @@
+import errno
 import os
 from pathlib import Path
 
@@ -27,8 +28,18 @@ def _true_case(resolved: str) -> str:
         os.close(descriptor)
 
 
+def _resolved(filename: str) -> str:
+    path = Path(filename)
+    try:
+        return str(path.resolve(strict=True))
+    except (OSError, RuntimeError) as exc:
+        if getattr(exc, "errno", None) == errno.ELOOP:
+            raise RuntimeError(f"Symlink loop from {exc.filename!r}") from None
+        return str(path.resolve())
+
+
 def real_path(filename: str) -> str:
     try:
-        return _true_case(str(Path(filename).resolve()))
+        return _true_case(_resolved(filename))
     except (OSError, RuntimeError, ValueError) as exc:
         raise ToolError(f"cannot resolve path {filename!r}: {exc}") from None
