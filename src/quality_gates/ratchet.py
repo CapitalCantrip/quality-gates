@@ -200,14 +200,25 @@ def held_back(stored: Optional[dict], covers: Callable[[str], bool]) -> dict:
     return {key: number for key, number in (stored or {}).items() if not covers(Location.from_key(key).file)}
 
 
+def unmeasured_files_in(result: Result) -> set:
+    return {verdict.location.file for verdict in result.having(Outcome.UNMEASURED) if verdict.location.function is None}
+
+
+def frozen(stored: Optional[dict], dark: set) -> dict:
+    return {key: number for key, number in (stored or {}).items() if Location.from_key(key).file in dark}
+
+
+def unmeasured_allowances(stored: Optional[dict], result: Result) -> dict:
+    dark = set() if stored is None else unmeasured_files_in(result)
+    allowed = {verdict.location.key: verdict.allowed for verdict in result.having(Outcome.UNMEASURED)
+               if verdict.allowed and verdict.location.file not in dark}
+    return {**allowed, **frozen(stored, dark)}
+
+
 def surviving(stored: Optional[dict], result: Result, covers: Callable[[str], bool]) -> dict:
     kept = {verdict.location.key: verdict.now for verdict in result.verdicts if owes(verdict)}
-    unmeasured = {
-        verdict.location.key: verdict.allowed
-        for verdict in result.having(Outcome.UNMEASURED)
-        if verdict.allowed
-    }
-    return {key: number for key, number in sorted({**held_back(stored, covers), **kept, **unmeasured}.items()) if number}
+    survivors = {**held_back(stored, covers), **kept, **unmeasured_allowances(stored, result)}
+    return {key: number for key, number in sorted(survivors.items()) if number}
 
 
 def lowered(result: Result, stored: Optional[dict] = None, covers: Callable[[str], bool] = covers_every_file) -> dict:
@@ -353,7 +364,7 @@ def settle(find: Callable[[], list], file: Path, updating: bool, root=None, out=
     result = judge(findings, judged)
     if not updating or result.having(Outcome.FAILED):
         return Settled(findings, result, unmeasured)
-    written = lowered(result, stored, covers)
+    written = lowered(result, stored or {}, covers)
     write(file, written, out)
     return Settled(findings, judge(findings, without(written, held)), unmeasured, written)
 

@@ -24,6 +24,12 @@ def fake_rule(source):
     return FAKE_CAUSE if STOP in source else None
 
 
+def refusing_rule(source):
+    if STOP in source:
+        raise RecursionError("nested too deep for the reader")
+    return None
+
+
 def call(entry, argv, root):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
@@ -85,6 +91,15 @@ class ScanWithAStopRuleTest(InGitTempDir):
         self.assertEqual((found.unread, found.files), ([], ["src/other.ts"]))
 
 
+class ScanWithARuleThatCannotReadAFileTest(InGitTempDir):
+    rules = {"typescript": refusing_rule}
+
+    def test_a_file_the_rule_cannot_read_is_unread_with_the_unreadable_files_reason(self):
+        found = complexity_scan.scan(["src"], "typescript")
+        reasons = [f.reason for f in complexity_scan.unread_findings(found, "complexity")]
+        self.assertEqual((found.unread, reasons), (["src/gen.ts"], [complexity_scan.UNREAD]))
+
+
 class ScanOfALanguageWithNoStopRuleTest(InGitTempDir):
     rules = {"swift": fake_rule}
 
@@ -123,6 +138,11 @@ class GatesOnAStoppedFileTest(InGitTempDir):
         self.assertEqual(code, 1, out)
         self.assertIn(f"UNMEASURED src/gen.ts: {FAKE_REASON}\n", out)
 
+    def test_the_crap_summary_names_the_stopped_file_unmeasured_with_its_reason_not_as_unreadable(self):
+        out = self.crap()[1]
+        self.assertIn(f"  src/gen.ts unmeasured: {FAKE_REASON}\n", out)
+        self.assertNotIn("could not be read", out)
+
     def test_crap_json_lists_the_stopped_file_under_unmeasured_and_fails(self):
         code, out, _ = self.crap("--json")
         report = json.loads(out)
@@ -140,7 +160,7 @@ class GatesOnAStoppedFileTest(InGitTempDir):
 HELD_ENTRY = {"src/gen.ts::gone": 12}
 
 
-class BaselineOfAStoppedFileTest(InGitTempDir):
+class BaselineRuns(InGitTempDir):
 
     def setUp(self):
         super().setUp()
@@ -166,6 +186,9 @@ class BaselineOfAStoppedFileTest(InGitTempDir):
     def crap(self, *extra):
         argv = ["--lang", "typescript", "src", "--istanbul-json", self.istanbul(), "--baseline", str(self.file), *extra]
         return call(crap.main, argv, self.root)
+
+
+class BaselineOfAStoppedFileTest(BaselineRuns):
 
     def assert_held_and_none_recorded(self, gate, *extra):
         code, out, err = gate(*extra)
@@ -195,6 +218,45 @@ class BaselineOfAStoppedFileTest(InGitTempDir):
 
     def test_craps_rerecord_keeps_the_stopped_files_entry_and_records_none_for_it(self):
         self.assert_held_and_none_recorded(self.crap, "--rerecord")
+
+
+BIG_THEN_STOP = f"function big(x) {{\n{BRANCHY}  return -1;\n}}\n// {STOP}\n"
+EVERY_RUN = ((), ("--update",), ("--rerecord",))
+
+
+class BaselineOfAStoppedFileWithAFunctionOverTheThresholdTest(BaselineRuns):
+
+    def setUp(self):
+        super().setUp()
+        Path("src/gen.ts").write_text(BIG_THEN_STOP, encoding="utf-8")
+
+    def assert_every_run_leaves(self, gate, entries):
+        for extra in EVERY_RUN:
+            with self.subTest(run=extra):
+                self.file.write_text(json.dumps(entries))
+                code, out, err = gate(*extra)
+                self.assertEqual(code, 1, out + err)
+                self.assertEqual(json.loads(self.file.read_text()), entries)
+
+    def test_no_run_of_cc_check_records_an_entry_for_a_listed_function_of_the_stopped_file(self):
+        self.assert_every_run_leaves(self.cc_check, HELD_ENTRY)
+
+    def test_no_run_of_crap_records_an_entry_for_a_listed_function_of_the_stopped_file(self):
+        self.assert_every_run_leaves(self.crap, HELD_ENTRY)
+
+    def test_a_first_rerecord_with_no_baseline_file_records_no_entry_for_the_stopped_file_in_either_gate(self):
+        for gate in (self.cc_check, self.crap):
+            with self.subTest(gate=gate.__name__):
+                self.file.unlink()
+                code, out, err = gate("--rerecord")
+                self.assertEqual(code, 1, out + err)
+                self.assertNotIn("src/gen.ts::big", json.loads(self.file.read_text()))
+
+    def test_every_run_of_cc_check_keeps_the_stopped_files_entries_as_they_were(self):
+        self.assert_every_run_leaves(self.cc_check, {**HELD_ENTRY, "src/gen.ts::big": 30})
+
+    def test_every_run_of_crap_keeps_the_stopped_files_entries_as_they_were(self):
+        self.assert_every_run_leaves(self.crap, {**HELD_ENTRY, "src/gen.ts::big": 300.0})
 
 
 if __name__ == "__main__":

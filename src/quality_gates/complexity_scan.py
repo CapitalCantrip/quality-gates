@@ -207,10 +207,17 @@ def _source_lizard_reads(file: Path) -> Optional[str]:
         return None
 
 
+def _cause_in(source: str, rule) -> Optional[str]:
+    try:
+        cause = rule(source)
+    except UNREADABLE:
+        return UNREAD
+    return None if cause is None else LIZARD_STOPPED.format(cause=cause)
+
+
 def _where_lizard_stopped(file: Path, rule) -> Optional[str]:
     source = _source_lizard_reads(file)
-    cause = None if source is None else rule(source)
-    return None if cause is None else LIZARD_STOPPED.format(cause=cause)
+    return None if source is None else _cause_in(source, rule)
 
 
 def _lizard_stops(sources: list, lang: str) -> dict:
