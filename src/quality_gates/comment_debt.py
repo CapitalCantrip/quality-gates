@@ -65,13 +65,13 @@ def exempt(text, line):
     return bool(PRAGMA.match(text))
 
 
-def comment_lines(source):
+def python_comment_tokens(source):
     readline = io.StringIO(source).readline
-    return {
-        tok.start[0]
-        for tok in tokenize.generate_tokens(readline)
-        if tok.type == tokenize.COMMENT and not exempt(tok.string, tok.start[0])
-    }
+    return [tok for tok in tokenize.generate_tokens(readline) if tok.type == tokenize.COMMENT]
+
+
+def comment_lines(source):
+    return {tok.start[0] for tok in python_comment_tokens(source) if not exempt(tok.string, tok.start[0])}
 
 
 def is_bare_string(node):
@@ -105,7 +105,7 @@ def python_kinds(source):
 
 
 def python_silencers(reading, source):
-    return tuple(number for number, line in enumerate(source.split(code_reader.NEWLINE), 1) if PYTHON_SILENCER.search(line))
+    return tuple(tok.start[0] for tok in python_comment_tokens(source) if PYTHON_SILENCER.search(tok.string))
 
 
 def silences_nothing(reading, source):
