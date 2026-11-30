@@ -579,13 +579,15 @@ Three more commands support them:
 
 - `qg-agent-docs --tracker github|gitlab|local` writes `docs/agents/` from
   Matt Pocock's setup templates, `.github/pull_request_template.md` from
-  the `pr` skill's headings, `CODING_STANDARDS.md` at the root (a heading
-  and one sentence, for the project's review rules), and, with `--tracker github`,
+  the `pr` skill's headings, `CODING_STANDARDS.md` at the root when
+  there is none (a heading and the format paragraph of the `standards` skill's
+  *review checks* page, for the project's review rules), and, with `--tracker github`,
   `.github/ISSUE_TEMPLATE/escaped.md`, the
   four questions to answer when a problem got past every gate; its fourth
   question lists the gates in `quality-gates.json`. It never overwrites a file
   you edited; it shows the template's own change instead, so you can choose to
-  adopt it. A template named `escaped` that it did not write is kept and
+  adopt it, except for `CODING_STANDARDS.md`, which is kept and reported in
+  one line. A template named `escaped` that it did not write is kept and
   reported.
 - `qg-upstream` reports what changed upstream in the files this repo copies
   from Pocock and pstack; see

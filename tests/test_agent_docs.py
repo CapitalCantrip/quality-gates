@@ -1,6 +1,7 @@
 import contextlib
 import io
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -168,6 +169,84 @@ class AgentDocs(unittest.TestCase):
         self.run_tool()
         self.run_tool()
         self.assertEqual((self.repo / "CODING_STANDARDS.md").read_bytes(), own)
+
+    def test_a_coding_standards_file_whose_name_differs_only_in_case_is_kept_and_no_second_one_is_written(self):
+        for name in ("Coding_Standards.md", "coding_standards.MD"):
+            with self.subTest(name):
+                (self.repo / name).write_bytes(b"ours\n")
+                self.addCleanup((self.repo / name).unlink, missing_ok=True)
+                out = self.run_tool()
+                self.assertEqual([p.name for p in self.repo.iterdir() if p.name.lower() == "coding_standards.md"], [name])
+                self.assertEqual((self.repo / name).read_bytes(), b"ours\n")
+                self.assertIn(f"CODING_STANDARDS.md: not written; {name} is already a coding standards file", out)
+                (self.repo / name).unlink()
+
+    def test_a_coding_standards_file_that_links_outside_the_project_is_not_written_through(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.repo / "CODING_STANDARDS.md").symlink_to(Path("..") / "outside" / "x.md")
+        out = self.run_tool()
+        self.assertEqual(list(outside.rglob("*")), [])
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md leads outside the project", out)
+
+    def test_a_coding_standards_file_that_is_a_link_leading_nowhere_inside_the_project_is_reported(self):
+        (self.repo / "CODING_STANDARDS.md").symlink_to(self.repo / "nowhere.md")
+        out = self.run_tool()
+        self.assertFalse((self.repo / "nowhere.md").exists())
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md is a link that leads nowhere", out)
+
+    def test_a_coding_standards_file_that_is_a_link_to_itself_is_reported_without_a_traceback(self):
+        (self.repo / "CODING_STANDARDS.md").symlink_to(self.repo / "CODING_STANDARDS.md")
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md", self.run_tool())
+
+    def test_a_coding_standards_file_that_is_not_text_is_kept_and_reported(self):
+        (self.repo / "CODING_STANDARDS.md").write_bytes(b"\xff\xfe\x00bad")
+        out = self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_bytes(), b"\xff\xfe\x00bad")
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md cannot be read as text", out)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root reads every file")
+    def test_a_coding_standards_file_that_cannot_be_read_is_kept_and_reported(self):
+        locked = self.repo / "CODING_STANDARDS.md"
+        locked.write_bytes(b"ours\n")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o644)
+        out = self.run_tool()
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md cannot be read as text", out)
+
+    def test_a_coding_standards_path_that_is_a_folder_is_reported_and_nothing_is_written_there(self):
+        (self.repo / "CODING_STANDARDS.md").mkdir()
+        out = self.run_tool()
+        self.assertEqual(list((self.repo / "CODING_STANDARDS.md").iterdir()), [])
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md is not a file", out)
+
+    def test_a_record_of_the_coding_standards_template_that_is_not_text_stops_the_write_and_is_reported(self):
+        self.run_tool()
+        (self.docs / ".base" / "CODING_STANDARDS.md").write_bytes(b"\xff\xfe\x00bad")
+        self.template("coding-standards.md", "coding-standards.md v2\n")
+        out = self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_text(), "coding-standards.md v1\n")
+        self.assertIn("not written; docs/agents/.base/CODING_STANDARDS.md cannot be read as text", out)
+
+    def test_a_record_of_the_coding_standards_template_that_links_outside_the_project_is_not_written_through(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.docs / ".base").mkdir(parents=True)
+        (self.docs / ".base" / "CODING_STANDARDS.md").symlink_to(outside / "x.md")
+        out = self.run_tool()
+        self.assertEqual(list(outside.rglob("*")), [])
+        self.assertFalse((self.repo / "CODING_STANDARDS.md").exists())
+        self.assertIn("not written; docs/agents/.base/CODING_STANDARDS.md leads outside the project", out)
+
+    def test_an_edited_coding_standards_file_is_kept_with_a_one_line_report_and_no_diff(self):
+        self.run_tool()
+        (self.repo / "CODING_STANDARDS.md").write_text("1. **Our rule.**\n")
+        self.template("coding-standards.md", "coding-standards.md v2\n")
+        out = self.run_tool()
+        self.assertEqual((self.repo / "CODING_STANDARDS.md").read_text(), "1. **Our rule.**\n")
+        self.assertIn("CODING_STANDARDS.md: customised by you; kept as it is\n", out)
+        self.assertNotIn("@@", out)
+        self.assertNotIn("coding-standards.md v2", out)
 
     def test_the_package_ships_a_template_for_every_tracker_it_offers(self):
         for tracker in agent_docs.TRACKER_SUMMARIES:
@@ -430,6 +509,44 @@ class AgentDocs(unittest.TestCase):
         self.assertIn("\n## Earliest point it could have been stopped (", text)
         self.assertEqual(len([line for line in text.splitlines() if line.startswith("## ")]), 4)
         self.assertEqual((self.docs / ".base" / "escaped.md").read_text(), text)
+
+REVIEW_CHECKS_PAGE = agent_docs.TEMPLATES.parent / "skills" / "standards" / "review-checks.md"
+PROJECT_RULES_HEADING = "## The project's rules\n\n"
+
+
+def format_paragraph_on_the_review_checks_page():
+    after = REVIEW_CHECKS_PAGE.read_text(encoding="utf-8").split(PROJECT_RULES_HEADING, 1)[1]
+    return after.split("\n\n", 1)[0]
+
+
+class ShippedCodingStandards(unittest.TestCase):
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        (self.repo / "CLAUDE.md").write_text("# Repo\n")
+        self.file = self.repo / "CODING_STANDARDS.md"
+
+    def run_tool(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+            agent_docs.main(["--tracker", "github", "--root", str(self.repo)])
+        self.assertEqual(stop.exception.code, 0)
+        return out.getvalue()
+
+    def test_the_scaffolded_file_holds_the_format_paragraph_of_the_review_checks_page(self):
+        self.run_tool()
+        text = self.file.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Coding standards\n\n"))
+        paragraph = " ".join(format_paragraph_on_the_review_checks_page().split())
+        self.assertIn(re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", paragraph), " ".join(text.split()))
+
+    def test_the_scaffolded_file_states_the_format_and_leaves_no_link_or_placeholder_behind(self):
+        self.run_tool()
+        text = " ".join(self.file.read_text(encoding="utf-8").split())
+        for sentence in ("each numbered, with its **Reason** and its **Source**",
+                         "A rule a script can check is a gate and leaves the file"):
+            self.assertIn(sentence, text)
+        self.assertNotIn("](", text)
+        self.assertNotIn("{format}", text)
 
 
 if __name__ == "__main__":

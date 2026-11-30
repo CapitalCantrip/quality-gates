@@ -521,12 +521,28 @@ def unusable_file(root, name):
     return None
 
 
+def first_problem(checks):
+    return next((problem for problem in (check() for check in checks) if problem), None)
+
+
 def escaped_template_problem(root):
     root = Path(root)
-    checks = (lambda: planned_file_problem(root, ESCAPED_TEMPLATE), lambda: not_a_folder(root, GITHUB_FOLDER),
-              lambda: not_a_folder(root, ISSUE_TEMPLATES), lambda: unusable_file(root, ESCAPED_TEMPLATE),
-              lambda: unusable_file(root, template_base(ESCAPED_TEMPLATE)), lambda: other_escaped_template(root))
-    return next((problem for problem in (check() for check in checks) if problem), None)
+    return first_problem((lambda: planned_file_problem(root, ESCAPED_TEMPLATE), lambda: not_a_folder(root, GITHUB_FOLDER),
+                          lambda: not_a_folder(root, ISSUE_TEMPLATES), lambda: unusable_file(root, ESCAPED_TEMPLATE),
+                          lambda: unusable_file(root, template_base(ESCAPED_TEMPLATE)), lambda: other_escaped_template(root)))
+
+
+def other_coding_standards(root):
+    for path in sorted(p for p in root.iterdir() if p.name != CODING_STANDARDS.name and p.is_file()):
+        if path.name.lower() == CODING_STANDARDS.name.lower():
+            return f"{path.name} is already a coding standards file"
+    return None
+
+
+def coding_standards_problem(root):
+    root = Path(root)
+    return first_problem((lambda: planned_file_problem(root, CODING_STANDARDS), lambda: unusable_file(root, CODING_STANDARDS),
+                          lambda: unusable_file(root, template_base(CODING_STANDARDS)), lambda: other_coding_standards(root)))
 
 
 def read_instruction_file(root):

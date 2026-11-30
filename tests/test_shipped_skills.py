@@ -36,6 +36,8 @@ NESTED_FUNC_REASON = (
     "A small one (a single branch, CRAP 6) can still pass untested, which is why the rule asks for a test for it too."
 )
 EXPLAINER_LINE = "Ask me about any row, or run `qg explain <name>`."
+MOVE_RULES_TRIGGER = "When step 3's output says `CODING_STANDARDS.md: created`"
+MOVE_RULES_ADVICE = "move the rules only a review checks out of `CLAUDE.md` into `CODING_STANDARDS.md`"
 EXPLAINER_RULES = ("run `qg explain <name>`, read the explainer", "Never write an explanation fresh")
 
 PIN = re.compile(r"quality-gates@v(\d+\.\d+\.\d+)")
@@ -237,6 +239,21 @@ class SetupStandards(unittest.TestCase):
 
     def test_the_baselines_step_can_finish_with_crap_reported_not_done(self):
         self.assertIn(BASELINES_CAN_FINISH, self.baselines())
+
+    def agent_docs_step(self):
+        return section(self, SETUP_STANDARDS, "## 1. Agent docs and the glossary", "## 2. Languages and components")
+
+    def test_the_setup_guide_tells_the_builder_to_move_review_only_rules_out_of_claude_md_when_the_file_is_created(self):
+        step = self.agent_docs_step()
+        self.assertIn(MOVE_RULES_TRIGGER, step)
+        self.assertIn(MOVE_RULES_ADVICE, step)
+
+    def test_the_move_advice_is_given_once_in_the_guide_and_only_on_the_run_that_creates_the_file(self):
+        self.assertEqual(flat(SETUP_STANDARDS).count(MOVE_RULES_ADVICE), 1)
+        self.assertEqual(flat(SETUP_STANDARDS).count(MOVE_RULES_TRIGGER), 1)
+
+    def test_the_setup_guide_leaves_the_moving_to_the_builder(self):
+        self.assertIn("Move none yourself", self.agent_docs_step())
 
     def test_the_setup_guide_has_the_agent_read_the_explainer_and_never_write_one(self):
         intro = section(self, SETUP_STANDARDS, "Keep a running list", "## 1. Agent docs and the glossary")
