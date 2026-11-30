@@ -62,7 +62,8 @@ Two principles come from use rather than from pstack.
   first review is round 1 and each re-check of fixes adds one. From round 3, a
   fix round fixes hard findings only and files each judgement call as an issue,
   except a wording fix within one sentence that adds or changes no rule or
-  behaviour. After round 4, with a hard finding still open, the run stops,
+  behaviour; a round whose findings are all judgement calls is then clean once
+  each is filed. After round 4, with a hard finding still open, the run stops,
   leaves the pull request in draft (or the ticket paused) and asks the builder
   to merge with the remaining findings filed and listed in the pull request
   body, or to keep going, saying what the open findings risk and which it

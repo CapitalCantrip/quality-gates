@@ -411,7 +411,7 @@ class StopAndReportTriggers(unittest.TestCase):
             self.assertIn("/retro", text)
 
     def test_no_shipped_skill_still_stops_after_three_re_checks_or_three_review_rounds(self):
-        for path in SKILLS.rglob("*.md"):
+        for path in (*SKILLS.rglob("*.md"), *AGENTS.rglob("*.md"), *ADR_DIR.glob("*.md")):
             text = flat(path.read_text(encoding="utf-8")).lower()
             self.assertNotIn("three review rounds", text, path.name)
             self.assertNotIn("after three re-checks that still report", text, path.name)
@@ -465,6 +465,15 @@ def step_seven():
     return flat(text.split("\n7. ", 1)[1].split("\n8. ", 1)[0])
 
 
+HARD_FINDING_KINDS = (
+    "unmet acceptance criterion",
+    "wrong result",
+    "broken gate or repo rule",
+    "docs disagreeing with the current-policy docs or the code",
+    "threshold or gate-scope change beyond the brief",
+)
+
+
 def review_rounds_rule():
     text = skill_text("implement-spec")
     return text.split("- **Review rounds.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
@@ -495,7 +504,52 @@ class ReviewRoundsRule(unittest.TestCase):
         step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
         placement = text.split("- **Review placement.**", 1)[1].split("- **Review rounds.**", 1)[0]
         self.assertIn("**Review rounds**", step_8)
-        self.assertEqual(placement.count("**Review rounds**"), 2)
+        self.assertEqual(placement.count("**Review rounds**"), 3)
+
+    def test_the_glossary_hard_finding_blocks_the_merge_until_fixed_or_filed_after_round_4_and_lists_the_reviewers_kinds(self):
+        glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
+        entry = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
+        self.assertIn("blocks the merge until it is fixed, or until the builder, asked after round 4, has it filed", entry)
+        for kind in HARD_FINDING_KINDS:
+            self.assertIn(kind, entry)
+            self.assertIn(kind, agent_page("reviewer.md"))
+
+    def test_the_per_pr_merge_step_allows_the_builders_merge_after_round_4_with_each_remaining_finding_filed_and_listed(self):
+        text = skill_text("implement-spec")
+        merge = text.split("- **Merge.**", 1)[1].split("- **Review rounds.**", 1)[0]
+        self.assertIn("or when the builder, asked after round 4 under **Review rounds**, says merge", merge)
+        self.assertIn("each remaining finding filed and listed in the PR body", merge)
+
+    def test_from_round_3_a_round_whose_findings_are_all_judgement_calls_is_clean_once_each_is_filed(self):
+        self.assertIn(
+            "From round 3, a round whose findings are all judgement calls is clean once each is filed",
+            review_rounds_rule(),
+        )
+
+    def test_step_8_hands_what_counts_as_clean_from_round_3_to_the_review_rounds_rule(self):
+        text = skill_text("implement-spec")
+        step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
+        self.assertIn("**Review rounds** below overrides the fixing and what counts as clean", step_8)
+
+    def test_the_orchestrator_sorts_each_finding_the_reviews_report_into_hard_or_judgement_call_by_the_reviewers_definitions(self):
+        self.assertIn(
+            "sorts each finding the reviews report into hard or judgement call by the definitions in the `reviewer` agent's *Report*",
+            review_rounds_rule(),
+        )
+
+    def test_on_a_keep_going_answer_the_open_hard_findings_are_fixed_before_the_next_round(self):
+        self.assertIn(
+            "When the builder says keep going, fix each open hard finding, a regression's chased finding included, run one more round",
+            review_rounds_rule(),
+        )
+
+    def test_the_re_checks_rule_counts_its_differences_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
+        text = skill_text("implement-spec")
+        re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
+        self.assertIn("with two differences", re_checks)
+        self.assertNotIn("three differences", re_checks)
+        self.assertNotIn("unless round 4 has run", re_checks)
+        self.assertIn("after round 4 that finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
 
 
 def shape_check_when():
@@ -757,13 +811,28 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         for part in (step_7, step_8, rounds):
             self.assertIn("**Fix briefs**", part)
 
-    def test_the_fix_round_rule_has_one_statement_and_the_rest_link_to_it(self):
+    def test_the_fix_round_rule_has_one_statement_and_one_compendium_description(self):
+        paths = [*(ROOT / "src").rglob("*.md"), *ADR_DIR.glob("*.md")]
         statements = [
             path.relative_to(ROOT).as_posix()
-            for path in (ROOT / "src").rglob("*.md")
+            for path in paths
             if "clause by clause" in flat(path.read_text(encoding="utf-8"))
         ]
-        self.assertEqual(statements, ["src/quality_gates/agents/implementer.md"])
+        self.assertEqual(
+            sorted(statements), ["docs/adr/components-and-setup.md", "src/quality_gates/agents/implementer.md"]
+        )
+
+    def test_the_fix_round_checks_happen_after_the_build_and_before_step_5(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn("after step 4 and before step 5, so the edits they cause go through steps 5 and 6", section)
+
+    def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
+        self.assertNotIn("CHANGELOG", section)
+
+    def test_the_report_cap_leaves_out_the_fix_round_lists(self):
+        self.assertIn("## Report (under 350 words, not counting the fix-round lists)", agent_page("implementer.md"))
 
 
 RULES_TO_WATCH = "**Rules to watch"

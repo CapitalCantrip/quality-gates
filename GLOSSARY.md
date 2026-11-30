@@ -210,8 +210,10 @@ keeps its own count.
 _Avoid_: pass, iteration, cycle
 
 **Hard finding**:
-A review finding that must be fixed before the work merges: a bug, a broken
-standard, or a gap against the spec.
+A review finding that blocks the merge until it is fixed, or until the builder,
+asked after round 4, has it filed: an unmet acceptance criterion, a wrong
+result, a broken gate or repo rule, docs disagreeing with the current-policy
+docs or the code, or a threshold or gate-scope change beyond the brief.
 _Avoid_: blocker, must-fix
 
 **Judgement call**:

@@ -6,7 +6,8 @@ continuing.
 Count review rounds from the first review as round 1; each re-check of fixes
 adds one. From round 3, a fix round fixes hard findings only and files each
 judgement call as an issue, except a wording fix within one sentence that adds
-or changes no rule or behaviour.
+or changes no rule or behaviour. A round whose findings are all judgement calls
+is then clean once each is filed.
 
 After round 4, with a hard finding still open, stop. Leave the pull request in
 draft (or the ticket paused) and ask the builder, in the form *ask the builder*
