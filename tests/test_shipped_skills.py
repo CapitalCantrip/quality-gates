@@ -714,6 +714,58 @@ class TheImplementerChecksTheProjectRules(unittest.TestCase):
         self.assertIn("The `CODING_STANDARDS.md` rules you checked your diff against", agent_report("implementer.md"))
 
 
+def fix_rounds_section(name):
+    text = (AGENTS / name).read_text(encoding="utf-8")
+    return flat(text.split("## Fix rounds", 1)[1].split("## Report", 1)[0])
+
+
+def fix_briefs_rule():
+    text = skill_text("implement-spec")
+    return flat(text.split("- **Fix briefs.** ", 1)[1].split("- **Hard failures.**", 1)[0])
+
+
+class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn("Search every term a finding names", section)
+        self.assertIn("the changed files and the docs that repeat it", section)
+        self.assertIn("*changed*, or *still true*", section)
+
+    def test_on_a_fix_round_the_implementer_compares_each_moved_sentence_clause_by_clause(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn("each sentence you move or restructure, clause by clause", section)
+        self.assertIn("each clause still covers the same cases", section)
+
+    def test_the_implementers_report_lists_the_search_hits_and_the_clause_comparison(self):
+        report = agent_report("implementer.md")
+        self.assertIn("each searched term with its hits marked *changed* or *still true*", report)
+        self.assertIn("the clause-by-clause comparison", report)
+
+    def test_the_implementers_first_step_points_a_brief_with_findings_to_the_fix_rounds_section(self):
+        self.assertIn("**Fix rounds** below", agent_steps("implementer.md")[0])
+
+    def test_the_fix_brief_requires_the_report_and_passes_it_to_the_re_check(self):
+        rule = fix_briefs_rule()
+        self.assertIn("asks for the fix-round report", rule)
+        self.assertIn("is given that report with the earlier findings and reads it", rule)
+
+    def test_steps_7_and_8_and_the_per_pr_rounds_point_to_the_fix_briefs_rule(self):
+        text = skill_text("implement-spec")
+        step_7 = step_seven()
+        step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
+        rounds = text.split("- **Rounds.**", 1)[1].split("- **Re-checks.**", 1)[0]
+        for part in (step_7, step_8, rounds):
+            self.assertIn("**Fix briefs**", part)
+
+    def test_the_fix_round_rule_has_one_statement_and_the_rest_link_to_it(self):
+        statements = [
+            path.relative_to(ROOT).as_posix()
+            for path in (ROOT / "src").rglob("*.md")
+            if "clause by clause" in flat(path.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(statements, ["src/quality_gates/agents/implementer.md"])
+
+
 RULES_TO_WATCH = "**Rules to watch"
 
 
