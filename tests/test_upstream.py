@@ -29,18 +29,29 @@ class FakeGitHub:
         return None
 
 
+COPY = {"repo": "someone/skills", "commit": OLD, "kind": "copy",
+        "files": {"skills/domain.md": "src/domain.md", "skills/labels.md": "src/labels.md"}}
+ADAPTED = {"repo": "someone/skills", "commit": OLD, "kind": "adapted",
+           "files": {"skills/tdd/SKILL.md": "src/skills/tdd/SKILL.md", "skills/tdd/tests.md": "src/skills/tdd/tests.md"}}
+TDD_CHANGED = {(OLD, "skills/tdd/SKILL.md"): "red\n", (NEW, "skills/tdd/SKILL.md"): "red\ngreen\n",
+               (OLD, "skills/tdd/tests.md"): "t", (NEW, "skills/tdd/tests.md"): "t"}
+DOMAIN_CHANGED = {(OLD, "skills/domain.md"): "one\n", (NEW, "skills/domain.md"): "one\ntwo\n",
+                  (OLD, "skills/labels.md"): "l", (NEW, "skills/labels.md"): "l"}
+
+
 class Upstream(unittest.TestCase):
     def setUp(self):
-        self.record = Path(tempfile.mkdtemp()) / "record.json"
-        self.record.write_text(json.dumps({"sources": [{
-            "repo": "someone/skills", "commit": OLD, "copied": "verbatim",
-            "files": {"skills/domain.md": "src/domain.md", "skills/labels.md": "src/labels.md"},
-        }]}))
+        self.root = Path(tempfile.mkdtemp())
+        self.record = self.root / "record.json"
+        self.recorded(COPY)
 
-    def check(self, github):
+    def recorded(self, *sources):
+        self.record.write_text(json.dumps({"sources": list(sources)}))
+
+    def check(self, github, argv=()):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stop:
-            upstream.main([], self.record, github)
+            upstream.main(list(argv), self.record, github, root=self.root)
         return stop.exception.code, out.getvalue() + err.getvalue()
 
     def test_a_missing_record_exits_3_with_one_plain_line_naming_the_file(self):
@@ -56,16 +67,49 @@ class Upstream(unittest.TestCase):
                 (OLD, "skills/labels.md"): "l", (NEW, "skills/labels.md"): "l"}
         self.assertEqual(self.check(FakeGitHub(NEW, same))[0], 0)
 
-    def test_a_changed_file_is_reported_with_its_diff_and_how_to_adopt_it(self):
-        files = {(OLD, "skills/domain.md"): "one\n", (NEW, "skills/domain.md"): "one\ntwo\n",
-                 (OLD, "skills/labels.md"): "l", (NEW, "skills/labels.md"): "l"}
-        code, out = self.check(FakeGitHub(NEW, files))
+    def test_a_changed_copy_is_reported_under_replace_with_its_diff_and_how_to_replace_it(self):
+        code, out = self.check(FakeGitHub(NEW, DOMAIN_CHANGED))
         self.assertEqual(code, 1)
-        self.assertIn("## someone/skills: 1 watched file(s) changed, aaaaaaa → bbbbbbb", out)
+        self.assertIn("## Replace: someone/skills: 1 watched file(s) changed, aaaaaaa → bbbbbbb", out)
         self.assertIn("### `skills/domain.md` → `src/domain.md`", out)
         self.assertIn("+two", out)
         self.assertNotIn("labels.md", out)
-        self.assertIn("set `commit` for that source", out)
+        self.assertIn(upstream.REPLACE, out)
+        self.assertNotIn(upstream.CONSIDER, out)
+
+    def test_a_change_upstream_of_an_adapted_skill_is_reported_under_consider_with_borrow_or_skip_and_nothing_to_redo(self):
+        self.recorded(ADAPTED)
+        code, out = self.check(FakeGitHub(NEW, TDD_CHANGED))
+        self.assertEqual(code, 1)
+        self.assertIn("## Consider: someone/skills: 1 watched file(s) changed, aaaaaaa → bbbbbbb", out)
+        self.assertIn("+green", out)
+        self.assertIn(upstream.CONSIDER, out)
+        self.assertIn("*borrow* or *skip*", upstream.CONSIDER)
+        self.assertNotIn(upstream.REPLACE, out)
+
+    def test_replace_comes_before_consider_when_both_kinds_changed(self):
+        self.recorded(ADAPTED, COPY)
+        _, out = self.check(FakeGitHub(NEW, {**TDD_CHANGED, **DOMAIN_CHANGED}))
+        self.assertLess(out.index("## Replace:"), out.index("## Consider:"))
+        self.assertLess(out.index(upstream.REPLACE), out.index(upstream.CONSIDER))
+
+    def test_compare_prints_each_file_of_an_adapted_skill_from_upstream_head_to_ours(self):
+        self.recorded(COPY, ADAPTED)
+        (self.root / "src/skills/tdd").mkdir(parents=True)
+        (self.root / "src/skills/tdd/SKILL.md").write_text("red\nrefactor\n")
+        (self.root / "src/skills/tdd/tests.md").write_text("t")
+        code, out = self.check(FakeGitHub(NEW, TDD_CHANGED), ["--compare", "tdd"])
+        self.assertEqual(code, 0)
+        self.assertIn("--- skills/tdd/SKILL.md@bbbbbbb (upstream)", out)
+        self.assertIn("+++ src/skills/tdd/SKILL.md (ours)", out)
+        self.assertIn("-green", out)
+        self.assertIn("+refactor", out)
+        self.assertIn("`skills/tdd/tests.md`: the same as upstream", out)
+
+    def test_compare_of_a_skill_that_is_not_adapted_exits_4_naming_it(self):
+        self.recorded(COPY, ADAPTED)
+        code, out = self.check(FakeGitHub(NEW, {}), ["--compare", "domain"])
+        self.assertEqual((code, out), (4, "qg-upstream: 'domain' is not an adapted skill in record.json\n"))
 
     def test_a_file_deleted_upstream_is_reported_as_removed(self):
         files = {(OLD, "skills/domain.md"): "d", (OLD, "skills/labels.md"): "l", (NEW, "skills/labels.md"): "l"}
@@ -83,6 +127,32 @@ class Upstream(unittest.TestCase):
         for source in manifest.load_sources():
             for local in source.files.values():
                 self.assertTrue((repo / local).is_file(), local)
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def skills_of(kind):
+    return {upstream.skill_of(local) for source in manifest.load_sources() if source.kind == kind
+            for local in source.files.values()} - {None}
+
+
+class ShippedRecord(unittest.TestCase):
+    def test_a_skill_is_either_a_copy_or_adapted_never_both(self):
+        self.assertEqual(skills_of("copy") & skills_of("adapted"), set())
+
+    def test_every_skill_we_have_edited_is_adapted(self):
+        self.assertTrue({"implement", "implement-spec", "tdd", "review-against-spec", "to-tickets", "retro",
+                         "setup-standards", "standards"} <= skills_of("adapted"))
+
+    def test_every_adapted_skill_has_a_differences_page_naming_the_upstream_commit_it_was_last_compared_against(self):
+        for source in manifest.load_sources():
+            if source.kind != "adapted":
+                continue
+            for skill in {upstream.skill_of(local) for local in source.files.values()} - {None}:
+                page = REPO / "docs" / "adapted" / f"{skill}.md"
+                self.assertTrue(page.is_file(), skill)
+                self.assertIn(f"`{source.commit[:upstream.SHORT_SHA]}`", page.read_text(encoding="utf-8"), skill)
 
 
 TODAY = datetime.date(2026, 11, 1)

@@ -22,7 +22,8 @@ STEP_KINDS = frozenset({"ci_step", "precommit_step"})
 STEP_REQUIRED = ("marker",)
 ORIGIN_REQUIRED = ("type",)
 RECORD_REQUIRED = ("sources",)
-SOURCE_REQUIRED = ("repo", "commit", "copied", "files")
+SOURCE_REQUIRED = ("repo", "commit", "kind", "files")
+COPY_KINDS = frozenset({"copy", "adapted"})
 SOURCE_KINDS = frozenset({"upstream", "dependency", "test-only"})
 UPSTREAM_LICENCES = frozenset({"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC"})
 OSI_LICENCES = UPSTREAM_LICENCES | frozenset({
@@ -129,7 +130,7 @@ class Manifest:
 class Source:
     repo: str
     commit: str
-    copied: str
+    kind: str
     files: Mapping[str, str]
 
 
@@ -346,7 +347,8 @@ def components_from(data, name=COMPONENTS_PATH.name):
 
 def source_from(data, where):
     require(data, SOURCE_REQUIRED, where)
-    return Source(data["repo"], data["commit"], data["copied"], dict(data["files"]))
+    kind = known(data["kind"], COPY_KINDS, "source copy kind", where)
+    return Source(data["repo"], data["commit"], kind, dict(data["files"]))
 
 
 def sources_from(data, name=UPSTREAM_PATH.name):

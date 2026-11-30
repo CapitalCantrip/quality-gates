@@ -104,7 +104,7 @@ def upstream_repos_by_skill():
 
 def skill_md_is_adapted(skill):
     local = f"{SKILLS_PREFIX}{skill}/SKILL.md"
-    return any(local in source.files.values() and source.copied.startswith("adapted") for source in SOURCES)
+    return any(local in source.files.values() and source.kind == "adapted" for source in SOURCES)
 
 
 def readme_from_column():

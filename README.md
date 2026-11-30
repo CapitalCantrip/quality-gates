@@ -440,8 +440,8 @@ def test_no_function_is_more_complex_than_the_baseline_allows(self):
 The skills ship inside the Python package, so the pinned install carries the
 matching ones, and `qg-skills` copies them into a project. In the *From*
 column, **ours** was written here, **Pocock** is a word-for-word copy of Matt
-Pocock's skill, and **Pocock, changed** is his skill with the changes listed,
-with reasons, in [docs/upstream-adaptations.md](docs/upstream-adaptations.md).
+Pocock's skill, and **Pocock, changed** is an adapted skill: ours, started from
+his, with how it differs and why in [docs/adapted/](docs/adapted/README.md).
 
 ### Agents
 
@@ -590,10 +590,14 @@ Three more commands support them:
   one line. A template named `escaped` that it did not write is kept and
   reported.
 - `qg-upstream` reports what changed upstream in the files this repo copies
-  from Pocock and pstack; see
+  or adapts from Pocock and pstack: copies under *Replace*, adapted skills
+  under *Consider*; see
   [Keeping the copied skills current](#keeping-the-copied-skills-current).
   Exit 0: nothing changed. Exit 1: changes, printed as Markdown. Exit 2:
   GitHub unreachable. Exit 3: `upstream.json` is missing or malformed.
+  `--compare <skill>` instead prints how an adapted skill differs from the
+  newest upstream version, file by file: exit 0, or 4 when it is not an
+  adapted skill.
   `--upkeep` instead checks `components.json` for outside sources with no
   release in 12 months that are not marked stable: exit 0 none, exit 1 some,
   exit 3 the manifest is malformed.
@@ -904,9 +908,9 @@ re-keys.
 
 ## Keeping the copied skills current
 
-The Pocock skills and the pstack principles are copies, so their authors'
-updates reach a project only through a release here
-([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)).
+The Pocock skills and the pstack principles are copies or adapted skills, so
+their authors' updates reach a project only through a release here
+([components and setup](docs/adr/components-and-setup.md#shipped-skills)).
 
 1. On the 1st of each month the `upstream` workflow runs `qg-upstream` and, if
    a copied file changed upstream, opens an issue with the changes. It also
@@ -916,12 +920,14 @@ updates reach a project only through a release here
    and never asks the source, so it flags a record not renewed in 12 months.
    Renewing means looking up the source's real newest release and setting
    `last_release` to it, or marking the source stable with the reason.
-2. Replace each word-for-word copy with the new upstream file.
-3. For each changed file, take the new upstream version and redo every change
-   [docs/upstream-adaptations.md](docs/upstream-adaptations.md) lists for it.
-4. Move `commit` in `src/quality_gates/upstream.json` to the upstream commit
-   you copied from.
-5. Release, as above.
+2. Under *Replace*, replace each copy with the new upstream file and move that
+   source's `commit` in `src/quality_gates/upstream.json` to the new head.
+3. Under *Consider*, propose *borrow* or *skip* for each change to an adapted
+   skill, with a reason in plain words, and let the builder decide on the
+   issue. Borrow what was agreed in a normal pull request that also updates
+   the skill's page in [docs/adapted/](docs/adapted/README.md). Then move that
+   source's `commit` to the new head and name it on its pages.
+4. Release, as above.
 
 A project gets the update when it bumps its pin and reruns `qg-skills`. Until
 then its `qg-skills --check` test fails, so a stale copy cannot pass CI.
