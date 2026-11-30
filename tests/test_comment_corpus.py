@@ -10,6 +10,7 @@ EXPECTED_FAILURE = "xfail"
 LINES_MARK = "lines-"
 NO_LINES = "none"
 HIDDEN = "."
+NO_FINAL_NEWLINE_CASE = "an-empty-delimiter-heredoc-with-no-final-newline-runs-to-the-end-of-the-file.lines-none.sh"
 
 
 def name_marks(case):
@@ -21,7 +22,10 @@ def expected_lines(case):
     if len(marks) != 1:
         raise ValueError(f"{case.name}: name it <what>.{LINES_MARK}<comment lines, dash between>|{NO_LINES}[.{EXPECTED_FAILURE}].<extension>")
     lines = marks[0][len(LINES_MARK):]
-    return [] if lines == NO_LINES else [int(line) for line in lines.split("-")]
+    numbers = [] if lines == NO_LINES else [int(line) for line in lines.split("-")]
+    if any(later <= earlier for earlier, later in zip(numbers, numbers[1:])):
+        raise ValueError(f"{case.name}: comment lines go in increasing order, none twice")
+    return numbers
 
 
 def is_expected_failure(case):
@@ -59,6 +63,10 @@ class CommentCorpus(unittest.TestCase):
 
     def test_every_comment_language_has_a_corpus_folder(self):
         self.assertEqual(sorted(folder.name for folder in CORPUS.iterdir() if folder.is_dir()), sorted(cd.LANGUAGES))
+
+    def test_the_empty_delimiter_heredoc_file_has_no_final_newline_because_that_is_the_case(self):
+        case = CORPUS / "shell" / NO_FINAL_NEWLINE_CASE
+        self.assertFalse(case.read_bytes().endswith(b"\n"))
 
 
 def run_case(file_name, source):
@@ -117,6 +125,14 @@ class CorpusMarks(unittest.TestCase):
 
     def test_a_file_name_with_a_comment_line_mark_that_is_not_numbers_is_refused(self):
         result = run_case("a-comment.lines-one.sh", "# why\n")
+        self.assertEqual(len(result.errors), 1)
+
+    def test_a_file_name_with_comment_lines_out_of_order_is_refused(self):
+        result = run_case("a-comment.lines-5-2.sh", "# why\n\n\n\n# and\n")
+        self.assertEqual(len(result.errors), 1)
+
+    def test_a_file_name_with_the_same_comment_line_twice_is_refused(self):
+        result = run_case("a-comment.lines-2-2.sh", "echo hi\n# why\n")
         self.assertEqual(len(result.errors), 1)
 
     def test_a_count_in_a_file_name_is_refused_because_it_names_no_lines(self):

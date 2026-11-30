@@ -98,15 +98,18 @@ gate and leaves the file.
   `review-against-spec`, which is not edited. Each check ends in an output line
   the report carries.
 - **A project's review rules live in `CODING_STANDARDS.md`.** The *review
-  checks* page is the whole review baseline: its two checks, six reviewable
-  principles, and the project's rules, whose format it states (numbered, each
-  with its reason and source; a rule keeps its number; a rule a script can
-  check is a gate and leaves the file). The shipped `reviewer` reads
+  checks* page is the whole review baseline: its four checks (a test got
+  weaker, a split to pass a gate, six reviewable principles, and the project's
+  rules), where the last states the file's format (numbered, each with its
+  reason and source; a rule keeps its number; a rule a script can check is a
+  gate and leaves the file). The shipped `reviewer` reads
   `CODING_STANDARDS.md`, GLOSSARY.md and the page, takes no rules from
-  CLAUDE.md, opens an ADR only when a finding turns on it, and cites a broken
+  CLAUDE.md, opens an ADR only when a finding turns on it or a changed sentence names or
+  decides it, and cites a broken
   rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
-  it, the `implementer` reads those first, and checks its whole diff against
-  the full file before it commits. CLAUDE.md keeps what an author needs while
+  it, the `implementer` reads those first, checks its whole diff against
+  the full file before it commits, and checks the merged diff once more after
+  it merges the base branch's tip. CLAUDE.md keeps what an author needs while
   working; a rule used only to judge a finished diff lives in
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
   by the promotion path.
