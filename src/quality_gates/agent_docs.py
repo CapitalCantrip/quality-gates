@@ -1,15 +1,20 @@
 import argparse
 import difflib
+import re
 import sys
 from pathlib import Path
 
-from quality_gates import project_files
+from quality_gates import project_files, skills_sync
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
 from quality_gates.manifest import BROKEN_EXIT, BrokenFileError, load_components
 
 TEMPLATES = Path(__file__).parent / "agent_doc_templates"
 AGENT_SKILLS_HEADING = "## Agent skills"
 GATES_PLACEHOLDER = "{gates}"
+FORMAT_PLACEHOLDER = "{format}"
+REVIEW_CHECKS_PAGE = skills_sync.SHIPPED / "standards" / "review-checks.md"
+PROJECT_RULES_HEADING = "## The project's rules\n\n"
+MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 NO_GATE_COULD = "none could"
 GITHUB = "github"
 
@@ -49,6 +54,7 @@ def plan(tracker):
         project_files.TRIAGE_LABELS_DOC: "triage-labels.md",
         project_files.DOMAIN_DOC: "domain.md",
         project_files.PR_TEMPLATE: "pull-request.md",
+        project_files.CODING_STANDARDS: "coding-standards.md",
     }
     if tracker == GITHUB:
         files[project_files.ESCAPED_TEMPLATE] = "escaped.md"
@@ -75,11 +81,13 @@ def diff(old, new, name):
 
 
 def customised(have, base, template, name):
+    if name == project_files.CODING_STANDARDS:
+        return "customised by you; kept as it is", ""
     if base == template:
         return "customised by you; the template has not changed", ""
     if base is None:
-        return "customised, with no record of the template it started from; your file against the current template:", diff(have, template, name)
-    return "customised by you, and the template has changed since; the template's change, for you to adopt or not:", diff(base, template, name)
+        return "customised, with no record of the template it started from; your file against the current template:", diff(have, template, name.name)
+    return "customised by you, and the template has changed since; the template's change, for you to adopt or not:", diff(base, template, name.name)
 
 
 def reconcile(root, name, template):
@@ -90,7 +98,7 @@ def reconcile(root, name, template):
         project_files.write_kept(root, name, template)
         project_files.write_kept(root, base_name, template)
         return status, ""
-    return customised(have, base, template, name.name)
+    return customised(have, base, template, name)
 
 
 def add_agent_skills_block(root, tracker):
@@ -123,15 +131,29 @@ def add_pull_requests_section(root, lines):
 def problem_with(root, name):
     if name == project_files.ESCAPED_TEMPLATE:
         return project_files.escaped_template_problem(root)
+    if name == project_files.CODING_STANDARDS:
+        return project_files.coding_standards_problem(root)
     return project_files.planned_file_problem(root, name)
+
+
+def project_rules_format():
+    page = REVIEW_CHECKS_PAGE.read_text(encoding="utf-8")
+    paragraph = page.split(PROJECT_RULES_HEADING, 1)[1].split("\n\n", 1)[0]
+    return MARKDOWN_LINK.sub(r"\1", paragraph)
+
+
+def filled(name, template, gates):
+    if name == project_files.ESCAPED_TEMPLATE:
+        return template.replace(GATES_PLACEHOLDER, gate_options(gates))
+    if name == project_files.CODING_STANDARDS:
+        return template.replace(FORMAT_PLACEHOLDER, project_rules_format())
+    return template
 
 
 def settle(root, name, template, gates, problem):
     if problem:
         return f"not written; {problem}", ""
-    if name == project_files.ESCAPED_TEMPLATE:
-        template = template.replace(GATES_PLACEHOLDER, gate_options(gates))
-    return reconcile(root, name, template)
+    return reconcile(root, name, filled(name, template, gates))
 
 
 def run(root, tracker, templates=TEMPLATES, gates=()):
@@ -150,7 +172,7 @@ def build_parser():
         prog="qg-agent-docs",
         description="Write docs/agents/ from Matt Pocock's setup templates, write the PR template, and add the Agent skills "
                     "block to CLAUDE.md. Never overwrites a file you edited; shows the template's "
-                    "changes instead.",
+                    "changes instead, except for CODING_STANDARDS.md, which is kept and reported in one line.",
     )
     parser.add_argument("--tracker", choices=sorted(TRACKER_SUMMARIES), required=True)
     parser.add_argument("--root", type=Path, help="default: the top of the git repository")

@@ -145,6 +145,13 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   again, is the upgrade after a pin bump: it changes nothing already correct
   and ends with a report accounting for every step.
   ([ADR-002](archive/ADR-002-engineering-standards.md#setting-up-a-project-one-command))
+- **It also gives a project a `CODING_STANDARDS.md`** at the root when it has
+  none, written by `qg-agent-docs` from a heading and the format paragraph of
+  the `standards` skill's *review checks* page. A file the project edited is
+  kept byte for byte, and `qg setup` writes none. When the file is created, the
+  skill tells the builder once to move the rules only a review checks out of
+  `CLAUDE.md` into it.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **On GitHub it also gives a project the escape log:** the `escaped` label, created by
   the skill with `gh label create` when missing, and
   `.github/ISSUE_TEMPLATE/escaped.md`, written by `qg-agent-docs` with the
@@ -163,6 +170,18 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   the symptom, the reproduction, the fix it tried (left uncommitted), its
   worktree path, its branch and the last commit before the attempt; the `diagnoser` agent then looks for the root cause, read-only
   ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)).
+- **The reviewer makes the `standards` review checks.** Its review step names
+  the *review checks* page as a standards source for `review-against-spec`, and
+  its report carries each check's output line. It reads `CODING_STANDARDS.md`,
+  GLOSSARY.md and that page, takes no rules from CLAUDE.md, opens an ADR only
+  when a finding turns on it or it is the ADR a changed sentence in a doc,
+  skill, README or CHANGELOG names or whose decision it restates, and cites a
+  broken rule by its number.
+- **The implementer reads the rules its ticket names** before it builds, and
+  once the suite and gates pass, checks its whole diff against the full
+  `CODING_STANDARDS.md` before it commits, and again on the merged diff after it
+  merges the base branch's tip, naming the rules in its report.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The

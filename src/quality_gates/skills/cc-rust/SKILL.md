@@ -27,7 +27,7 @@ using `cargo clippy`, and optionally scaffolds the project-level gate.
 3. Report every `cognitive_complexity` and `too_many_lines` violation: file, function
    name, score. All violations shown — none suppressed.
 4. For each violation propose a concrete refactor:
-   - Extract private helper functions for the nested logic block
+   - Follow the [fix order](../standards/principles/fix-order.md)
    - Flatten control flow with early `return` or `?` operator
    - Replace nested `if let` chains with a flat `match` or `Option`/`Result` combinator
 
@@ -67,8 +67,7 @@ Done when `comment-debt` passes with the attributes in place (with `no-comments-
 - Maximum function length: 25 executable lines
 - Nesting: ≤ 2 levels of `if` / `if let` / `loop`
 - Flatten control flow: early `return`/`?` and flat `match` over nested branches
-- Deconstruct before implementing: break multi-step transforms into private
-  single-responsibility helpers before writing the main function body
+- Write the function, then apply the [fix order](../standards/principles/fix-order.md) if it fails the gate
 
 ## Dependencies
 

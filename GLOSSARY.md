@@ -89,7 +89,7 @@ _Avoid_: smell (that is the vendored Fowler list)
 
 **Comment corpus**:
 The folder of comment-reader test cases, one file per case, each named with
-the comment-line count it must produce.
+the comment lines it must produce.
 _Avoid_: fixtures (the older pass/fail folders)
 
 **Lesson**:

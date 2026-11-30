@@ -158,11 +158,21 @@ def piece(source, start, at, literal, pattern, inside, rest=None):
     return Token(STRING, start, found.end())
 
 
+def line_end(source, at, scanner):
+    inside = Inside(scanner, [], [])
+    while True:
+        found = scanner.opener.search(source, at)
+        line = LOGICAL_LINE.match(source, at, found.start() if found else len(source))
+        if line or not found:
+            return line.end() if line else None
+        token = token_at(found, source, inside)
+        at = token.end if token else found.start() + 1
+
+
 def body_start(source, opener, inside):
     if inside.bodies:
         return inside.bodies[-1].end + len(NEWLINE)
-    line = LOGICAL_LINE.match(source, opener.end())
-    return line.end() if line else None
+    return line_end(source, opener.end(), inside.scanner)
 
 
 def body_below(source, opener, template, inside):

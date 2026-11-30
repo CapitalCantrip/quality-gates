@@ -450,10 +450,11 @@ orchestrating session spawns them by name in local and cloud sessions alike
 ([ADR-013](docs/adr/archive/ADR-013-shipped-agents.md), which also says which
 model each runs on). They are part of the core.
 
-- `implementer`: builds one ticket test-first on the branch it is given and
-  commits without pushing.
-- `reviewer`: reviews a branch against its spec and the repo's standards,
-  read-only, with real-run evidence.
+- `implementer`: builds one ticket test-first on the branch it is given,
+  checks its diff against `CODING_STANDARDS.md`, and commits without pushing.
+- `reviewer`: reviews a branch against its spec, the repo's
+  `CODING_STANDARDS.md` and the `standards` skill's review checks, read-only,
+  with real-run evidence, citing each broken rule by number.
 - `debt-payer`: pays down one batch of comment, complexity or coverage debt
   without changing behaviour.
 - `diagnoser`: finds a bug's root cause with evidence, without fixing it;
@@ -535,7 +536,7 @@ file-level record `qg-upstream` reads.
 | `prototype` | Pocock | Builds a throwaway prototype to settle a design question; `/wayfinder` calls it |
 | `/to-spec` | Pocock | Turns the conversation into a spec on the issue tracker |
 | `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets or any build that runs tickets in parallel, and keeps the project's module map file |
-| `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on |
+| `/to-tickets` | Pocock, changed | Breaks a spec into tickets, each saying what it waits on and which `CODING_STANDARDS.md` rules apply |
 
 **Build**
 
@@ -567,7 +568,7 @@ file-level record `qg-upstream` reads.
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
 | `/triage` | Pocock | Sorts issues and labels them ready for an agent or a person |
-| `/retro` | Pocock | Looks back on a session for what to change next time |
+| `/retro` | Pocock, changed | Looks back on a session for what to change next time |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
 | `/wait-what` | Pocock | Asks the agent to re-tell its last message plainly, in the glossary's words; you type it |
@@ -578,12 +579,15 @@ Three more commands support them:
 
 - `qg-agent-docs --tracker github|gitlab|local` writes `docs/agents/` from
   Matt Pocock's setup templates, `.github/pull_request_template.md` from
-  the `pr` skill's headings, and, with `--tracker github`,
+  the `pr` skill's headings, `CODING_STANDARDS.md` at the root when
+  there is none (a heading and the format paragraph of the `standards` skill's
+  *review checks* page, for the project's review rules), and, with `--tracker github`,
   `.github/ISSUE_TEMPLATE/escaped.md`, the
   four questions to answer when a problem got past every gate; its fourth
   question lists the gates in `quality-gates.json`. It never overwrites a file
   you edited; it shows the template's own change instead, so you can choose to
-  adopt it. A template named `escaped` that it did not write is kept and
+  adopt it, except for `CODING_STANDARDS.md`, which is kept and reported in
+  one line. A template named `escaped` that it did not write is kept and
   reported.
 - `qg-upstream` reports what changed upstream in the files this repo copies
   from Pocock and pstack; see
@@ -796,9 +800,12 @@ line, like any other tool error.
   replacing its older entries and leaving the others as they were, less any
   entry of zero, and its silencers go into the second the same way (when that
   file does not exist yet, the silencers of every chosen comment language). It never edits a CI
-  workflow: when no workflow that runs on pull requests runs `qg tolerated`
-  in a step, it prints the step to paste at the end of the steps of the job
-  that runs the gates, and `--json` lists it under `notes`. Without a choice
+  workflow: when a project with a `.github/workflows/` folder has no workflow
+  that runs on pull requests running `qg tolerated` in a step, it prints the
+  step to paste at the end of the steps of the job that runs the gates, and a
+  project with no such folder gets a plain note to run
+  `qg tolerated --against <base branch>` in CI with the request's labels in
+  `QG_PR_LABELS`; `--json` lists either under `notes`. Without a choice
   file it records what is installed as chosen, except a new comment language
   such as `no-comments-rust`: the hook, CI step and baseline it shares with
   `no-comments` never make it look installed, so it is switched on only by

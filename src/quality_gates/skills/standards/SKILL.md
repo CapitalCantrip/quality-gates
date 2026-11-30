@@ -18,6 +18,11 @@ file when its trigger matches; read only the files that apply.
 - **Size rule** — at the start of any piece of work, to pick the step it begins
   at. [workflow.md](workflow.md)
 
+## Reviewing
+
+- **Review checks** — when reviewing a change.
+  [review-checks.md](review-checks.md)
+
 ## Principles
 
 - **Ask the builder** — before a decision that is irreversible, outward-facing
@@ -45,6 +50,8 @@ file when its trigger matches; read only the files that apply.
   [principles/minimise-reader-load.md](principles/minimise-reader-load.md)
 - **Fix root causes** — when debugging a failure, crash or wrong result.
   [principles/fix-root-causes.md](principles/fix-root-causes.md)
+- **Fix order** — when a function fails `cc-check` or `crap`.
+  [principles/fix-order.md](principles/fix-order.md)
 - **Attack the premise** — when a second fix resting on the same assumption has
   failed. [principles/attack-the-premise.md](principles/attack-the-premise.md)
 - **Guard the context window** — before a read or command that could return
@@ -58,7 +65,8 @@ file when its trigger matches; read only the files that apply.
 - **File an escape** — when you fix a problem that a merged change introduced.
   [principles/file-an-escape.md](principles/file-an-escape.md)
 - **Stop and report when a loop runs on** — when an hour or three review rounds
-  have passed without a commit.
+  have passed without a commit; when two review rounds in a row end with hard
+  findings (run `/retro` first).
   [principles/stop-and-report.md](principles/stop-and-report.md)
 
 Why the standards take this shape: [three layers](references/three-layers.md). Principles adapted from Lauren Tan's pstack keep its
