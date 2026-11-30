@@ -73,6 +73,18 @@ The components every consumer has and cannot switch off: the workflow, the
 principles and the asking rule.
 _Avoid_: base, defaults
 
+**Run**:
+One pass of every chosen component's checks at a set moment: the commit run
+before each commit, or the CI run on each push and pull request.
+_Avoid_: stage, phase, hook stage
+
+**Could not check**:
+A component's verdict for a whole run when it gave no result that can be
+trusted: its tool is missing, it crashed, or it returned an empty result it
+cannot vouch for. It fails the run and is never read as a pass. It differs from
+Unmeasured, which is one file or function inside a gate that did run.
+_Avoid_: did not run, skipped, not applicable
+
 ## The three layers
 
 **Workflow**:
