@@ -174,7 +174,9 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   the *review checks* page as a standards source for `review-against-spec`, and
   its report carries each check's output line. It reads `CODING_STANDARDS.md`,
   GLOSSARY.md and that page, takes no rules from CLAUDE.md, opens an ADR only
-  when a finding turns on it or it is the ADR a changed sentence in a doc, skill, README or CHANGELOG names or whose decision it restates, and cites a broken rule by its number.
+  when a finding turns on it or it is the ADR a changed sentence in a doc,
+  skill, README or CHANGELOG names or whose decision it restates, and cites a
+  broken rule by its number.
 - **The implementer reads the rules its ticket names** before it builds, and
   once the suite and gates pass, checks its whole diff against the full
   `CODING_STANDARDS.md` before it commits, and again on the merged diff after it
