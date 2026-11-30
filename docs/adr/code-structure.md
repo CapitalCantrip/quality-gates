@@ -29,9 +29,10 @@ and the escaped issue template itself, each only after checking that its path
 and its record stay inside the project.
 Setup never edits a CI workflow (quality-gates#234): it checks that a workflow
 running on pull requests runs `qg tolerated` in a step, and prints the step to
-paste when none does; from sprint 3c (quality-gates#272) it prints the
+paste when none does; since sprint 3c (quality-gates#272) it prints the
 GitHub step only when the project has a `.github/workflows/` folder, and a
-plain note otherwise. Decided, not built yet: code edits the hook only between
+plain note otherwise (run `qg tolerated --against <base branch>` in CI on each
+pull or merge request, with the labels in `QG_PR_LABELS`). Decided, not built yet: code edits the hook only between
 quality-gates' markers.
 Built (quality-gates#234): it reads main's copy of a file, the bytes
 committed on the default branch or a plain "absent", a file's bytes at any

@@ -40,5 +40,8 @@ the pull request's real base. To re-record a baseline on purpose, run the
 gate with `--rerecord`; the pull request then needs the builder's label.
 
 The job must have installed quality-gates before this step. `qg setup` never
-edits a workflow; it prints this step when no workflow that runs on pull
-requests runs `qg tolerated`.
+edits a workflow; it prints this step when the project has a
+`.github/workflows/` folder and no workflow that runs on pull requests runs
+`qg tolerated`. A project with no such folder gets a plain note instead: run
+`qg tolerated --against <base branch>` in CI on each pull or merge request,
+with the request's labels, comma-separated, in `QG_PR_LABELS`.
