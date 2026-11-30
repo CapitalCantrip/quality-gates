@@ -210,10 +210,13 @@ keeps its own count.
 _Avoid_: pass, iteration, cycle
 
 **Hard finding**:
-A review finding that blocks the merge until it is fixed, or until the builder,
-asked after round 4, has it filed: an unmet acceptance criterion, a wrong
-result, a broken gate or repo rule, docs disagreeing with the current-policy
-docs or the code, or a threshold or gate-scope change beyond the brief.
+A review finding that blocks the merge until it is fixed, or filed where the
+review rules allow: a regression's chased finding in step 8, or the remaining
+findings on the builder's word after round 4. The kinds: an unmet acceptance
+criterion, a wrong result, a broken gate or repo rule, docs disagreeing with the
+current-policy docs or the code, a threshold or gate-scope change beyond the
+brief, code in a module the map does not name or in the wrong mapped module, or
+a current-policy sentence with no `file:line` behind it.
 _Avoid_: blocker, must-fix
 
 **Judgement call**:

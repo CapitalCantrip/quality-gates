@@ -35,9 +35,9 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 
 ## Fix rounds
 
-When a brief hands you review findings, do both checks after step 4 and before step 5, so the edits they cause go through steps 5 and 6:
+When a brief hands you review findings, do both checks after step 4 and before step 5, so the edits they cause go through steps 5 and 6, and again for any sentence a step 6 or step 8 fix changes:
 
-- **Search every term a finding names.** Search the changed files and the docs that repeat it, the project's decisions compendium when it has one, else its ADRs, among them. Decide each hit: *changed*, or *still true* with the reason.
+- **Search every term a finding names.** Search the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog. Decide each hit: *changed*, or *still true* with the reason.
 - **Compare each sentence you move or restructure, clause by clause.** Set the old and new side by side and confirm each clause still covers the same cases; a half-changed sentence or a narrowed one is what the next round finds.
 
 ## Report (under 350 words, not counting the fix-round lists)

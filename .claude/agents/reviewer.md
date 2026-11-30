@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent pre-merge review of a branch or PR against its issue and the repo's standards, with real-run evidence. Use after an implementer commits, and again each round until no hard findings remain.
+description: Independent pre-merge review of a branch or PR against its issue and the repo's standards, with real-run evidence. Use after an implementer commits, and again each round until no hard findings remain or the builder, asked after round 4, says merge.
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 effort: high

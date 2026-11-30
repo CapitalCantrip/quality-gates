@@ -472,6 +472,16 @@ HARD_FINDING_KINDS = (
     "docs disagreeing with the current-policy docs or the code",
     "threshold or gate-scope change beyond the brief",
 )
+HARD_KINDS_OUTSIDE_THE_REPORT_LIST = (
+    (
+        "code in a module the map does not name or in the wrong mapped module",
+        "Code in a module the map does not name, or in the wrong mapped module, is **hard**",
+    ),
+    (
+        "a current-policy sentence with no `file:line` behind it",
+        "a sentence with no such line is a **hard** finding",
+    ),
+)
 
 
 def review_rounds_rule():
@@ -506,13 +516,23 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("**Review rounds**", step_8)
         self.assertEqual(placement.count("**Review rounds**"), 3)
 
-    def test_the_glossary_hard_finding_blocks_the_merge_until_fixed_or_filed_after_round_4_and_lists_the_reviewers_kinds(self):
+    def test_the_glossary_hard_finding_blocks_the_merge_until_fixed_or_filed_where_the_review_rules_allow_and_lists_the_reviewers_kinds(self):
         glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
         entry = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
-        self.assertIn("blocks the merge until it is fixed, or until the builder, asked after round 4, has it filed", entry)
+        self.assertIn(
+            "blocks the merge until it is fixed, or filed where the review rules allow: a regression's chased finding in step 8, or the remaining findings on the builder's word after round 4",
+            entry,
+        )
         for kind in HARD_FINDING_KINDS:
             self.assertIn(kind, entry)
             self.assertIn(kind, agent_page("reviewer.md"))
+
+    def test_the_glossary_hard_finding_lists_the_two_kinds_the_reviewer_labels_hard_outside_its_report_list(self):
+        glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
+        entry = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
+        for in_glossary, in_reviewer in HARD_KINDS_OUTSIDE_THE_REPORT_LIST:
+            self.assertIn(in_glossary, entry)
+            self.assertIn(in_reviewer, agent_page("reviewer.md"))
 
     def test_the_per_pr_merge_step_allows_the_builders_merge_after_round_4_with_each_remaining_finding_filed_and_listed(self):
         text = skill_text("implement-spec")
@@ -522,20 +542,27 @@ class ReviewRoundsRule(unittest.TestCase):
 
     def test_from_round_3_a_round_whose_findings_are_all_judgement_calls_is_clean_once_each_is_filed(self):
         self.assertIn(
-            "From round 3, a round whose findings are all judgement calls is clean once each is filed",
+            "From round 3, a round whose findings are all judgement calls is clean once each is filed. Claude Code's",
             review_rounds_rule(),
         )
+
+    def test_a_round_in_which_a_wording_fix_was_made_is_not_clean_until_it_is_re_checked(self):
+        self.assertNotIn("for that wording fix, made", review_rounds_rule())
 
     def test_step_8_hands_what_counts_as_clean_from_round_3_to_the_review_rounds_rule(self):
         text = skill_text("implement-spec")
         step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
         self.assertIn("**Review rounds** below overrides the fixing and what counts as clean", step_8)
 
-    def test_the_orchestrator_sorts_each_finding_the_reviews_report_into_hard_or_judgement_call_by_the_reviewers_definitions(self):
+    def test_the_orchestrator_sorts_each_finding_the_reviews_report_into_hard_or_judgement_call_by_where_each_code_review_label_goes(self):
+        rule = review_rounds_rule()
+        self.assertIn("sorts each finding the reviews report into hard or judgement call:", rule)
         self.assertIn(
-            "sorts each finding the reviews report into hard or judgement call by the definitions in the `reviewer` agent's *Report*",
-            review_rounds_rule(),
+            "a pre-existing finding (in code the branch did not change) is filed as an issue and never counts as hard",
+            rule,
         )
+        self.assertIn("a nit is a judgement call", rule)
+        self.assertIn("an important finding is sorted by the `reviewer` agent's **hard** labels", rule)
 
     def test_on_a_keep_going_answer_the_open_hard_findings_are_fixed_before_the_next_round(self):
         self.assertIn(
@@ -692,6 +719,10 @@ def agent_report(name):
 
 
 class TheReviewerReadsTheProjectRules(unittest.TestCase):
+    def test_the_reviewer_description_ends_the_rounds_when_no_hard_finding_remains_or_the_builder_asked_after_round_4_says_merge(self):
+        description = agent_page("reviewer.md").split("description: ", 1)[1].split(" tools: ", 1)[0]
+        self.assertIn("until no hard findings remain or the builder, asked after round 4, says merge", description)
+
     def test_the_reviewer_reads_coding_standards_glossary_and_the_review_checks_page_first(self):
         first = agent_steps("reviewer.md")[0]
         for source in ("`CODING_STANDARDS.md`", "GLOSSARY.md", REVIEW_CHECKS_PAGE):
@@ -782,7 +813,10 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
-        self.assertIn("the changed files and the docs that repeat it", section)
+        self.assertIn(
+            "the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog",
+            section,
+        )
         self.assertIn("*changed*, or *still true*", section)
 
     def test_on_a_fix_round_the_implementer_compares_each_moved_sentence_clause_by_clause(self):
@@ -825,6 +859,10 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_checks_happen_after_the_build_and_before_step_5(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("after step 4 and before step 5, so the edits they cause go through steps 5 and 6", section)
+
+    def test_the_fix_round_checks_run_again_for_any_sentence_a_step_6_or_step_8_fix_changes(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn("and again for any sentence a step 6 or step 8 fix changes", section)
 
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
