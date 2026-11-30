@@ -7,9 +7,21 @@ Two principles come from use rather than from pstack.
 - *Date every "this can't be done"*. A negative finding ("this API can't be
   interrupted") records when and on what version it was observed, so it is
   re-tested instead of inherited.
-- *Stop and report when a loop runs on*. After an hour, or three review rounds,
-  without a commit, the agent reports what is done, what is left, and what it
-  decided that nobody asked for. Those numbers are a starting point, to be
-  revised from use. When two review rounds in a row end with hard findings, a
+- *Stop and report when a loop runs on*. After an hour without a commit, the
+  agent reports what is done, what is left, and what it decided that nobody
+  asked for. That number is a starting point, to be revised from use. The
+  first review is round 1 and each re-check of fixes adds one. From round 3, a
+  fix round fixes hard findings only and files each judgement call as an issue,
+  except a wording fix within one sentence that adds or changes no rule or
+  behaviour. After round 4, with a hard finding still open, the run stops,
+  leaves the pull request in draft (or the ticket paused) and asks the builder
+  to merge with the remaining findings filed and listed in the pull request
+  body, or to keep going, saying what the open findings risk and which it
+  recommends. When two review rounds in a row end with hard findings, a
   commit or not, the agent runs `/retro` and applies the checks it names
   before a third round, then reports; a commit does not reset that count.
+  **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an
+  earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
+  for narrow edge cases. **Turned down:** fix or file every round, which is
+  what that build showed; a separate stop rule for step 8 and for per-ticket
+  review (one rule now covers both).

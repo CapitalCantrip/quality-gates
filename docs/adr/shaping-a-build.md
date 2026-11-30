@@ -127,11 +127,12 @@ The rules are in the `implement-spec` section of ours.
   running subagent is left to finish.
 - **Review placement follows the ticket.** A ticket that names its own pull
   request gets a fresh `reviewer` before its branch is pushed, round by round
-  until no hard finding remains; it never merges with one open, and a fix made
-  after a clean round gets another round. One that waits on a ticket merged
-  into the integration branch pauses for the builder first, who has it
-  retargeted there or waits. A ticket merged into the integration
-  branch is covered by the end-of-branch review and its re-checks.
+  until no hard finding remains; it merges with one open only when the builder
+  says so after round 4, and a fix made after a clean round gets another
+  round. One that waits on a ticket merged into the integration branch pauses
+  for the builder first, who has it retargeted there or waits. A ticket merged
+  into the integration branch is covered by the end-of-branch review and its
+  re-checks.
 - **A hard failure goes to the `diagnoser`.** An `implementer` that still has a
   failing test or gate after one attempted fix, or a merger whose CI checks
   fail, hands the failure to the `diagnoser`; it returns a root cause, and an

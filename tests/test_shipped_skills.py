@@ -401,12 +401,20 @@ class FixOrder(unittest.TestCase):
 
 
 class StopAndReportTriggers(unittest.TestCase):
-    def test_the_principle_and_its_index_entry_name_both_triggers(self):
+    def test_the_principle_and_its_index_entry_name_the_round_3_and_round_4_rule_and_the_retro_trigger(self):
         index = index_entries()["principles/stop-and-report.md"]
         for text in (skill_page("standards/principles/stop-and-report.md"), index):
-            self.assertIn("three review rounds", text)
+            self.assertIn("round 3", text.lower())
+            self.assertIn("hard findings only", text)
+            self.assertIn("round 4", text)
             self.assertIn(TWO_ROUNDS, text)
             self.assertIn("/retro", text)
+
+    def test_no_shipped_skill_still_stops_after_three_re_checks_or_three_review_rounds(self):
+        for path in SKILLS.rglob("*.md"):
+            text = flat(path.read_text(encoding="utf-8")).lower()
+            self.assertNotIn("three review rounds", text, path.name)
+            self.assertNotIn("after three re-checks that still report", text, path.name)
 
     def test_a_commit_does_not_reset_the_two_rounds_count(self):
         page = skill_page("standards/principles/stop-and-report.md")
@@ -455,6 +463,39 @@ def review_checks_checks():
 def step_seven():
     text = (SKILLS / "implement-spec/SKILL.md").read_text(encoding="utf-8")
     return flat(text.split("\n7. ", 1)[1].split("\n8. ", 1)[0])
+
+
+def review_rounds_rule():
+    text = skill_text("implement-spec")
+    return text.split("- **Review rounds.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
+
+
+class ReviewRoundsRule(unittest.TestCase):
+    def test_from_round_3_a_fix_round_fixes_hard_findings_only_and_files_each_judgement_call(self):
+        rule = review_rounds_rule()
+        self.assertIn("From round 3, a fix round fixes hard findings only", rule)
+        self.assertIn("file each judgement call as an issue", rule)
+
+    def test_the_wording_fix_exception_is_a_change_within_one_sentence_that_adds_or_changes_no_rule_or_behaviour(self):
+        self.assertIn(
+            "a wording fix within one sentence that adds or changes no rule or behaviour", review_rounds_rule()
+        )
+
+    def test_after_round_4_with_a_hard_finding_open_the_run_asks_the_builder_to_merge_with_findings_filed_or_keep_going(self):
+        rule = review_rounds_rule()
+        self.assertIn("After round 4, when a hard finding is still open", rule)
+        self.assertIn("*ask the builder*", rule)
+        self.assertIn("whether to merge with the remaining findings filed and listed in the PR body, or to keep going", rule)
+
+    def test_the_builder_question_gives_what_the_open_findings_risk_and_a_recommendation(self):
+        self.assertIn("Give what the open findings risk and a recommendation", review_rounds_rule())
+
+    def test_step_8_and_the_per_pr_rounds_and_re_checks_point_to_the_one_rule(self):
+        text = skill_text("implement-spec")
+        step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
+        placement = text.split("- **Review placement.**", 1)[1].split("- **Review rounds.**", 1)[0]
+        self.assertIn("**Review rounds**", step_8)
+        self.assertEqual(placement.count("**Review rounds**"), 2)
 
 
 class ReviewChecks(unittest.TestCase):
