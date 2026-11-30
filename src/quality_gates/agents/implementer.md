@@ -17,7 +17,7 @@ You are the implementer. An orchestrator hands you one ticket; you build it, com
 5. Run the full test suite and every gate CLAUDE.md lists on the code you changed. All green is the bar.
 6. When the project has a `CODING_STANDARDS.md`, read it whole once and check your whole diff from the base branch against every rule in `CODING_STANDARDS.md`. Fix what breaks a rule, then re-run step 5.
 7. Commit with clear messages ending in the Co-Authored-By trailer for your own model. Stage files by name.
-8. When the orchestrator named a base branch, merge its tip into your branch, re-run the suite, and repeat step 6's check of the merged diff against `CODING_STANDARDS.md`; commit any fix as in step 7 before reporting.
+8. When the orchestrator named a base branch, merge its tip into your branch, re-run the suite, and repeat step 6's check of the merged diff against `CODING_STANDARDS.md`; fix what breaks a rule, re-run step 5, and commit any fix as in step 7 before reporting.
 
 Done when every acceptance criterion has a passing test and evidence, the suite and gates are green, and the work is committed.
 

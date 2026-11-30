@@ -104,8 +104,7 @@ gate and leaves the file.
   reason and source; a rule keeps its number; a rule a script can check is a
   gate and leaves the file). The shipped `reviewer` reads
   `CODING_STANDARDS.md`, GLOSSARY.md and the page, takes no rules from
-  CLAUDE.md, opens an ADR only when a finding turns on it or a changed sentence names or
-  decides it, and cites a broken
+  CLAUDE.md, opens an ADR only when a finding turns on it or it is the ADR a changed sentence in a doc, skill, README or CHANGELOG names or whose decision it restates, and cites a broken
   rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
   it, the `implementer` reads those first, checks its whole diff against
   the full file before it commits, and checks the merged diff once more after
