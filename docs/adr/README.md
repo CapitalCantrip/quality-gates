@@ -5,9 +5,9 @@ This folder holds two things.
 - **The compendium**, the pages below: what is decided and true now, one page
   per question a reader asks. Read these. Each rule has exactly one home, and
   other pages point to it rather than repeating it.
-- **[The archive](archive/)**: every numbered ADR as it was accepted, with its
-  context, the options rejected and its addenda. Open it only to answer *why*
-  something was decided, or to reorganise the compendium.
+- **[The archive](archive/)**: the numbered ADRs, frozen, and the
+  [decision log](archive/decision-log.md). Neither is a source of rules. Open
+  an ADR only to answer *why* something old was decided.
 
 | Page | Read this when |
 |---|---|
@@ -21,7 +21,6 @@ This folder holds two things.
 
 ## Changing a decision
 
-A change is a new numbered ADR in the archive, or a dated addendum on the one
-it amends, and the same pull request updates the compendium page it affects.
-The compendium never says anything the archive does not back.
-([ADR-012](archive/ADR-012-decisions-compendium.md))
+A change edits its compendium page in place and adds a line to the decision
+log, in one pull request that says why. No new ADR or addendum is written.
+([How a decision is recorded](how-standards-are-made.md#how-a-decision-is-recorded))

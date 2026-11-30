@@ -1,0 +1,7 @@
+# Decision log
+
+One line per change to the [compendium](../README.md): the date, the page, a
+few words and the pull request. History, never policy: no rule is read from
+this file and no review checks against it.
+
+- 2026-11-30 · [How standards are made](../how-standards-are-made.md#how-a-decision-is-recorded) · the compendium is the only reference; no new ADRs or addenda; this log starts · quality-gates#329

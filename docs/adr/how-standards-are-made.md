@@ -169,6 +169,22 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
 - **The README links reference files instead of restating rules.** A test
   fails when a README paragraph shares eight words in a row with a tagged rule.
 
+## How a decision is recorded
+
+- **The compendium is the only reference for current policy.** A decision
+  edits its page in place, in a pull request that says why. The rule carries
+  a one-line *Why* and, where options were turned down, a *Turned down* list.
+  Git keeps the history; no new numbered ADR or dated addendum is written.
+  (quality-gates#329)
+- **Reviews check a change against the compendium page it touches and against
+  the code,** never against the archive.
+- **Each change adds one line to the
+  [decision log](archive/decision-log.md):** the date, the page, a few words
+  and the pull request. The log is history: no rule is read from it and no
+  review checks against it.
+- **The numbered ADRs in the archive are frozen** until quality-gates#330 folds
+  what is worth keeping into these pages and retires them.
+
 ## The gates beyond complexity
 
 Source: [ADR-006](archive/ADR-006-gates-beyond-complexity.md) and
