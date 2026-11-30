@@ -373,7 +373,7 @@ falls back to the repo the command runs in. A path you name that git ignores
 is still not scored, and the gate says so in one line on stderr, such as
 `Skipped gen/b.py: git ignores it, ...`. Outside any git repo, both stop
 with exit 2 and say so. They also stop with exit 2 when `quality-gates.json` is
-malformed, with one line naming the problem, such as `cc-check`'s
+malformed or cannot be read, with one line naming the problem, such as `cc-check`'s
 `ERROR: quality-gates.json: missing field 'languages'`.
 
 A Python function's line range runs from its `def` line to the end of its last
@@ -644,8 +644,8 @@ written. The release checklist runs a link check, described under
 the builder chose ([ADR-007](docs/adr/archive/ADR-007-component-install.md)), and
 `qg setup` writes it. It is a contract for `qg status`, setup and the planned
 runner. Loading fails, and `qg status` and `qg setup` exit 3 with one line
-naming the problem, when a field is missing, has the wrong type or names
-something quality-gates does not know. The gates (`crap`, `cc-check`) read the
+naming the problem, when the file cannot be read, or when a field is missing,
+has the wrong type or names something quality-gates does not know. The gates (`crap`, `cc-check`) read the
 file for `exclude`, so a malformed file stops them with exit 2 and the same
 line, like any other tool error.
 
@@ -749,7 +749,9 @@ line, like any other tool error.
   never blocks a commit; `qg-skills --check` stays the check that fails. It
   exits 3, with one line on stderr naming the problem, only when the
   `components.json` shipped inside quality-gates or the project's
-  `quality-gates.json` is malformed, and 2 outside a git repo. `qg status --json`
+  `quality-gates.json` is malformed or cannot be read, and 2 outside a git repo
+  or when a file it reads to detect languages, such as `pyproject.toml`,
+  cannot be read. `qg status --json`
   prints the same report for an agent, with the component list's format
   version, `languages`, `languages_from` (`choice file` or `detection`),
   `unrecorded_languages` (each with its files), and for each component its id,
