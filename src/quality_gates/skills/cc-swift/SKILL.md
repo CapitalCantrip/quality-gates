@@ -66,7 +66,7 @@ Done when `comment-debt` passes with the disable lines in place (with `no-commen
 ## Architectural constraints — apply when writing new Swift in this session
 
 - Maximum CC: 8 (agent ceiling: the [complexity ceiling](references/complexity-ceiling.md))
-- Plan the branching paths first, then write one function that holds them
+- Write the function, then apply the [fix order](../standards/principles/fix-order.md) if it fails the gate
 - Flatten control flow: guard/early return over nested `if` branches
 - SwiftUI views: a large `body` computed property gets a `@ViewBuilder` for each real view, by the [fix order](../standards/principles/fix-order.md)
 

@@ -57,7 +57,7 @@ Baseline keys follow the [baseline ratchet](references/baseline-ratchet.md) and 
 ## Architectural constraints — apply when writing new Python in this session
 
 - Maximum CC: 8 (agent ceiling)
-- Plan the branching paths first, then write one function that holds them
+- Write the function, then apply the [fix order](../standards/principles/fix-order.md) if it fails the gate
 - Flatten conditionals: dispatch dicts over long `if/elif` chains, early `return` over nested branches
 - One loop level: flatten a nested loop with an early `continue` or a comprehension
 

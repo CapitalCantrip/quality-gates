@@ -67,7 +67,7 @@ Done when `comment-debt` passes with the attributes in place (with `no-comments-
 - Maximum function length: 25 executable lines
 - Nesting: ≤ 2 levels of `if` / `if let` / `loop`
 - Flatten control flow: early `return`/`?` and flat `match` over nested branches
-- Plan the branching paths first, then write one function that holds them
+- Write the function, then apply the [fix order](../standards/principles/fix-order.md) if it fails the gate
 
 ## Dependencies
 

@@ -331,7 +331,7 @@ class VersionPin(unittest.TestCase):
 GATE_SKILLS = ("crap", "cc-python", "cc-typescript", "cc-swift", "cc-rust")
 FIX_ORDER_LINK = "](../standards/principles/fix-order.md)"
 SPLIT_IN_ADVANCE = re.compile(
-    r"before writing the main function body|extract sub-functions|extract named|extract helper|extract private helper",
+    r"before writing the main function body|plan the branching paths first|extract sub-functions|extract named|extract helper|extract private helper|extract functions along",
     re.IGNORECASE,
 )
 FIX_ORDER_STEPS = (
@@ -383,6 +383,17 @@ class FixOrder(unittest.TestCase):
         ]
         self.assertEqual(holders, ["standards/principles/fix-order.md"])
 
+    def test_the_gate_skills_that_list_constraints_for_new_code_say_to_write_the_function_then_apply_the_fix_order(self):
+        for name in ("cc-python", "cc-rust", "cc-swift"):
+            constraints = skill_text(name).split("Architectural constraints", 1)[1]
+            self.assertIn(f"Write the function, then apply the [fix order]{FIX_ORDER_LINK[1:]} if it fails the gate", constraints, name)
+
+    def test_the_debt_payer_fixes_complexity_by_the_fix_order(self):
+        steps = flat((AGENTS / "debt-payer.md").read_text(encoding="utf-8").split("## Steps", 1)[1].split("## Rules", 1)[0])
+        complexity = steps.split("**complexity**", 1)[1].split("**coverage**", 1)[0]
+        self.assertIn("*fix order*", complexity)
+        self.assertIn("preserve every branch", complexity)
+
     def test_the_gate_skills_keep_their_advice_that_is_not_a_split(self):
         self.assertIn("replace long if/elif chains with dispatch dicts", skill_text("cc-python"))
         self.assertIn("lookup object", skill_text("cc-typescript"))
@@ -421,6 +432,7 @@ REVIEW_CHECKS_NAME = "*review checks*"
 WEAKENED_SHAPES = ("an exact value replaced by a type check", "an assertion removed", "a case dropped")
 NO_WEAKENED_LINE = "no test got weaker"
 NO_SPLIT_LINE = "no split to pass a gate"
+REVIEW_CHECK_LINES = ("weakened tests", "gate-dodging splits", "reviewable principles", "the project's rules")
 PRINCIPLES_CHECK = "The reviewable principles"
 PROJECT_RULES_CHECK = "The project's rules"
 REVIEW_CHECK_NAMES = ("A test got weaker", "Split to pass a gate", PRINCIPLES_CHECK, PROJECT_RULES_CHECK)
@@ -500,7 +512,9 @@ class ReviewChecks(unittest.TestCase):
     def test_the_reviewer_report_carries_each_review_checks_output_line(self):
         report = flat((AGENTS / "reviewer.md").read_text(encoding="utf-8").split("## Report", 1)[1])
         self.assertIn(REVIEW_CHECKS_NAME, report)
-        self.assertIn(NO_WEAKENED_LINE, report)
+        self.assertIn("one per check", report)
+        for check in REVIEW_CHECK_LINES:
+            self.assertIn(check, report)
 
     def test_implement_spec_step_7_names_the_review_checks_page_for_its_review_against_spec_call(self):
         step = step_seven()
@@ -561,6 +575,12 @@ class TheReviewerReadsTheProjectRules(unittest.TestCase):
         self.assertNotIn("the ADRs the issues touch", first)
         self.assertIn("Open an ADR only when a finding turns on it", first)
 
+    def test_the_reviewer_opens_the_adr_a_changed_sentence_may_disagree_with_because_step_six_makes_that_a_finding(self):
+        steps = agent_steps("reviewer.md")
+        self.assertIn("a sentence that may disagree with an ADR (step 6) included", steps[0])
+        self.assertIn("ADR", steps[5])
+        self.assertIn("**hard**", steps[5])
+
     def test_the_reviewer_takes_no_rules_from_claude_md(self):
         first = agent_steps("reviewer.md")[0]
         self.assertIn("CLAUDE.md is not a source of rules for the review", first)
@@ -588,6 +608,17 @@ class TheImplementerChecksTheProjectRules(unittest.TestCase):
         self.assertEqual(check, step_index(steps, "every gate CLAUDE.md lists") + 1)
         self.assertEqual(check + 1, step_index(steps, "Commit with clear messages"))
         self.assertIn("your whole diff", steps[check])
+
+    def test_the_implementer_repeats_the_coding_standards_check_on_the_merged_diff_after_it_merges_the_base_tip(self):
+        steps = agent_steps("implementer.md")
+        merge = steps[step_index(steps, "merge its tip into your branch")]
+        self.assertIn("step 6", merge)
+        self.assertIn("`CODING_STANDARDS.md`", merge)
+
+    def test_the_retro_skill_does_not_say_coding_standards_is_left_out_of_implementation(self):
+        text = skill_page("retro/SKILL.md")
+        self.assertNotIn("not implementation", text)
+        self.assertIn("the implementer reads the rules its ticket names and checks its diff against the whole file", text)
 
     def test_the_implementers_report_names_the_rules_it_checked_against(self):
         self.assertIn("The `CODING_STANDARDS.md` rules you checked your diff against", agent_report("implementer.md"))
