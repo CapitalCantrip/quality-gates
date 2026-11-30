@@ -575,9 +575,9 @@ class TheReviewerReadsTheProjectRules(unittest.TestCase):
         self.assertNotIn("the ADRs the issues touch", first)
         self.assertIn("Open an ADR only when a finding turns on it", first)
 
-    def test_the_reviewer_opens_the_adr_a_changed_sentence_names_or_decides_because_step_six_checks_the_docs_against_the_adrs(self):
+    def test_the_reviewer_opens_the_adr_a_changed_sentence_names_or_restates_because_step_six_checks_the_docs_against_the_adrs(self):
         steps = agent_steps("reviewer.md")
-        self.assertIn("or when a changed sentence in a doc, skill, README or CHANGELOG names or decides it (step 6)", steps[0])
+        self.assertIn("or the ADR that a changed sentence in a doc, skill, README or CHANGELOG names, or whose decision it restates (step 6)", steps[0])
         self.assertIn("Check that docs, skills, README, CHANGELOG and ADRs agree with each other and with the code", steps[5])
 
     def test_the_reviewer_takes_no_rules_from_claude_md(self):
@@ -613,6 +613,11 @@ class TheImplementerChecksTheProjectRules(unittest.TestCase):
         merge = steps[step_index(steps, "merge its tip into your branch")]
         self.assertIn("step 6", merge)
         self.assertIn("`CODING_STANDARDS.md`", merge)
+
+    def test_the_implementer_reruns_the_suite_and_commits_a_fix_made_after_the_merge_before_reporting(self):
+        steps = agent_steps("implementer.md")
+        merge = steps[step_index(steps, "merge its tip into your branch")]
+        self.assertIn("; fix what breaks a rule, re-run step 5, and commit any fix as in step 7 before reporting.", merge)
 
     def test_the_retro_skill_does_not_say_coding_standards_is_left_out_of_implementation(self):
         text = skill_page("retro/SKILL.md")

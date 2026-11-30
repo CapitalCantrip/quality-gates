@@ -524,10 +524,10 @@ in which page of the `standards` skill.
   citation stays true, and a rule a script can check leaving the file as a
   gate. Each section has its output line. The shipped `reviewer` reads
   `CODING_STANDARDS.md`, GLOSSARY.md and the page; CLAUDE.md is not a rule
-  source for it, and it opens an ADR only when a finding turns on one or a
-  changed sentence names or decides it, no longer every ADR the issues touch. The `implementer` reads the rules its
+  source for it, and it opens an ADR only when a finding turns on one or it is the
+  ADR a changed sentence in a doc, skill, README or CHANGELOG names or whose decision it restates, no longer every ADR the issues touch. The `implementer` reads the rules its
   ticket names before it builds, and after the suite and gates pass checks its
-  whole diff against the full file once, before it commits, and again on the
+  whole diff against the full file before it commits, and again on the
   merged diff after it merges the base branch's tip (the 2026-11-30 line
   below), naming the rules in its report. `to-tickets` has each ticket name its *Rules to watch*, none
   when the project has no `CODING_STANDARDS.md` (ADR-003's addendum of the
