@@ -77,6 +77,12 @@ built yet.
 **A lesson becomes a standard when it has happened at least twice and would
 recur in another project.** One-off and project-specific lessons stay in their
 project.
+
+**A review finding seen twice becomes a project rule.** It goes into the
+project's `CODING_STANDARDS.md`, numbered, with its reason and its source. A
+project rule seen in two projects moves to the review baseline, the
+`standards` skill's *review checks* page. A rule a script can check becomes a
+gate and leaves the file.
 <!-- /rule:promotion-path -->
 
 - **The fix order.** A function that fails `cc-check` or `crap` gets its
@@ -90,8 +96,19 @@ project.
   step 7 name the page as a standards source when they run
   `review-against-spec`, which is not edited. Each check ends in an output line
   the report carries.
-- **Decided, not built yet: a project's review rules live in
-  `CODING_STANDARDS.md`.**
+- **A project's review rules live in `CODING_STANDARDS.md`.** The *review
+  checks* page is the whole review baseline: its two checks, six reviewable
+  principles, and the project's rules, whose format it states (numbered, each
+  with its reason and source; a rule keeps its number; a rule a script can
+  check is a gate and leaves the file). The shipped `reviewer` reads
+  `CODING_STANDARDS.md`, GLOSSARY.md and the page, takes no rules from
+  CLAUDE.md, opens an ADR only when a finding turns on it, and cites a broken
+  rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
+  it, the `implementer` reads those first, and checks its whole diff against
+  the full file before it commits. CLAUDE.md keeps what an author needs while
+  working; a rule used only to judge a finished diff lives in
+  `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
+  by the promotion path.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 
 ## The escape log

@@ -450,11 +450,11 @@ orchestrating session spawns them by name in local and cloud sessions alike
 ([ADR-013](docs/adr/archive/ADR-013-shipped-agents.md), which also says which
 model each runs on). They are part of the core.
 
-- `implementer`: builds one ticket test-first on the branch it is given and
-  commits without pushing.
-- `reviewer`: reviews a branch against its spec and the repo's standards,
-  including the `standards` skill's review checks, read-only, with real-run
-  evidence.
+- `implementer`: builds one ticket test-first on the branch it is given,
+  checks its diff against `CODING_STANDARDS.md`, and commits without pushing.
+- `reviewer`: reviews a branch against its spec, the repo's
+  `CODING_STANDARDS.md` and the `standards` skill's review checks, read-only,
+  with real-run evidence, citing each broken rule by number.
 - `debt-payer`: pays down one batch of comment, complexity or coverage debt
   without changing behaviour.
 - `diagnoser`: finds a bug's root cause with evidence, without fixing it;
@@ -536,7 +536,7 @@ file-level record `qg-upstream` reads.
 | `prototype` | Pocock | Builds a throwaway prototype to settle a design question; `/wayfinder` calls it |
 | `/to-spec` | Pocock | Turns the conversation into a spec on the issue tracker |
 | `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets or any build that runs tickets in parallel, and keeps the project's module map file |
-| `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on |
+| `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on and which `CODING_STANDARDS.md` rules apply |
 
 **Build**
 

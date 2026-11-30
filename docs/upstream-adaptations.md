@@ -131,6 +131,24 @@ with its own PR is reviewed before step 5's merge so steps 7 and 8 cover only
 the rest, and that an implementer's failure it cannot explain, or a merger's
 failing CI checks, goes to the `diagnoser`.
 
+### `to-tickets` has each ticket name its rules
+
+**Why:** a review checks a diff against every `CODING_STANDARDS.md` rule, and
+the implementer misses less when it knows before building which rules its
+ticket touches. The session that cuts the tickets sees what each one changes,
+so it picks them (#229).
+
+**How to redo:** in `src/quality_gates/skills/to-tickets/SKILL.md`:
+
+- in step 4's list of what to show for each ticket, after **What it
+  delivers**, add the bullet "**Rules to watch**: the `CODING_STANDARDS.md`
+  rule numbers that apply to what the ticket touches (for example "rules 2, 3
+  and 13"); none when the project has no `CODING_STANDARDS.md`";
+- in the local ticket template, before **Status:**, add the line "**Rules to
+  watch:** the `CODING_STANDARDS.md` rule numbers that apply, or "None".";
+- in the issue template, before `## Blocked by`, add a `## Rules to watch`
+  section: "The `CODING_STANDARDS.md` rule numbers that apply, or "None".".
+
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 
 **Why:** `/setup-standards` writes `docs/agents/` from his templates, so his

@@ -379,6 +379,18 @@ REVIEW_CHECKS_NAME = "*review checks*"
 WEAKENED_SHAPES = ("an exact value replaced by a type check", "an assertion removed", "a case dropped")
 NO_WEAKENED_LINE = "no test got weaker"
 NO_SPLIT_LINE = "no split to pass a gate"
+PRINCIPLES_CHECK = "The reviewable principles"
+PROJECT_RULES_CHECK = "The project's rules"
+REVIEW_CHECK_NAMES = ("A test got weaker", "Split to pass a gate", PRINCIPLES_CHECK, PROJECT_RULES_CHECK)
+REVIEWABLE_PRINCIPLES = (
+    "test-behaviour-not-implementation",
+    "boundary-discipline",
+    "subtract-before-you-add",
+    "explain-the-number",
+    "make-operations-idempotent",
+    "minimise-reader-load",
+)
+FORMAT_SENTENCE = "each numbered, with its **Reason** and its **Source**"
 
 
 def review_checks_checks():
@@ -392,9 +404,9 @@ def step_seven():
 
 
 class ReviewChecks(unittest.TestCase):
-    def test_the_page_has_two_checks_each_saying_what_to_compare_and_its_output_line(self):
+    def test_the_page_has_four_checks_each_saying_what_to_compare_and_its_output_line(self):
         checks = review_checks_checks()
-        self.assertEqual(sorted(checks), ["A test got weaker", "Split to pass a gate"])
+        self.assertEqual(sorted(checks), sorted(REVIEW_CHECK_NAMES))
         for name, text in checks.items():
             self.assertIn("**Compare:**", text, name)
             self.assertIn("**Output line:**", text, name)
@@ -455,9 +467,131 @@ class ReviewChecks(unittest.TestCase):
         self.assertIn(REVIEW_CHECKS_NAME, before_code_review)
         self.assertIn(REVIEW_CHECKS_PAGE, before_code_review)
 
+    def test_the_principles_check_links_each_reviewable_principle(self):
+        text = review_checks_checks()[PRINCIPLES_CHECK]
+        for principle in REVIEWABLE_PRINCIPLES:
+            self.assertIn(f"](principles/{principle}.md)", text)
+            self.assertTrue((STANDARDS / "principles" / f"{principle}.md").is_file(), principle)
+
+    def test_the_project_rules_check_reads_coding_standards_and_cites_each_rule_by_number(self):
+        text = review_checks_checks()[PROJECT_RULES_CHECK]
+        self.assertIn("`CODING_STANDARDS.md`", text)
+        self.assertIn("cites the rule's number", text)
+        self.assertIn('"no `CODING_STANDARDS.md`"', text)
+
+    def test_the_project_rules_check_states_the_coding_standards_format(self):
+        text = review_checks_checks()[PROJECT_RULES_CHECK]
+        self.assertIn(FORMAT_SENTENCE, text)
+        self.assertIn("A rule keeps its number", text)
+        self.assertIn("A rule a script can check is a gate and leaves the file", text)
+
+    def test_the_coding_standards_format_is_written_once_in_the_shipped_skills_and_agents(self):
+        holders = sorted(
+            path.relative_to(ROOT / "src/quality_gates").as_posix()
+            for path in (ROOT / "src/quality_gates").rglob("*.md")
+            if FORMAT_SENTENCE in flat(path.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(holders, ["skills/standards/review-checks.md"])
+
     def test_review_against_spec_is_not_edited_to_name_the_review_checks_page(self):
         for path in (SKILLS / "review-against-spec").rglob("*.md"):
             self.assertNotIn("review checks", flat(path.read_text(encoding="utf-8")).lower(), path.name)
+
+
+def agent_steps(name):
+    text = (AGENTS / name).read_text(encoding="utf-8")
+    steps = text.split("## Steps", 1)[1].split("## Rules", 1)[0]
+    return [flat(block) for block in re.split(r"\n(?=\d+\. )", steps) if re.match(r"\d+\. ", block)]
+
+
+def agent_report(name):
+    return flat((AGENTS / name).read_text(encoding="utf-8").split("## Report", 1)[1])
+
+
+class TheReviewerReadsTheProjectRules(unittest.TestCase):
+    def test_the_reviewer_reads_coding_standards_glossary_and_the_review_checks_page_first(self):
+        first = agent_steps("reviewer.md")[0]
+        for source in ("`CODING_STANDARDS.md`", "GLOSSARY.md", REVIEW_CHECKS_PAGE):
+            self.assertIn(source, first)
+
+    def test_the_reviewer_opens_an_adr_only_when_a_finding_turns_on_it(self):
+        first = agent_steps("reviewer.md")[0]
+        self.assertNotIn("the ADRs the issues touch", first)
+        self.assertIn("Open an ADR only when a finding turns on it", first)
+
+    def test_the_reviewer_takes_no_rules_from_claude_md(self):
+        first = agent_steps("reviewer.md")[0]
+        self.assertIn("CLAUDE.md is not a source of rules for the review", first)
+
+    def test_the_reviewers_findings_cite_the_rule_number(self):
+        self.assertIn("cites its number", agent_report("reviewer.md"))
+
+
+def step_index(steps, phrase):
+    found = [index for index, step in enumerate(steps) if phrase in step]
+    if len(found) != 1:
+        raise AssertionError(f"{phrase!r} is in steps {found}, not exactly one")
+    return found[0]
+
+
+class TheImplementerChecksTheProjectRules(unittest.TestCase):
+    def test_the_implementer_reads_the_rules_its_ticket_names_before_it_builds(self):
+        steps = agent_steps("implementer.md")
+        reads = step_index(steps, "the `CODING_STANDARDS.md` rules the ticket names")
+        self.assertLess(reads, step_index(steps, "with the `tdd` skill"))
+
+    def test_the_implementer_checks_its_whole_diff_against_coding_standards_between_the_gates_and_the_commit(self):
+        steps = agent_steps("implementer.md")
+        check = step_index(steps, "every rule in `CODING_STANDARDS.md`")
+        self.assertEqual(check, step_index(steps, "every gate CLAUDE.md lists") + 1)
+        self.assertEqual(check + 1, step_index(steps, "Commit with clear messages"))
+        self.assertIn("your whole diff", steps[check])
+
+    def test_the_implementers_report_names_the_rules_it_checked_against(self):
+        self.assertIn("The `CODING_STANDARDS.md` rules you checked your diff against", agent_report("implementer.md"))
+
+
+RULES_TO_WATCH = "**Rules to watch"
+
+
+class EachTicketNamesItsRules(unittest.TestCase):
+    def test_to_tickets_shows_the_applying_rule_numbers_for_each_ticket_in_the_breakdown(self):
+        text = (SKILLS / "to-tickets/SKILL.md").read_text(encoding="utf-8")
+        breakdown = section(self, text, "### 4. Quiz the user", "Ask the user:")
+        self.assertIn(RULES_TO_WATCH, breakdown)
+        self.assertIn("`CODING_STANDARDS.md` rule numbers that apply to what the ticket touches", breakdown)
+
+    def test_a_ticket_in_a_project_with_no_coding_standards_names_no_rules(self):
+        text = (SKILLS / "to-tickets/SKILL.md").read_text(encoding="utf-8")
+        breakdown = section(self, text, "### 4. Quiz the user", "Ask the user:")
+        self.assertIn("none when the project has no `CODING_STANDARDS.md`", breakdown)
+
+    def test_both_ticket_templates_carry_the_rules_to_watch_line(self):
+        text = (SKILLS / "to-tickets/SKILL.md").read_text(encoding="utf-8")
+        for template in ("local-ticket-template", "issue-template"):
+            body = text.split(f"<{template}>", 1)[1].split(f"</{template}>", 1)[0]
+            self.assertIn("Rules to watch", body, template)
+
+
+BOLD_RULE = re.compile(r"^\s*(?:-|\d+\.) \*\*(.+?)\*\*", re.MULTILINE | re.DOTALL)
+
+
+def bold_rules(path):
+    return [flat(match.group(1)) for match in BOLD_RULE.finditer(path.read_text(encoding="utf-8"))]
+
+
+class OneHomeForEachRule(unittest.TestCase):
+    def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
+        claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
+        standards = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8"))
+        standards_rules = bold_rules(ROOT / "CODING_STANDARDS.md")
+        claude_rules = bold_rules(ROOT / "CLAUDE.md")
+        self.assertGreater(len(standards_rules), 10)
+        self.assertGreater(len(claude_rules), 5)
+        for rule in standards_rules:
+            self.assertNotIn(rule, claude, "a CODING_STANDARDS.md rule is copied into CLAUDE.md")
+        for rule in claude_rules:
+            self.assertNotIn(rule, standards, "a CLAUDE.md rule is copied into CODING_STANDARDS.md")
 
 
 if __name__ == "__main__":
