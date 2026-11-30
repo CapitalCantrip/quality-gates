@@ -203,6 +203,22 @@ A reviewer's comparison of a build in progress against the module map, made
 before more tickets start and whenever the map changes.
 _Avoid_: checkpoint, shape checkpoint, midpoint review
 
+**Review round**:
+One review of a branch or a ticket's pull request: the first review is round 1
+and each re-check of fixes adds one. A ticket reviewed on its own pull request
+keeps its own count.
+_Avoid_: pass, iteration, cycle
+
+**Hard finding**:
+A review finding that must be fixed before the work merges: a bug, a broken
+standard, or a gap against the spec.
+_Avoid_: blocker, must-fix
+
+**Judgement call**:
+A review finding that may be fixed or filed as an issue, with the reason; a nit
+is a judgement call that changes no behaviour.
+_Avoid_: suggestion, soft finding, optional finding
+
 **Implementer**:
 The agent that builds one ticket and reports back; never the builder, who is a
 person.
