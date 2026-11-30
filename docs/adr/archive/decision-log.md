@@ -7,3 +7,4 @@ this file and no review checks against it.
 - 2026-11-30 · [How standards are made](../how-standards-are-made.md#how-a-decision-is-recorded) · the compendium is the only reference; no new ADRs or addenda; this log starts · quality-gates#329
 - 2026-11-30 · [Components and setup](../components-and-setup.md#shipped-skills) · edited upstream skills become adapted skills: ours, watched for ideas, not redone · quality-gates#325
 - 2026-12-01 · [How standards are made](../how-standards-are-made.md#principles-from-use) · from review round 3 fix hard findings only; after round 4 ask the builder whether to merge with findings filed · quality-gates#312
+- 2026-12-01 · [Shaping a build](../shaping-a-build.md#shape-checks) · a shape check after the skeleton, after every four merged tickets in any run (drift fixes not counted) and on a map change; the parallel-batch wording goes · quality-gates#307

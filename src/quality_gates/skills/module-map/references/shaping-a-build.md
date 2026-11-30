@@ -52,9 +52,14 @@ ticket starts.
 
 ### Shape checks
 
-- **When:** after the skeleton ticket merges; after each parallel batch merges,
-  where a batch of fewer than four waits until four tickets have merged since
-  the last check; and whenever the map changes.
+- **When:** after the skeleton ticket merges; after every four tickets merged
+  since the last shape check, whatever the run's concurrency, where a drift
+  fix's merge does not count toward the four; and whenever the map changes.
+  **Why:** a run is `serial` by default, and under the old batch rule a serial
+  run with a map got one shape check after the skeleton and none until the
+  final review, so drift built on drift. **Turned down:** a check every three
+  tickets, which costs more reviewer spawns; a separate rule for serial runs
+  beside the batch rule, which is two rules to tell apart.
 - **What the `reviewer` compares:** code in a module the map does not name, or
   in a mapped module other than the one the map names for it (**hard**);
   single-caller modules that fail the deletion test; one concept split across

@@ -498,6 +498,34 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertEqual(placement.count("**Review rounds**"), 2)
 
 
+def shape_check_when():
+    page = skill_page("implement-spec/references/shaping-a-build.md")
+    return flat(page.split("- **When:** ", 1)[1].split(" - **What the `reviewer` compares:**", 1)[0])
+
+
+class ShapeCheckCadence(unittest.TestCase):
+    def test_a_shape_check_runs_after_the_skeleton_merges_and_after_every_four_merged_tickets_in_any_run(self):
+        when = shape_check_when()
+        self.assertIn("after the skeleton ticket merges", when)
+        self.assertIn("after every four tickets merged since the last shape check, whatever the run's concurrency", when)
+
+    def test_a_drift_fix_merge_does_not_count_toward_the_four(self):
+        self.assertIn("a drift fix's merge does not count toward the four", shape_check_when())
+
+    def test_a_shape_check_also_runs_whenever_the_map_changes(self):
+        self.assertIn("and whenever the map changes", shape_check_when())
+
+    def test_the_cadence_gives_its_why_and_what_was_turned_down(self):
+        when = shape_check_when()
+        self.assertIn("**Why:**", when)
+        self.assertIn("**Turned down:** a check every three tickets", when)
+
+    def test_no_shipped_skill_or_agent_or_the_page_ties_a_shape_check_to_a_parallel_batch(self):
+        paths = [*SKILLS.rglob("*.md"), *(ROOT / "src/quality_gates/agents").glob("*.md"), ADR_DIR / "shaping-a-build.md"]
+        for path in paths:
+            self.assertNotIn("parallel batch", flat(path.read_text(encoding="utf-8")).lower(), path.name)
+
+
 class ReviewChecks(unittest.TestCase):
     def test_the_page_has_four_checks_each_saying_what_to_compare_and_its_output_line(self):
         checks = review_checks_checks()
