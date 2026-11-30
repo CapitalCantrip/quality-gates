@@ -560,6 +560,10 @@ def agent_steps(name):
     return [flat(block) for block in re.split(r"\n(?=\d+\. )", steps) if re.match(r"\d+\. ", block)]
 
 
+def agent_page(name):
+    return flat((AGENTS / name).read_text(encoding="utf-8"))
+
+
 def agent_report(name):
     return flat((AGENTS / name).read_text(encoding="utf-8").split("## Report", 1)[1])
 
@@ -570,15 +574,22 @@ class TheReviewerReadsTheProjectRules(unittest.TestCase):
         for source in ("`CODING_STANDARDS.md`", "GLOSSARY.md", REVIEW_CHECKS_PAGE):
             self.assertIn(source, first)
 
-    def test_the_reviewer_opens_an_adr_only_when_a_finding_turns_on_it(self):
+    def test_the_reviewer_reads_the_current_policy_docs_the_change_touches_not_the_archive(self):
         first = agent_steps("reviewer.md")[0]
         self.assertNotIn("the ADRs the issues touch", first)
-        self.assertIn("Open an ADR only when a finding turns on it", first)
+        self.assertIn("its decisions compendium when it has one, else its ADRs", first)
+        self.assertIn("Archived ADRs and a decision log are history, never a source of rules.", first)
 
-    def test_the_reviewer_opens_the_adr_a_changed_sentence_names_or_restates_because_step_six_checks_the_docs_against_the_adrs(self):
+    def test_the_reviewer_checks_the_docs_against_the_current_policy_docs_and_the_code(self):
         steps = agent_steps("reviewer.md")
-        self.assertIn("or the ADR that a changed sentence in a doc, skill, README or CHANGELOG names, or whose decision it restates (step 6)", steps[0])
-        self.assertIn("Check that docs, skills, README, CHANGELOG and ADRs agree with each other and with the code", steps[5])
+        self.assertIn("Check that docs, skills, README, CHANGELOG and the current-policy docs agree with each other "
+                      "and with the code", steps[5])
+        self.assertNotIn("disagreeing with an ADR", agent_page("reviewer.md"))
+
+    def test_the_implementer_records_a_standard_change_in_the_current_policy_docs_not_an_addendum(self):
+        text = agent_page("implementer.md")
+        self.assertNotIn("addendum", text)
+        self.assertIn("edits the project's current-policy docs", text)
 
     def test_the_reviewer_takes_no_rules_from_claude_md(self):
         first = agent_steps("reviewer.md")[0]

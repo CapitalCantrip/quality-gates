@@ -598,7 +598,7 @@ Three more commands support them:
   release in 12 months that are not marked stable: exit 0 none, exit 1 some,
   exit 3 the manifest is malformed.
 - `qg-references` writes the rules the skills cite into each skill's
-  `references/` folder, from the restated rules tagged in the ADRs
+  `references/` folder, from the rules tagged on the compendium pages
   ([ADR-004](docs/adr/archive/ADR-004-reference-files.md)). `qg-references --check` also
   fails when an ADR amendment and the text it amends do not link to each other.
   It runs in this repo at each release; a consumer gets the files through
@@ -952,10 +952,12 @@ when `components.json` is missing or malformed.
 What is decided now is in the [compendium](docs/adr/README.md), one page per
 question: what gets scored, how complexity is counted, baselines and
 loosening, components and setup, how standards are made, and code structure.
-Each decision was made in a numbered ADR, kept as accepted in
-[docs/adr/archive/](docs/adr/archive/). A change is a new ADR or a dated
-addendum there, and the same pull request updates the compendium page
-([ADR-012](docs/adr/archive/ADR-012-decisions-compendium.md)).
+It is the only reference for current policy: a change edits its page in
+place, in a pull request that says why, and adds one line to the
+[decision log](docs/adr/archive/decision-log.md). The numbered ADRs in
+[docs/adr/archive/](docs/adr/archive/) are frozen history; no new ADR or
+addendum is written
+([how a decision is recorded](docs/adr/how-standards-are-made.md#how-a-decision-is-recorded)).
 
 | ADR | Decides |
 |---|---|

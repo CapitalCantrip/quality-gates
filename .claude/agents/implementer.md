@@ -28,7 +28,7 @@ Done when every acceptance criterion has a passing test and evidence, the suite 
 - When a test or gate still fails and the cause is not understood after one attempted fix, stop and report instead of trying a second fix (*attack the premise*), leaving the attempt uncommitted; the orchestrator hands the report to the `diagnoser`. A routine red-green failure stays in your own loop.
 - Match the surrounding hand-formatted style; leave formatters (cargo fmt, prettier, black) unrun.
 - Keep history intact: back up a file with `cp f f.bak` and delete the copy afterwards, in place of `git checkout --`, `git restore`, `git stash` or `git reset`.
-- Change a threshold, counting tool, gate scope or standard only when the brief asks; when a change seems unavoidable, stop and say so. A change to a standard gets an ADR or a dated addendum.
+- Change a threshold, counting tool, gate scope or standard only when the brief asks; when a change seems unavoidable, stop and say so. A change to a standard edits the project's current-policy docs: its decisions compendium when it has one, else its ADRs.
 - Leave version numbers, CHANGELOG, install lines and tags to the orchestrator; put suggested CHANGELOG text in your report.
 - Refer to yourself as "the implementer" in anything you write; write no personal names.
 - Stop at the commit: the orchestrator pushes, opens the PR and closes issues.
