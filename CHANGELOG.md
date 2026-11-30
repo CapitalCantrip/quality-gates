@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.17.0 — 2026-11-30
+
+**On bumping the pin,** do these in order; one pull request can carry them all.
+
+1. Reinstall with the new tag (the README's install line).
+2. Run `qg-skills` and commit `.claude/` (the skills, including the new
+   `/module-map`, and `.claude/agents/`).
+3. Run `setup-standards` (or `qg-agent-docs`) so a `CODING_STANDARDS.md`
+   scaffold is written where none exists (#304, #305); an edited one is kept.
+
 - **Edited upstream skills are now adapted skills: ours, watched for ideas (#325).** `implement`, `implement-spec`, `tdd`, `review-against-spec`, `to-tickets`, `retro` and `setup-standards`, and the pstack principles, are no longer redone by hand on each upstream update. `qg-upstream` reports copies to replace under *Replace* and upstream changes to adapted skills under *Consider*, and `qg-upstream --compare <skill>` prints how an adapted skill differs from the newest upstream version. `setup-standards` now carries `LICENSE-mattpocock`. Run `qg-skills` and commit `.claude/`.
 - **The `reviewer` reads a project's current-policy docs, not its archived ADRs (#329).** It reads the page of the project's decisions compendium that the change touches, or its ADRs when it has no compendium, treats archived ADRs and a decision log as history, and reports docs that disagree with the current-policy docs or the code. The `implementer` records a change to a standard there instead of writing an ADR addendum. Run `qg-skills` and commit `.claude/agents/`.
 - **A new core skill, `/module-map`, settles a build's modules before tickets are cut (#122, ADR-014).** It runs after `/to-spec` and before `/to-tickets` on a build of four or more tickets, or one that runs tickets in parallel. It posts the build's map as a `## Module map` comment on the spec issue, in sections (Modules, Seams, Tested interface, Small pieces, Choices) closing with the **Skeleton ticket** line, records the builder's agreement as a reply on the issue, and then updates the project's module map file (the one its `CLAUDE.md`, `AGENTS.md` or decisions index names, else `docs/module-map.md`) and `GLOSSARY.md`. The file has an **Outside the map** section for folders it does not govern. `/to-tickets` picks the map up when it is given the spec issue's number. The size rule's largest route now names it. Run `qg-skills` and commit `.claude/`.
