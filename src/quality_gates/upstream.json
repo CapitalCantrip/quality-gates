@@ -5,12 +5,6 @@
       "commit": "f6abdeb8dd2a9be64f924ab44c7af374cb76726d",
       "kind": "copy",
       "files": {
-        "skills/engineering/setup-matt-pocock-skills/domain.md": "src/quality_gates/agent_doc_templates/domain.md",
-        "skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md": "src/quality_gates/agent_doc_templates/issue-tracker-github.md",
-        "skills/engineering/setup-matt-pocock-skills/issue-tracker-gitlab.md": "src/quality_gates/agent_doc_templates/issue-tracker-gitlab.md",
-        "skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md": "src/quality_gates/agent_doc_templates/issue-tracker-local.md",
-        "skills/engineering/setup-matt-pocock-skills/triage-labels.md": "src/quality_gates/agent_doc_templates/triage-labels.md",
-        "LICENSE": "src/quality_gates/agent_doc_templates/LICENSE",
         "skills/engineering/wayfinder/SKILL.md": "src/quality_gates/skills/wayfinder/SKILL.md",
         "skills/engineering/wayfinder/agents/openai.yaml": "src/quality_gates/skills/wayfinder/agents/openai.yaml",
         "skills/engineering/grill-with-docs/SKILL.md": "src/quality_gates/skills/grill-with-docs/SKILL.md",
@@ -79,7 +73,13 @@
         "skills/engineering/tdd/mocking.md": "src/quality_gates/skills/tdd/mocking.md",
         "skills/engineering/tdd/tests.md": "src/quality_gates/skills/tdd/tests.md",
         "skills/engineering/retro/agents/openai.yaml": "src/quality_gates/skills/retro/agents/openai.yaml",
-        "skills/engineering/code-review/agents/openai.yaml": "src/quality_gates/skills/review-against-spec/agents/openai.yaml"
+        "skills/engineering/code-review/agents/openai.yaml": "src/quality_gates/skills/review-against-spec/agents/openai.yaml",
+        "skills/engineering/setup-matt-pocock-skills/domain.md": "src/quality_gates/agent_doc_templates/domain.md",
+        "skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md": "src/quality_gates/agent_doc_templates/issue-tracker-github.md",
+        "skills/engineering/setup-matt-pocock-skills/issue-tracker-gitlab.md": "src/quality_gates/agent_doc_templates/issue-tracker-gitlab.md",
+        "skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md": "src/quality_gates/agent_doc_templates/issue-tracker-local.md",
+        "skills/engineering/setup-matt-pocock-skills/triage-labels.md": "src/quality_gates/agent_doc_templates/triage-labels.md",
+        "LICENSE": "src/quality_gates/agent_doc_templates/LICENSE"
       }
     },
     {

@@ -8,7 +8,7 @@ by contrast, stays word for word and is replaced when upstream changes.
 Each page below sums up how one adapted skill differs from upstream in what it
 does, with the reason for each difference, and names the upstream commit it
 was last compared against. A pull request that changes an adapted skill
-updates its page. For the full text side by side, run
+updates its page. For the diff from upstream's newest version to ours, run
 `qg-upstream --compare <skill>`.
 
 A copy becomes adapted in the pull request that first edits it: move its files

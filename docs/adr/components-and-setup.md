@@ -143,7 +143,7 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   `retro` and `setup-standards`, and the pstack principles in `standards`;
   each has a page in [docs/adapted/](../adapted/README.md) naming the upstream
   commit it was last compared against, and `qg-upstream --compare <skill>`
-  prints the full text side by side. `qg-upstream` reports copies under
+  prints the diff from upstream's newest version to ours. `qg-upstream` reports copies under
   *Replace* and adapted skills under *Consider*, where an agent proposes
   *borrow* or *skip* for each upstream change and the builder decides.
   **Why:** redoing every edit by hand on each upstream update cost more than

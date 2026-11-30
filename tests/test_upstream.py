@@ -93,6 +93,15 @@ class Upstream(unittest.TestCase):
         self.assertLess(out.index("## Replace:"), out.index("## Consider:"))
         self.assertLess(out.index(upstream.REPLACE), out.index(upstream.CONSIDER))
 
+    def test_the_instructions_come_before_the_diffs_so_cutting_a_long_report_keeps_them(self):
+        self.recorded(ADAPTED, COPY)
+        _, out = self.check(FakeGitHub(NEW, {**TDD_CHANGED, **DOMAIN_CHANGED}))
+        self.assertLess(out.index(upstream.CONSIDER), out.index("## Replace:"))
+
+    def test_replace_says_how_to_decline_an_update_and_consider_asks_for_a_one_line_summary_of_each_change(self):
+        self.assertIn("decline an update, move `commit` alone in a PR that says why", upstream.REPLACE)
+        self.assertIn("sum it up in one line", upstream.CONSIDER)
+
     def test_compare_prints_each_file_of_an_adapted_skill_from_upstream_head_to_ours(self):
         self.recorded(COPY, ADAPTED)
         (self.root / "src/skills/tdd").mkdir(parents=True)
@@ -110,6 +119,29 @@ class Upstream(unittest.TestCase):
         self.recorded(COPY, ADAPTED)
         code, out = self.check(FakeGitHub(NEW, {}), ["--compare", "domain"])
         self.assertEqual((code, out), (4, "qg-upstream: 'domain' is not an adapted skill in record.json\n"))
+
+    def test_compare_names_a_file_upstream_has_deleted(self):
+        self.recorded(ADAPTED)
+        (self.root / "src/skills/tdd").mkdir(parents=True)
+        (self.root / "src/skills/tdd/SKILL.md").write_text("red\n")
+        (self.root / "src/skills/tdd/tests.md").write_text("t")
+        code, out = self.check(FakeGitHub(NEW, {(NEW, "skills/tdd/SKILL.md"): "red\n"}), ["--compare", "tdd"])
+        self.assertEqual(code, 0)
+        self.assertIn("`skills/tdd/tests.md`: removed upstream", out)
+
+    def test_compare_outside_a_checkout_names_each_missing_file_instead_of_crashing(self):
+        self.recorded(ADAPTED)
+        code, out = self.check(FakeGitHub(NEW, TDD_CHANGED), ["--compare", "tdd"])
+        self.assertEqual(code, 0)
+        self.assertIn("`src/skills/tdd/SKILL.md`: not found here; run `--compare` from a checkout of quality-gates", out)
+
+    def test_compare_of_an_empty_name_exits_4_rather_than_printing_the_whole_report(self):
+        self.recorded(ADAPTED)
+        code, out = self.check(FakeGitHub(NEW, TDD_CHANGED), ["--compare", ""])
+        self.assertEqual((code, out), (4, "qg-upstream: '' is not an adapted skill in record.json\n"))
+
+    def test_an_agent_doc_template_belongs_to_setup_standards(self):
+        self.assertEqual(upstream.skill_of("src/quality_gates/agent_doc_templates/domain.md"), "setup-standards")
 
     def test_a_file_deleted_upstream_is_reported_as_removed(self):
         files = {(OLD, "skills/domain.md"): "d", (OLD, "skills/labels.md"): "l", (NEW, "skills/labels.md"): "l"}
@@ -144,6 +176,10 @@ class ShippedRecord(unittest.TestCase):
     def test_every_skill_we_have_edited_is_adapted(self):
         self.assertTrue({"implement", "implement-spec", "tdd", "review-against-spec", "to-tickets", "retro",
                          "setup-standards", "standards"} <= skills_of("adapted"))
+
+    def test_the_edited_github_issue_tracker_template_is_adapted_so_an_update_cannot_overwrite_it(self):
+        adapted = {local for source in manifest.load_sources() if source.kind == "adapted" for local in source.files.values()}
+        self.assertIn("src/quality_gates/agent_doc_templates/issue-tracker-github.md", adapted)
 
     def test_every_adapted_skill_has_a_differences_page_naming_the_upstream_commit_it_was_last_compared_against(self):
         for source in manifest.load_sources():

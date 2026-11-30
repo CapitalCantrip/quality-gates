@@ -161,6 +161,12 @@ differ. `qg` is a dispatcher with no logic of its own: every new command is a
 `qg` subcommand. Decided, not built yet: the old command names fold into
 `qg <name>` (quality-gates#138).
 
+`upstream` is `qg-upstream`: it asks GitHub what changed in the files
+`upstream.json` records and sorts them into copies to replace and adapted
+skills to consider. It reads the record only through `manifest`, and
+`--compare` is the one place it reads an adapted skill's files from this
+checkout.
+
 ## Outside the map
 
 No folder is outside the map.

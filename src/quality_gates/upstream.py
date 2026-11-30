@@ -22,12 +22,13 @@ HEADINGS = {"copy": "Replace", "adapted": "Consider"}
 
 REPLACE = (
     "**Replace:** each file under *Replace* is a word-for-word copy. Replace it with the new upstream file, set "
-    "`commit` for that source in `src/quality_gates/upstream.json` to the new head, and release it through a PR."
+    "`commit` for that source in `src/quality_gates/upstream.json` to the new head, and release it through a PR. To "
+    "decline an update, move `commit` alone in a PR that says why."
 )
 
 CONSIDER = (
     "**Consider:** each file under *Consider* belongs to an adapted skill, ours, started from upstream; nothing "
-    "has to be redone. For each change, propose *borrow* or *skip* to the builder with a reason in plain words, "
+    "has to be redone. For each change, sum it up in one line, propose *borrow* or *skip* to the builder with a reason in plain words, "
     "and record each decision on this issue. Borrow what the builder approves through a normal PR that also "
     "updates the skill's page in `docs/adapted/`. Once every change is decided, set `commit` for that source to "
     "the new head and name it on each of that source's `docs/adapted/` pages, so the next run starts from there."
@@ -112,17 +113,25 @@ def report(sources, fetch):
         if changes:
             found[source.kind].append(section(source, head, changes))
     instructions = {"copy": REPLACE, "adapted": CONSIDER}
-    return found["copy"] + found["adapted"] + [instructions[kind] for kind in HEADINGS if found[kind]]
+    return [instructions[kind] for kind in HEADINGS if found[kind]] + found["copy"] + found["adapted"]
+
+
+TEMPLATES_SKILL = {"agent_doc_templates": "setup-standards"}
 
 
 def skill_of(local):
     parts = Path(local).parts
-    return parts[parts.index("skills") + 1] if "skills" in parts[:-1] else None
+    if "skills" in parts[:-1]:
+        return parts[parts.index("skills") + 1]
+    return next((TEMPLATES_SKILL[part] for part in parts[:-1] if part in TEMPLATES_SKILL), None)
 
 
 def compared_file(source, path, local, head, fetch, root):
     theirs = fetch(RAW.format(repo=source.repo, ref=head, path=path))
-    ours = (root / local).read_text(encoding="utf-8")
+    ours_path = root / local
+    if not ours_path.is_file():
+        return f"`{local}`: not found here; run `--compare` from a checkout of quality-gates"
+    ours = ours_path.read_text(encoding="utf-8")
     if theirs == ours:
         return f"`{path}`: the same as upstream"
     if theirs is None:
@@ -211,7 +220,7 @@ def main(argv=None, record_path=UPSTREAM_PATH, fetch=github_fetch, components_pa
         print(f"qg-upstream: {error}", file=sys.stderr)
         sys.exit(BROKEN_EXIT)
     try:
-        if arguments.compare:
+        if arguments.compare is not None:
             compare(sources, arguments.compare, fetch, root, record_path)
         sections = report(sources, fetch)
     except FetchError as error:
