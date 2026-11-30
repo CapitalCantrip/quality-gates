@@ -140,6 +140,10 @@ class ReadingLiteralsWithABodyOnTheLinesBelow(unittest.TestCase):
         reading = code_reader.read("cat <<END \\\n  # why\n# body\nEND\n", BODIED)
         self.assertEqual([(c.text, c.start) for c in reading.comments], [("# why", 2)])
 
+    def test_a_backslash_ending_a_comment_on_the_opening_line_does_not_join_the_next_line(self):
+        reading = code_reader.read("cat <<END # why \\\n# body\nEND\n# after\n", BODIED)
+        self.assertEqual([(c.text, c.start) for c in reading.comments], [("# why \\", 1), ("# after", 4)])
+
     def test_a_body_that_never_ends_leaves_its_opening_as_code(self):
         reading = code_reader.read("cat <<END\n# why\n", BODIED)
         self.assertEqual(reading.comments, (Comment("line", "# why", 2, 2),))
