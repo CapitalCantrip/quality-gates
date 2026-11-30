@@ -1,5 +1,6 @@
 import argparse
 import difflib
+import re
 import sys
 from pathlib import Path
 
@@ -10,6 +11,10 @@ from quality_gates.manifest import BROKEN_EXIT, BrokenFileError, load_components
 TEMPLATES = Path(__file__).parent / "agent_doc_templates"
 AGENT_SKILLS_HEADING = "## Agent skills"
 GATES_PLACEHOLDER = "{gates}"
+FORMAT_PLACEHOLDER = "{format}"
+REVIEW_CHECKS_PAGE = Path(__file__).parent / "skills" / "standards" / "review-checks.md"
+PROJECT_RULES_HEADING = "## The project's rules\n\n"
+MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 NO_GATE_COULD = "none could"
 GITHUB = "github"
 
@@ -76,6 +81,8 @@ def diff(old, new, name):
 
 
 def customised(have, base, template, name):
+    if name == project_files.CODING_STANDARDS.name:
+        return "customised by you; kept as it is", ""
     if base == template:
         return "customised by you; the template has not changed", ""
     if base is None:
@@ -124,15 +131,29 @@ def add_pull_requests_section(root, lines):
 def problem_with(root, name):
     if name == project_files.ESCAPED_TEMPLATE:
         return project_files.escaped_template_problem(root)
+    if name == project_files.CODING_STANDARDS:
+        return project_files.coding_standards_problem(root)
     return project_files.planned_file_problem(root, name)
+
+
+def project_rules_format():
+    page = REVIEW_CHECKS_PAGE.read_text(encoding="utf-8")
+    paragraph = page.split(PROJECT_RULES_HEADING, 1)[1].split("\n\n", 1)[0]
+    return MARKDOWN_LINK.sub(r"\1", paragraph)
+
+
+def filled(name, template, gates):
+    if name == project_files.ESCAPED_TEMPLATE:
+        return template.replace(GATES_PLACEHOLDER, gate_options(gates))
+    if name == project_files.CODING_STANDARDS:
+        return template.replace(FORMAT_PLACEHOLDER, project_rules_format())
+    return template
 
 
 def settle(root, name, template, gates, problem):
     if problem:
         return f"not written; {problem}", ""
-    if name == project_files.ESCAPED_TEMPLATE:
-        template = template.replace(GATES_PLACEHOLDER, gate_options(gates))
-    return reconcile(root, name, template)
+    return reconcile(root, name, filled(name, template, gates))
 
 
 def run(root, tracker, templates=TEMPLATES, gates=()):
@@ -151,7 +172,7 @@ def build_parser():
         prog="qg-agent-docs",
         description="Write docs/agents/ from Matt Pocock's setup templates, write the PR template, and add the Agent skills "
                     "block to CLAUDE.md. Never overwrites a file you edited; shows the template's "
-                    "changes instead.",
+                    "changes instead, except for CODING_STANDARDS.md, which is kept and reported in one line.",
     )
     parser.add_argument("--tracker", choices=sorted(TRACKER_SUMMARIES), required=True)
     parser.add_argument("--root", type=Path, help="default: the top of the git repository")

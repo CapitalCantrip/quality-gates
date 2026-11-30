@@ -145,6 +145,13 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   again, is the upgrade after a pin bump: it changes nothing already correct
   and ends with a report accounting for every step.
   ([ADR-002](archive/ADR-002-engineering-standards.md#setting-up-a-project-one-command))
+- **It also gives a project a `CODING_STANDARDS.md`** at the root when it has
+  none, written by `qg-agent-docs` from a heading and the format paragraph of
+  the `standards` skill's *review checks* page. A file the project edited is
+  kept byte for byte, and `qg setup` writes none. When the file is created, the
+  skill tells the builder once to move the rules only a review checks out of
+  `CLAUDE.md` into it.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **On GitHub it also gives a project the escape log:** the `escaped` label, created by
   the skill with `gh label create` when missing, and
   `.github/ISSUE_TEMPLATE/escaped.md`, written by `qg-agent-docs` with the

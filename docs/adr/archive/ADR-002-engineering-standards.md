@@ -530,8 +530,7 @@ line here, and the pages it names in the `standards` skill.
   whole diff against the full file once, before it commits, naming the rules
   in its report. `to-tickets` has each ticket name its *Rules to watch*, none
   when the project has no `CODING_STANDARDS.md` (ADR-003's addendum of the
-  same date records the change to the copied skill). The scaffold that gives a
-  consumer the file is #305.
+  same date records the change to the copied skill).
 
   **Decided by the builder, 2026-11-30.** The baseline is the review checks and
   the reviewable principles; outside sources (Google's review guide, "parse,
@@ -550,3 +549,17 @@ line here, and the pages it names in the `standards` skill.
   the citations of a rule the ticket did not name. When that count stays
   high, the `implementer` reads the whole file at the start instead of only
   the named rules.
+- **#305: a consumer gets a `CODING_STANDARDS.md` when it has none, and what it
+  edited is never overwritten.** Built: `qg-agent-docs` writes the file at the
+  project root from a template of a heading and a `{format}` placeholder, and
+  fills the placeholder from the first paragraph of the *review checks* page's
+  *project's rules* section, with its links turned into plain text, so the
+  format has one home, the page, and the file cannot drift from it. An
+  unedited file follows the page when it changes. A project's own file is
+  kept byte for byte and reported in one line, with no diff against the
+  template. Nothing is written when the file or its record is a link leading
+  outside the project or nowhere, is a folder, cannot be read as text, or
+  another file in the root has the same name in other letter case.
+  `/setup-standards` tells the builder once, in the run that reports
+  `CODING_STANDARDS.md: created`, to move the rules only a review checks out of
+  `CLAUDE.md` into the file; it moves none itself and writes none.
