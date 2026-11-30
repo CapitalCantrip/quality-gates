@@ -132,7 +132,7 @@ No row is a module or part of the registry
 ([ADR-011 addendum 2026-11-29](archive/ADR-011-code-structure.md#addendum-2026-11-29-typescript-and-swift-comment-syntax-lives-beside-the-code-reader)). A literal
 with interpolation, such as TypeScript's `${}` or Swift's `\( )`, names its
 bracket pair and the pattern that reads the literal on after the closing
-bracket; the reader reads the code between the brackets as code. From sprint
+bracket; the reader reads the code between the brackets as code. Since sprint
 3c (quality-gates#223, #303), the rest of a heredoc opener's line is read by
 the reader's own token scan, so quotes, comments and continuations there are
 read as they are anywhere else; there is no second shell reader. Python keeps

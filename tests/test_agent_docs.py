@@ -5,6 +5,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from quality_gates import agent_docs, project_files
 
@@ -547,6 +548,15 @@ class ShippedCodingStandards(unittest.TestCase):
             self.assertIn(sentence, text)
         self.assertNotIn("](", text)
         self.assertNotIn("{format}", text)
+
+    def test_an_unedited_scaffold_follows_the_review_checks_page_when_its_format_paragraph_changes(self):
+        self.run_tool()
+        page = self.repo / "page.md"
+        page.write_text(f"{agent_docs.PROJECT_RULES_HEADING}A changed format paragraph.\n\nMore.\n", encoding="utf-8")
+        with mock.patch.object(agent_docs, "REVIEW_CHECKS_PAGE", page):
+            out = self.run_tool()
+        self.assertEqual(self.file.read_text(encoding="utf-8"), "# Coding standards\n\nA changed format paragraph.\n")
+        self.assertIn("CODING_STANDARDS.md: updated to the new template; you had not edited it", out)
 
 
 if __name__ == "__main__":
