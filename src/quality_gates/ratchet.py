@@ -1,4 +1,3 @@
-import errno
 import json
 import os
 import sys
@@ -10,10 +9,10 @@ from typing import Callable, Optional, Union
 
 from quality_gates import project_files
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError, Untagged, shown, write_utf8
+from quality_gates.project_files import is_there
 from quality_gates.real_path import real_path
 
 KEY_SEPARATOR = "::"
-NOT_THERE = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
 MISSING_BASELINE = "No baseline at {}. Run with --update to create one."
 BAD_BASELINE = "bad baseline {}: {}"
 NOT_AN_OBJECT = "must be an object, got {}"
@@ -276,16 +275,6 @@ def stored_to_write(file: Path, updating: bool, rerecording: bool, out=None) -> 
     if updating and stored is None and not rerecording:
         refuse_recreating(file, out)
     return stored
-
-
-def is_there(file: Path) -> bool:
-    try:
-        file.stat()
-    except OSError as error:
-        if error.errno in NOT_THERE:
-            return False
-        raise
-    return True
 
 
 def stored_baseline(file: Path, updating: bool, out=None) -> Optional[dict]:

@@ -1,3 +1,4 @@
+import errno
 import filecmp
 import json
 import os
@@ -460,6 +461,16 @@ def read_kept(root, name):
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 
+def is_there(file: Path) -> bool:
+    try:
+        file.stat()
+    except OSError as error:
+        if error.errno in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP):
+            return False
+        raise
+    return True
+
+
 def write_kept(root, name, text):
     path = root / name
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -490,11 +501,12 @@ def leads_outside(root, name):
     shown = name.as_posix()
     try:
         inside = path.resolve().is_relative_to(root.resolve())
+        dangling = inside and not is_there(path) and path.is_symlink()
     except (OSError, RuntimeError):
         return f"{shown} cannot be resolved"
     if not inside:
         return f"{shown} leads outside the project"
-    if path.is_symlink() and not path.exists():
+    if dangling:
         return f"{shown} is a link that leads nowhere"
     return None
 
@@ -506,14 +518,19 @@ def planned_file_problem(root, name):
 
 def not_a_folder(root, folder):
     path = root / folder
-    return f"{folder.as_posix()} is not a folder" if path.exists() and not path.is_dir() else None
+    try:
+        if is_there(path) and not path.is_dir():
+            return f"{folder.as_posix()} is not a folder"
+    except OSError:
+        return f"{folder.as_posix()} cannot be read"
+    return None
 
 
 def unusable_file(root, name):
     path = root / name
-    if path.exists() and not path.is_file():
-        return f"{name.as_posix()} is not a file"
     try:
+        if is_there(path) and not path.is_file():
+            return f"{name.as_posix()} is not a file"
         read_kept(root, name)
     except (UnicodeDecodeError, OSError):
         return f"{name.as_posix()} cannot be read as text"
@@ -538,8 +555,11 @@ def write_instruction_file(root, text):
 
 def file_state(root, name):
     path = root / name
-    if not path.exists():
-        return MISSING
+    try:
+        if not is_there(path):
+            return MISSING
+    except OSError:
+        return UNREADABLE
     return READABLE if path.is_file() and os.access(path, os.R_OK) else UNREADABLE
 
 
@@ -904,7 +924,7 @@ def language_of_listed(root, name):
 
 def marker_files(root, scope):
     return [(language.name, marker) for language in languages.REGISTERED for marker in language.markers
-            if marker in scope.listed and not excluded_by(marker, scope.excluded) and (Path(root) / marker).exists()]
+            if marker in scope.listed and not excluded_by(marker, scope.excluded) and is_there(Path(root) / marker)]
 
 
 def detected_languages(root, scope=None):
@@ -995,7 +1015,11 @@ def on_disk_case(path):
 
 def files_in_scope(paths: list, root=None) -> tuple:
     for path in paths:
-        if not Path(path).exists():
+        try:
+            present = is_there(Path(path))
+        except OSError as error:
+            raise ToolError(str(error)) from error
+        if not present:
             raise ToolError(f"path not found: {path}")
     paths = [on_disk_case(Path(path)) for path in paths]
     scope = scope_of(root_for(paths, root))
@@ -1370,8 +1394,11 @@ def choice_from(data, where=CHOICE_FILE):
 
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
-    if not path.exists():
-        return None
+    try:
+        if not is_there(path):
+            return None
+    except OSError as error:
+        raise BrokenFileError(f"{path}: cannot be read: {error.strerror}") from error
     return choice_from(read_json(path))
 
 
