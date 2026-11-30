@@ -35,7 +35,7 @@ COMPONENTS = {
         ],
     }],
 }
-SOURCES = {"sources": [{"repo": "someone/skills", "commit": "a" * 40, "copied": "verbatim",
+SOURCES = {"sources": [{"repo": "someone/skills", "commit": "a" * 40, "kind": "copy",
                         "files": {"skills/domain.md": "src/domain.md"}}]}
 
 
@@ -323,8 +323,12 @@ class MalformedManifest(unittest.TestCase):
         self.assertEqual(message, "components.json: component 'risk': part skill 'crap' is listed twice")
 
     def test_a_source_missing_a_field_fails_naming_the_source_and_the_field(self):
-        message = self.rejected(changed(SOURCES, lambda d: d["sources"][0].pop("copied")), manifest.sources_from)
-        self.assertEqual(message, "upstream.json: source 1: missing field 'copied'")
+        message = self.rejected(changed(SOURCES, lambda d: d["sources"][0].pop("kind")), manifest.sources_from)
+        self.assertEqual(message, "upstream.json: source 1: missing field 'kind'")
+
+    def test_a_source_whose_kind_is_neither_copy_nor_adapted_fails_naming_the_kind(self):
+        message = self.rejected(changed(SOURCES, lambda d: d["sources"][0].update(kind="verbatim")), manifest.sources_from)
+        self.assertEqual(message, "upstream.json: source 1: unknown source copy kind 'verbatim'")
 
     def test_a_record_without_sources_fails(self):
         self.assertEqual(self.rejected({}, manifest.sources_from), "upstream.json: missing field 'sources'")

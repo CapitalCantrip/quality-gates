@@ -21,8 +21,18 @@ _Avoid_: version, dependency
 
 **Upstream**:
 A published body of work this repo copies and adapts text from, such as Matt
-Pocock's skills or Lauren Tan's pstack; watched for changes and re-copied here.
+Pocock's skills or Lauren Tan's pstack; watched for changes: copies are
+replaced, adapted skills are reviewed for ideas.
 _Avoid_: vendor, source
+
+**Copy**:
+An upstream file shipped word for word; replaced when upstream changes.
+_Avoid_: verbatim copy, vendored file
+
+**Adapted skill**:
+A skill of ours that started from an upstream skill; upstream's later changes
+to it are reviewed for ideas to borrow, never redone.
+_Avoid_: fork, changed copy, vendored skill
 
 **Dependency**:
 An outside tool a component runs but this repo does not copy, such as radon or

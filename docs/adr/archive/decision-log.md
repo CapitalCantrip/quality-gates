@@ -5,3 +5,4 @@ few words and the pull request. History, never policy: no rule is read from
 this file and no review checks against it.
 
 - 2026-11-30 · [How standards are made](../how-standards-are-made.md#how-a-decision-is-recorded) · the compendium is the only reference; no new ADRs or addenda; this log starts · quality-gates#329
+- 2026-11-30 · [Components and setup](../components-and-setup.md#shipped-skills) · edited upstream skills become adapted skills: ours, watched for ideas, not redone · quality-gates#325

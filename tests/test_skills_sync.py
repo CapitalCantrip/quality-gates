@@ -326,8 +326,7 @@ class SkillsSync(unittest.TestCase):
         copied = {Path(local).parts[3] for source in manifest.load_sources()
                   if source.repo == "mattpocock/skills"
                   for local in source.files.values() if "/skills/" in local}
-        copied.discard("setup-standards")
-        self.assertEqual(len(copied), 23)
+        self.assertEqual(len(copied), 24)
         for name in copied:
             self.assertTrue((skills_sync.SHIPPED / name / "LICENSE-mattpocock").is_file(), name)
 
