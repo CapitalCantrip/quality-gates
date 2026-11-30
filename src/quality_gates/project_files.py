@@ -942,9 +942,16 @@ def language_of_listed(root, name):
     return languages.language_of_file(name) or folder or language_of_code_file(root, name)
 
 
+def marker_is_there(root, marker):
+    try:
+        return is_there(Path(root) / marker)
+    except OSError as error:
+        raise ToolError(f"{marker}: cannot be read: {error.strerror}") from error
+
+
 def marker_files(root, scope):
     return [(language.name, marker) for language in languages.REGISTERED for marker in language.markers
-            if marker in scope.listed and not excluded_by(marker, scope.excluded) and is_there(Path(root) / marker)]
+            if marker in scope.listed and not excluded_by(marker, scope.excluded) and marker_is_there(root, marker)]
 
 
 def detected_languages(root, scope=None):

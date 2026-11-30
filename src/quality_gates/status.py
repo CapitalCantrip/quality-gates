@@ -384,7 +384,11 @@ def main(argv=None, root=None, source=skills_sync.SHIPPED, hooks=project_files.H
     except BrokenFileError as error:
         print(f"qg status: {error}", file=sys.stderr)
         return BROKEN_EXIT
-    project = project_at(root, source, hooks, agents)
-    report = build_report(project, manifest, choice)
+    try:
+        project = project_at(root, source, hooks, agents)
+        report = build_report(project, manifest, choice)
+    except ToolError as error:
+        print(f"qg status: {error}", file=sys.stderr)
+        return TOOL_ERROR_EXIT
     print(json.dumps(report, indent=2) if args.json else render_table(report))
     return 0

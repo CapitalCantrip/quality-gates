@@ -70,8 +70,9 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(self.root / name):
             self.assertEqual(project_files.leads_outside(self.root, name), f"{name} cannot be resolved")
 
-    def test_an_inaccessible_marker_is_not_skipped(self):
+    def test_an_inaccessible_marker_stops_detection_with_a_tool_error_naming_it(self):
         marker = "pyproject.toml"
         scope = SimpleNamespace(listed={marker}, excluded=())
-        with deny_stat(self.root / marker), self.assertRaisesRegex(PermissionError, "Permission denied"):
+        with deny_stat(self.root / marker), \
+                self.assertRaisesRegex(ToolError, "^pyproject.toml: cannot be read: Permission denied$"):
             project_files.marker_files(self.root, scope)
