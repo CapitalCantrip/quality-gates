@@ -355,10 +355,10 @@ def skill_page(name):
 
 
 class FixOrder(unittest.TestCase):
-    def test_no_shipped_skill_tells_an_agent_to_extract_helpers_in_advance_or_as_the_first_fix(self):
-        for path in SKILLS.rglob("*.md"):
+    def test_no_shipped_skill_or_agent_tells_an_agent_to_extract_helpers_in_advance_or_as_the_first_fix(self):
+        for path in (*SKILLS.rglob("*.md"), *AGENTS.rglob("*.md")):
             found = SPLIT_IN_ADVANCE.search(flat(path.read_text(encoding="utf-8")))
-            self.assertIsNone(found, f"{path.relative_to(SKILLS)}: {found and found.group(0)}")
+            self.assertIsNone(found, f"{path.relative_to(ROOT)}: {found and found.group(0)}")
 
     def test_each_gate_skill_points_at_the_fix_order_for_its_refactor_advice(self):
         for name in GATE_SKILLS:
@@ -575,11 +575,10 @@ class TheReviewerReadsTheProjectRules(unittest.TestCase):
         self.assertNotIn("the ADRs the issues touch", first)
         self.assertIn("Open an ADR only when a finding turns on it", first)
 
-    def test_the_reviewer_opens_the_adr_a_changed_sentence_may_disagree_with_because_step_six_makes_that_a_finding(self):
+    def test_the_reviewer_opens_the_adr_a_changed_sentence_names_or_decides_because_step_six_checks_the_docs_against_the_adrs(self):
         steps = agent_steps("reviewer.md")
-        self.assertIn("a sentence that may disagree with an ADR (step 6) included", steps[0])
-        self.assertIn("ADR", steps[5])
-        self.assertIn("**hard**", steps[5])
+        self.assertIn("or when a changed sentence in a doc, skill, README or CHANGELOG names or decides it (step 6)", steps[0])
+        self.assertIn("Check that docs, skills, README, CHANGELOG and ADRs agree with each other and with the code", steps[5])
 
     def test_the_reviewer_takes_no_rules_from_claude_md(self):
         first = agent_steps("reviewer.md")[0]

@@ -536,7 +536,7 @@ file-level record `qg-upstream` reads.
 | `prototype` | Pocock | Builds a throwaway prototype to settle a design question; `/wayfinder` calls it |
 | `/to-spec` | Pocock | Turns the conversation into a spec on the issue tracker |
 | `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets or any build that runs tickets in parallel, and keeps the project's module map file |
-| `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on and which `CODING_STANDARDS.md` rules apply |
+| `/to-tickets` | Pocock, changed | Breaks a spec into tickets, each saying what it waits on and which `CODING_STANDARDS.md` rules apply |
 
 **Build**
 
@@ -568,7 +568,7 @@ file-level record `qg-upstream` reads.
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
 | `/triage` | Pocock | Sorts issues and labels them ready for an agent or a person |
-| `/retro` | Pocock | Looks back on a session for what to change next time |
+| `/retro` | Pocock, changed | Looks back on a session for what to change next time |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
 | `/wait-what` | Pocock | Asks the agent to re-tell its last message plainly, in the glossary's words; you type it |

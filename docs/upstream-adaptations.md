@@ -149,17 +149,25 @@ so it picks them (#229).
 - in the issue template, before `## Blocked by`, add a `## Rules to watch`
   section: "The `CODING_STANDARDS.md` rule numbers that apply, or "None".".
 
-### `retro` says who reads `CODING_STANDARDS.md`
+### `retro` says who reads and who owns `CODING_STANDARDS.md`
 
-**Why:** upstream's *Files* list says `CODING_STANDARDS.md` "is read during
-review, not implementation". Since #229 the shipped `implementer` reads the
-rules its ticket names and checks its whole diff against the file, so the
-sentence is false here.
+**Why:** upstream's *Implementation vs Review* section says the review agent
+"should be responsible for imposing coding standards, not the implementation
+agent", and its *Files* list says `CODING_STANDARDS.md` "is read during review,
+not implementation". Since #229 the shipped `implementer` reads the rules its
+ticket names and checks its whole diff against the file, so both sentences are
+false here. The reviewer still judges the diff against the rules.
 
-**How to redo:** in `src/quality_gates/skills/retro/SKILL.md`, in the *Files*
-list, replace "this file is read during review, not implementation." with "the
-reviewer reads it whole; the implementer reads the rules its ticket names and
-checks its diff against the whole file."
+**How to redo:** in `src/quality_gates/skills/retro/SKILL.md`:
+
+- in *Implementation vs Review*, replace "This means that the review agent
+  should be responsible for imposing coding standards, not the implementation
+  agent." with "This means that the review agent judges the coding standards;
+  the implementation agent checks its own diff against them but does not own
+  them.";
+- in the *Files* list, replace "this file is read during review, not
+  implementation." with "the reviewer reads it whole; the implementer reads the
+  rules its ticket names and checks its diff against the whole file."
 
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 

@@ -174,10 +174,11 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   the *review checks* page as a standards source for `review-against-spec`, and
   its report carries each check's output line. It reads `CODING_STANDARDS.md`,
   GLOSSARY.md and that page, takes no rules from CLAUDE.md, opens an ADR only
-  when a finding turns on it, and cites a broken rule by its number.
+  when a finding turns on it or a changed sentence names or decides it, and cites a broken rule by its number.
 - **The implementer reads the rules its ticket names** before it builds, and
   once the suite and gates pass, checks its whole diff against the full
-  `CODING_STANDARDS.md` before it commits, naming the rules in its report.
+  `CODING_STANDARDS.md` before it commits, and again on the merged diff after it
+  merges the base branch's tip, naming the rules in its report.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
