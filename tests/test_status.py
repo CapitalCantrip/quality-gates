@@ -692,6 +692,22 @@ class Status(unittest.TestCase):
         self.assertEqual(len(err.getvalue().splitlines()), 1)
         self.assertTrue(err.getvalue().startswith(f"qg status: {broken}: not valid JSON: "), err.getvalue())
 
+    def test_an_unreadable_language_marker_exits_2_with_one_plain_line_naming_it(self):
+        marker = self.repo / "pyproject.toml"
+        real_stat = Path.stat
+
+        def stat_file(candidate, *args, **kwargs):
+            if candidate == marker:
+                raise PermissionError(13, "Permission denied", str(marker))
+            return real_stat(candidate, *args, **kwargs)
+
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(Path, "stat", stat_file), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            code = status.main([], root=self.repo, source=self.source, hooks=self.hooks, agents=self.agents)
+        self.assertEqual((code, out.getvalue()), (2, ""))
+        self.assertEqual(err.getvalue(), "qg status: pyproject.toml: cannot be read: Permission denied\n")
+
     def test_status_leaves_the_project_unchanged(self):
         self.set_up()
         before = sorted(p.relative_to(self.repo).as_posix() for p in self.repo.rglob("*"))

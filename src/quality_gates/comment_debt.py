@@ -343,7 +343,15 @@ def reading_of(file, reader):
 
 
 def measure(root, listed):
-    return {path: reading_of(root / path, reader) for path, reader in listed.items() if (root / path).exists()}
+    measured = {}
+    for path, reader in listed.items():
+        file = root / path
+        try:
+            if project_files.is_there(file):
+                measured[path] = reading_of(file, reader)
+        except OSError:
+            measured[path] = None
+    return measured
 
 
 def debts(measured):

@@ -238,8 +238,11 @@ def failed(error, code):
 
 
 def silencer_names(root, proposal, names):
-    if project_files.silencer_baseline(root).exists():
-        return names
+    try:
+        if project_files.is_there(project_files.silencer_baseline(root)):
+            return names
+    except OSError as error:
+        raise ToolError(str(error)) from error
     return names | comment_debt.chosen_in(proposal.choice)
 
 

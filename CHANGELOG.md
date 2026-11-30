@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Files you cannot reach are reported, not treated as absent, on Python 3.14 (#285).** `comment-debt` lists such a source file as unmeasured and keeps its baseline entry; `qg status` shows such a baseline or config file as *unknown*; an unreadable `quality-gates.json` stops `qg setup`, `qg status` and the gates with "cannot be read"; a language marker such as `pyproject.toml` that cannot be read stops `qg setup` and `qg status` with "cannot be read" instead of being skipped; `cc-check` and `crap` say a path cannot be reached instead of "path not found"; `qg-agent-docs` leaves the PR and escaped-issue templates unwritten. Nothing to do on bumping the pin.
+
 ## 0.17.0 — 2026-11-30
 
 **On bumping the pin,** do these in order; one pull request can carry them all.
