@@ -554,15 +554,25 @@ class ReviewRoundsRule(unittest.TestCase):
         step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
         self.assertIn("**Review rounds** below overrides the fixing and what counts as clean", step_8)
 
-    def test_the_orchestrator_sorts_each_finding_the_reviews_report_into_hard_or_judgement_call_by_where_each_code_review_label_goes(self):
+    def test_a_finding_that_fits_a_reviewer_hard_label_is_hard_whatever_label_code_review_gave_it(self):
         rule = review_rounds_rule()
-        self.assertIn("sorts each finding the reviews report into hard or judgement call:", rule)
         self.assertIn(
-            "a pre-existing finding (in code the branch did not change) is filed as an issue and never counts as hard",
+            "sorts each finding the reviews report by the `reviewer` agent's **hard** labels, whatever label `code-review` gave it:",
             rule,
         )
-        self.assertIn("a nit is a judgement call", rule)
-        self.assertIn("an important finding is sorted by the `reviewer` agent's **hard** labels", rule)
+        self.assertIn("a finding that fits a hard label is a hard finding, any other is a judgement call", rule)
+
+    def test_only_a_fault_the_branch_neither_brought_in_nor_made_true_is_filed_as_an_issue_and_never_hard(self):
+        rule = review_rounds_rule()
+        self.assertIn(
+            "except a fault the branch neither brought in nor made true, which is filed as an issue and never counts as hard",
+            rule,
+        )
+
+    def test_the_sort_rule_has_no_blanket_answer_for_a_code_review_label(self):
+        rule = review_rounds_rule()
+        for blanket in ("in code the branch did not change", "a nit is a judgement call", "an important finding is sorted by"):
+            self.assertNotIn(blanket, rule)
 
     def test_on_a_keep_going_answer_the_open_hard_findings_are_fixed_before_the_next_round(self):
         self.assertIn(
