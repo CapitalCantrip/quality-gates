@@ -90,9 +90,10 @@ gate and leaves the file.
   give a repeated rule one home, check input once, write the missing test (for
   CRAP), and split only along a real idea that passes the deletion test. The
   five gate skills point at it and no longer advise extracting helpers.
-- **The review checks.** Every review makes the same two checks, on a page of
-  the `standards` skill: whether a changed test got weaker, and whether a split
-  was made to pass a gate. The shipped `reviewer` agent and `implement-spec`
+- **The review checks.** Every review makes each check on a page of the
+  `standards` skill. The first two: whether a changed test got weaker, and
+  whether a split was made to pass a gate; the next entry adds the reviewable
+  principles and the project's rules. The shipped `reviewer` agent and `implement-spec`
   step 7 name the page as a standards source when they run
   `review-against-spec`, which is not edited. Each check ends in an output line
   the report carries.

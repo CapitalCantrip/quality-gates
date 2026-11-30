@@ -149,6 +149,18 @@ so it picks them (#229).
 - in the issue template, before `## Blocked by`, add a `## Rules to watch`
   section: "The `CODING_STANDARDS.md` rule numbers that apply, or "None".".
 
+### `retro` says who reads `CODING_STANDARDS.md`
+
+**Why:** upstream's *Files* list says `CODING_STANDARDS.md` "is read during
+review, not implementation". Since #229 the shipped `implementer` reads the
+rules its ticket names and checks its whole diff against the file, so the
+sentence is false here.
+
+**How to redo:** in `src/quality_gates/skills/retro/SKILL.md`, in the *Files*
+list, replace "this file is read during review, not implementation." with "the
+reviewer reads it whole; the implementer reads the rules its ticket names and
+checks its diff against the whole file."
+
 ### `setup-matt-pocock-skills` is a pointer to `/setup-standards`
 
 **Why:** `/setup-standards` writes `docs/agents/` from his templates, so his

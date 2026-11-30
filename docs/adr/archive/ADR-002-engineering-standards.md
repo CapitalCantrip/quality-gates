@@ -482,8 +482,8 @@ change.
 
 Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path)
 
-Decided, not built yet. Each issue's ticket in sprint 3c (#303) fills in its
-line here, and the pages it names in the `standards` skill.
+Built in sprint 3c (#303): each bullet below says what its ticket built, and
+in which page of the `standards` skill.
 
 - **#228: a function that fails `cc-check` or `crap` is fixed in a set
   order,** on the *fix order* page; a split names a real idea, or the fix is a
@@ -503,7 +503,7 @@ line here, and the pages it names in the `standards` skill.
   correction a second time", since two rounds can find two different
   problems.
 - **#125: every review checks whether a changed test got weaker,** on the
-  *review checks* page. Built: the page holds two checks, *a test got weaker*
+  *review checks* page. Built: the page's first two checks are *a test got weaker*
   (each changed test compared with its previous version, and each accepted
   planted bug whose reason does not hold; output line "no test got weaker", or
   which did and why) and *split to pass a gate* (a new function with one

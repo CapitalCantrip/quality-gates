@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-from quality_gates import project_files
+from quality_gates import project_files, skills_sync
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
 from quality_gates.manifest import BROKEN_EXIT, BrokenFileError, load_components
 
@@ -12,7 +12,7 @@ TEMPLATES = Path(__file__).parent / "agent_doc_templates"
 AGENT_SKILLS_HEADING = "## Agent skills"
 GATES_PLACEHOLDER = "{gates}"
 FORMAT_PLACEHOLDER = "{format}"
-REVIEW_CHECKS_PAGE = Path(__file__).parent / "skills" / "standards" / "review-checks.md"
+REVIEW_CHECKS_PAGE = skills_sync.SHIPPED / "standards" / "review-checks.md"
 PROJECT_RULES_HEADING = "## The project's rules\n\n"
 MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 NO_GATE_COULD = "none could"
@@ -81,13 +81,13 @@ def diff(old, new, name):
 
 
 def customised(have, base, template, name):
-    if name == project_files.CODING_STANDARDS.name:
+    if name == project_files.CODING_STANDARDS:
         return "customised by you; kept as it is", ""
     if base == template:
         return "customised by you; the template has not changed", ""
     if base is None:
-        return "customised, with no record of the template it started from; your file against the current template:", diff(have, template, name)
-    return "customised by you, and the template has changed since; the template's change, for you to adopt or not:", diff(base, template, name)
+        return "customised, with no record of the template it started from; your file against the current template:", diff(have, template, name.name)
+    return "customised by you, and the template has changed since; the template's change, for you to adopt or not:", diff(base, template, name.name)
 
 
 def reconcile(root, name, template):
@@ -98,7 +98,7 @@ def reconcile(root, name, template):
         project_files.write_kept(root, name, template)
         project_files.write_kept(root, base_name, template)
         return status, ""
-    return customised(have, base, template, name.name)
+    return customised(have, base, template, name)
 
 
 def add_agent_skills_block(root, tracker):

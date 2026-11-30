@@ -5,6 +5,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from quality_gates import agent_docs, project_files
 
@@ -181,7 +182,7 @@ class AgentDocs(unittest.TestCase):
                 self.assertIn(f"CODING_STANDARDS.md: not written; {name} is already a coding standards file", out)
                 (self.repo / name).unlink()
 
-    def test_a_coding_standards_file_that_links_outside_the_project_is_not_written_through(self):
+    def test_a_coding_standards_file_that_links_outside_the_project_through_a_dot_dot_target_is_not_written_through(self):
         outside = self.root / "outside"
         outside.mkdir()
         (self.repo / "CODING_STANDARDS.md").symlink_to(Path("..") / "outside" / "x.md")
@@ -547,6 +548,15 @@ class ShippedCodingStandards(unittest.TestCase):
             self.assertIn(sentence, text)
         self.assertNotIn("](", text)
         self.assertNotIn("{format}", text)
+
+    def test_an_unedited_scaffold_follows_the_review_checks_page_when_its_format_paragraph_changes(self):
+        self.run_tool()
+        page = self.repo / "page.md"
+        page.write_text(f"{agent_docs.PROJECT_RULES_HEADING}A changed format paragraph.\n\nMore.\n", encoding="utf-8")
+        with mock.patch.object(agent_docs, "REVIEW_CHECKS_PAGE", page):
+            out = self.run_tool()
+        self.assertEqual(self.file.read_text(encoding="utf-8"), "# Coding standards\n\nA changed format paragraph.\n")
+        self.assertIn("CODING_STANDARDS.md: updated to the new template; you had not edited it", out)
 
 
 if __name__ == "__main__":
