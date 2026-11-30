@@ -181,7 +181,7 @@ class AgentDocs(unittest.TestCase):
                 self.assertIn(f"CODING_STANDARDS.md: not written; {name} is already a coding standards file", out)
                 (self.repo / name).unlink()
 
-    def test_a_coding_standards_file_that_links_outside_the_project_is_not_written_through(self):
+    def test_a_coding_standards_file_that_links_outside_the_project_through_a_dot_dot_target_is_not_written_through(self):
         outside = self.root / "outside"
         outside.mkdir()
         (self.repo / "CODING_STANDARDS.md").symlink_to(Path("..") / "outside" / "x.md")
