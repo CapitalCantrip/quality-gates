@@ -624,6 +624,12 @@ class TheImplementerChecksTheProjectRules(unittest.TestCase):
         self.assertNotIn("not implementation", text)
         self.assertIn("the implementer reads the rules its ticket names and checks its diff against the whole file", text)
 
+    def test_the_retro_skill_says_the_reviewer_judges_the_standards_and_the_implementer_checks_its_own_diff(self):
+        text = skill_page("retro/SKILL.md")
+        self.assertNotIn("responsible for imposing coding standards", text)
+        self.assertIn("the review agent judges the coding standards; the implementation agent checks its own diff "
+                      "against them but does not own them.", text)
+
     def test_the_implementers_report_names_the_rules_it_checked_against(self):
         self.assertIn("The `CODING_STANDARDS.md` rules you checked your diff against", agent_report("implementer.md"))
 
