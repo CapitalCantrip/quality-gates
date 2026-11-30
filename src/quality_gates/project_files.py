@@ -138,6 +138,9 @@ PASTE_THE_STEP = ("No workflow that runs on pull requests runs `qg tolerated` ye
                   "of the job that runs the gates, indented like the other steps of that job, and give the workflow's "
                   "pull_request trigger `" + RERUN_TYPES + "` so that adding or removing a label runs it again:")
 LABELS_VARIABLE = "QG_PR_LABELS"
+RUN_IT_IN_YOUR_CI = ("No workflow that runs on pull requests runs `qg tolerated` yet, and this project has no GitHub "
+                     "workflows folder: run `qg tolerated --against <base branch>` in your CI on each pull or merge "
+                     "request, with the request's labels, comma-separated, in `" + LABELS_VARIABLE + "`.")
 LABELS_ENV_LINE = LABELS_VARIABLE + ": ${{ join(github.event.pull_request.labels.*.name, ',') }}"
 RERUN_ON = frozenset({"labeled", "unlabeled"})
 TYPES_KEY = "types"
@@ -1287,6 +1290,8 @@ def workflows_running_tolerated(root):
 
 
 def tolerated_step_notes(root):
+    if not (root / WORKFLOWS).is_dir():
+        return [RUN_IT_IN_YOUR_CI]
     running = workflows_running_tolerated(root)
     if not running:
         return ["\n".join([PASTE_THE_STEP, *(STEP_INDENT + line for line in TOLERATED_STEP)])]

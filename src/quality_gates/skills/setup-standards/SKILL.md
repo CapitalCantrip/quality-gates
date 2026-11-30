@@ -345,7 +345,11 @@ Make CI enforce what the hooks enforce, plus the slow gates.
   [ci-tolerated.md](ci-tolerated.md) at the end of the steps of the job that
   runs the gates, in a workflow that runs on pull requests, and give that
   workflow's `pull_request` trigger the types the file names. `qg setup`
-  never edits a workflow; it prints the same step when none runs it.
+  never edits a workflow; it prints the same step when the project has a
+  `.github/workflows/` folder and none runs it. A project with no such folder
+  (another CI, or none) gets a plain note instead: run
+  `qg tolerated --against <base branch>` in CI on each pull or merge request,
+  with the request's labels, comma-separated, in `QG_PR_LABELS`.
 
 A project with no tests gets no CRAP step: report CRAP as **not done**, as
 step 3 says.

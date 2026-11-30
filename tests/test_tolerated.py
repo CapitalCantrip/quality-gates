@@ -273,7 +273,9 @@ class TheCiStepPassesTheLabels(unittest.TestCase):
         self.assertIn(passed, [line.strip() for line in project_files.TOLERATED_STEP])
 
     def test_the_paste_note_says_the_trigger_must_rerun_the_check_when_a_label_is_added_or_removed(self):
-        note = " ".join(project_files.tolerated_step_notes(scratch(self))[0].split())
+        root = scratch(self)
+        (root / ".github" / "workflows").mkdir(parents=True)
+        note = " ".join(project_files.tolerated_step_notes(root)[0].split())
         self.assertIn("types: [opened, synchronize, reopened, labeled, unlabeled]", note)
 
 

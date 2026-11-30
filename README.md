@@ -800,9 +800,12 @@ line, like any other tool error.
   replacing its older entries and leaving the others as they were, less any
   entry of zero, and its silencers go into the second the same way (when that
   file does not exist yet, the silencers of every chosen comment language). It never edits a CI
-  workflow: when no workflow that runs on pull requests runs `qg tolerated`
-  in a step, it prints the step to paste at the end of the steps of the job
-  that runs the gates, and `--json` lists it under `notes`. Without a choice
+  workflow: when a project with a `.github/workflows/` folder has no workflow
+  that runs on pull requests running `qg tolerated` in a step, it prints the
+  step to paste at the end of the steps of the job that runs the gates, and a
+  project with no such folder gets a plain note to run
+  `qg tolerated --against <base branch>` in CI with the request's labels in
+  `QG_PR_LABELS`; `--json` lists either under `notes`. Without a choice
   file it records what is installed as chosen, except a new comment language
   such as `no-comments-rust`: the hook, CI step and baseline it shares with
   `no-comments` never make it look installed, so it is switched on only by
