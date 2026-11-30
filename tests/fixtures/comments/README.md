@@ -7,7 +7,7 @@ One folder per comment language: `rust`, `shell`, `swift`, `typescript`, `python
 `<what>.lines-<n>[-<n>...][.xfail].<extension>` or `<what>.lines-none[.xfail].<extension>`
 
 - `<what>` is a sentence in dashes naming the case.
-- `lines-<n>-<n>` lists the line numbers, counted from 1, the file must give as comment lines: `lines-2-8` is lines 2 and 8, `lines-none` is no line. The test compares the line numbers, not how many there are.
+- `lines-<n>-<n>` lists the line numbers, counted from 1, the file must give as comment lines: `lines-2-8` is lines 2 and 8, `lines-none` is no line. List them in increasing order, none twice; the test refuses a name that does not. The test compares the line numbers, not how many there are.
 - Two files whose names differ only in punctuation (`a-b` and `a_b`) become the same test, so the corpus test refuses them.
 - `.xfail` marks a case the reader gets wrong today. The test reports it as an expected failure. When the reader is fixed the test reports an unexpected success and the run fails until the file is renamed without `.xfail`.
 
