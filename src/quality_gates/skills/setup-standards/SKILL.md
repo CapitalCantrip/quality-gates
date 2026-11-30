@@ -14,10 +14,10 @@ engineering knowledge. Run on a set-up project, every step finds its work
 already in place and changes nothing, so this is also the upgrade after a pin
 bump.
 
-The pin this skill belongs to: `v0.16.0`. Install line, used in step 2:
+The pin this skill belongs to: `v0.17.0`. Install line, used in step 2:
 
 ```bash
-uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.16.0"
+uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.17.0"
 ```
 
 Ask the builder only where a choice is theirs, in the form the `standards`
@@ -40,13 +40,16 @@ explanation fresh.
    `domain.md` (Pocock's earlier layout), `git mv` each into `docs/agents/`.
 3. Run `qg-agent-docs --tracker <github|gitlab|local>`. It writes
    `docs/agents/` from Matt Pocock's setup templates, writes
-   `.github/pull_request_template.md` with the `pr` skill's headings, adds the
+   `.github/pull_request_template.md` with the `pr` skill's headings, writes
+   `CODING_STANDARDS.md` at the root when the project has none (a heading and
+   the format paragraph of the `standards` skill's *review checks* page), adds the
    Agent skills block to `CLAUDE.md` (with a *Pull requests* section that
    sends PR bodies to the `pr` skill), on a GitHub tracker writes
    `.github/ISSUE_TEMPLATE/escaped.md` (the escape template: four questions,
    the fourth listing the project's gates), and never overwrites a file the project edited. Copy
    every line of its output into the report, including any template diff and
-   any `not written` line, so the builder can choose to adopt it.
+   any `not written` line, so the builder can choose to adopt it. A project's
+   own `CODING_STANDARDS.md` is reported as kept, with no diff.
 4. On GitHub, create each of the five labels in `docs/agents/triage-labels.md`
    that `gh label list` lacks, with `gh label create`, and the `escaped` label
    the same way: `gh label create escaped --description "A problem that got past every gate and was found later" --color D93F0B`.
@@ -67,6 +70,12 @@ explanation fresh.
    not "See `docs/agents/issue-tracker.md`." Check the pointers already in
    `CLAUDE.md` the same way, and rewrite any that only name a file. Put each
    before and after in the report.
+
+8. When step 3's output says `CODING_STANDARDS.md: created`, put one line in
+   the report's *Next* block telling the builder to move the rules only a
+   review checks out of `CLAUDE.md` into `CODING_STANDARDS.md`: numbered, each
+   with its **Reason** and **Source**. Move none yourself, and say nothing of it
+   when the file was already there.
 
 Done when `qg-agent-docs` reports every file, the five labels and `escaped`
 exist, a glossary and `docs/adr/` exist, no line in `CLAUDE.md` contradicts
@@ -336,7 +345,11 @@ Make CI enforce what the hooks enforce, plus the slow gates.
   [ci-tolerated.md](ci-tolerated.md) at the end of the steps of the job that
   runs the gates, in a workflow that runs on pull requests, and give that
   workflow's `pull_request` trigger the types the file names. `qg setup`
-  never edits a workflow; it prints the same step when none runs it.
+  never edits a workflow; it prints the same step when the project has a
+  `.github/workflows/` folder and none runs it. A project with no such folder
+  (another CI, or none) gets a plain note instead: run
+  `qg tolerated --against <base branch>` in CI on each pull or merge request,
+  with the request's labels, comma-separated, in `QG_PR_LABELS`.
 
 A project with no tests gets no CRAP step: report CRAP as **not done**, as
 step 3 says.

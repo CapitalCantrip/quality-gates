@@ -10,4 +10,6 @@ Two principles come from use rather than from pstack.
 - *Stop and report when a loop runs on*. After an hour, or three review rounds,
   without a commit, the agent reports what is done, what is left, and what it
   decided that nobody asked for. Those numbers are a starting point, to be
-  revised from use.
+  revised from use. When two review rounds in a row end with hard findings, a
+  commit or not, the agent runs `/retro` and applies the checks it names
+  before a third round, then reports; a commit does not reset that count.

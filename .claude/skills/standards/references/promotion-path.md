@@ -12,3 +12,9 @@ built yet.
 **A lesson becomes a standard when it has happened at least twice and would
 recur in another project.** One-off and project-specific lessons stay in their
 project.
+
+**A review finding seen twice becomes a project rule.** It goes into the
+project's `CODING_STANDARDS.md`, numbered, with its reason and its source. A
+project rule seen in two projects moves to the review baseline, the
+`standards` skill's *review checks* page. A rule a script can check becomes a
+gate and leaves the file.

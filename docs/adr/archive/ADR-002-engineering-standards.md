@@ -90,7 +90,7 @@ and a rename would change nothing about how they work.
 
 ### Principles: a vocabulary with a promotion path
 
-Amended by: [Addendum 2026-10-06: building the two skills (v0.4.0)](#addendum-2026-10-06-building-the-two-skills-v040), [Current rule, restated 2026-10-12: principles from use](#current-rule-restated-2026-10-12-principles-from-use), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path), [Addendum 2026-11-26: three more pstack principles](#addendum-2026-11-26-three-more-pstack-principles), [Addendum 2026-11-26: the escape log (#196)](#addendum-2026-11-26-the-escape-log-196)
+Amended by: [Addendum 2026-10-06: building the two skills (v0.4.0)](#addendum-2026-10-06-building-the-two-skills-v040), [Current rule, restated 2026-10-12: principles from use](#current-rule-restated-2026-10-12-principles-from-use), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path), [Addendum 2026-11-26: three more pstack principles](#addendum-2026-11-26-three-more-pstack-principles), [Addendum 2026-11-26: the escape log (#196)](#addendum-2026-11-26-the-escape-log-196), [Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)](#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229)
 
 The principles ship as one skill, `standards`, through `qg-skills` like the
 gates' skills. Its `SKILL.md` is an index of one line per principle, saying
@@ -371,6 +371,8 @@ Two principles come from use rather than from pstack.
 
 Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path)
 
+Amended by: [Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)](#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229)
+
 **A principle that can become a check, does.** When a class of mistake
 recurs, the fix goes in the strongest place available. Architecture comes
 first, then a gate in quality-gates, then a behaviour test, and prose comes last.
@@ -475,3 +477,96 @@ that `qg tolerated` should have caught is answered in the fourth answer's free
 text, `qg tolerated`, and the count shows it as its own gate line. Offering it
 in the list would need the choice file to record the step; that is a separate
 change.
+
+## Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)
+
+Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path)
+
+Built in sprint 3c (#303): each bullet below says what its ticket built, and
+in which page of the `standards` skill.
+
+- **#228: a function that fails `cc-check` or `crap` is fixed in a set
+  order,** on the *fix order* page; a split names a real idea, or the fix is a
+  test or fewer branches. Built: the page gives five steps (delete branches,
+  one rule one home, check input once, write the missing test for CRAP, split
+  only along a real idea by the deletion test) and the signs of a split made to
+  pass a gate.
+- **#201: the `crap` skill stops offering a split as the cheap fix for an
+  untested function,** and points at the fix order. Built, with the same
+  change in `cc-python`, `cc-typescript`, `cc-swift` and `cc-rust`: each points
+  at the fix order, none tells an agent to extract helpers in advance or as the
+  first fix, and the advice that is not a split stays.
+- **#183: *stop and report* also fires when two review rounds in a row end
+  with hard findings,** commits or not. Built: the agent runs `/retro` and
+  applies the checks it names before a third round, then reports; a commit
+  does not reset that count. *Encode lessons in structure* keeps "the same
+  correction a second time", since two rounds can find two different
+  problems.
+- **#125: every review checks whether a changed test got weaker,** on the
+  *review checks* page. Built: the page's first two checks are *a test got weaker*
+  (each changed test compared with its previous version, and each accepted
+  planted bug whose reason does not hold; output line "no test got weaker", or
+  which did and why) and *split to pass a gate* (a new function with one
+  caller, added in the change that cleared a CC or CRAP failure, tested with
+  the fix order's deletion test; a judgement call, never hard). The checks live
+  in `standards`, the shipped `reviewer` agent's step 2 and `implement-spec`
+  step 7 name the page as a standards source when they run
+  `review-against-spec`, and `review-against-spec` is not edited, since its
+  Standards sub-agent reads the sources it is given.
+- **#229: a project's review rules live in `CODING_STANDARDS.md`,** numbered,
+  each with its reason and its source, and a review cites them by number.
+  Built: the *review checks* page is the whole review baseline. It gains
+  two sections, *the reviewable principles* (test behaviour, not
+  implementation; boundary discipline; subtract before you add; explain the
+  number; make operations idempotent; minimise reader load) and *the project's
+  rules*, which states the file's format once: short numbered judgement rules,
+  each with its **Reason** and **Source**, a rule keeping its number so a
+  citation stays true, and a rule a script can check leaving the file as a
+  gate. Each section has its output line. The shipped `reviewer` reads
+  `CODING_STANDARDS.md`, GLOSSARY.md and the page; CLAUDE.md is not a rule
+  source for it, and it opens an ADR only when a finding turns on one or it is the
+  ADR a changed sentence in a doc, skill, README or CHANGELOG names or whose decision it restates, no longer every ADR the issues touch. The `implementer` reads the rules its
+  ticket names before it builds, and after the suite and gates pass checks its
+  whole diff against the full file before it commits, and again on the
+  merged diff after it merges the base branch's tip (the 2026-11-30 line
+  below), naming the rules in its report. `to-tickets` has each ticket name its *Rules to watch*, none
+  when the project has no `CODING_STANDARDS.md` (ADR-003's addendum of the
+  same date records the change to the copied skill).
+
+  **Re-check after the merge, 2026-11-30.** The `implementer` repeats the
+  check of its diff against `CODING_STANDARDS.md` once more after it merges the
+  base branch's tip, because the merged diff holds code the first check did not
+  see, and commits any fix it makes then, as before. This is the only repeat:
+  the check before the first commit stays a single read of the whole file.
+
+  **Decided by the builder, 2026-11-30.** The baseline is the review checks and
+  the reviewable principles; outside sources (Google's review guide, "parse,
+  don't validate", OWASP, Twelve-Factor) join only by the promotion path, a
+  finding seen twice. CLAUDE.md holds what an author needs while working
+  (navigation, run commands, rules that shape the work); a rule used only to
+  judge a finished diff lives in `CODING_STANDARDS.md`. This repo's CLAUDE.md
+  was checked rule by rule and holds none: each of its rules shapes the work.
+  The promotion path gains its review steps: a review finding seen twice
+  becomes a project rule, a project rule seen in two projects moves to the
+  baseline, and a rule a script can check becomes a gate and leaves the file.
+
+  **The check after sprint 3c.** For each review of a 3c ticket, the
+  between-sprints retro lists the rule numbers the review's findings cite
+  and the rule numbers the ticket's *Rules to watch* line names, and counts
+  the citations of a rule the ticket did not name. When that count stays
+  high, the `implementer` reads the whole file at the start instead of only
+  the named rules.
+- **#305: a consumer gets a `CODING_STANDARDS.md` when it has none, and what it
+  edited is never overwritten.** Built: `qg-agent-docs` writes the file at the
+  project root from a template of a heading and a `{format}` placeholder, and
+  fills the placeholder from the first paragraph of the *review checks* page's
+  *project's rules* section, with its links turned into plain text, so the
+  format has one home, the page, and the file cannot drift from it. An
+  unedited file follows the page when it changes. A project's own file is
+  kept byte for byte and reported in one line, with no diff against the
+  template. Nothing is written when the file or its record is a link leading
+  outside the project or nowhere, is a folder, cannot be read as text, or
+  another file in the root has the same name in other letter case.
+  `/setup-standards` tells the builder once, in the run that reports
+  `CODING_STANDARDS.md: created`, to move the rules only a review checks out of
+  `CLAUDE.md` into the file; it moves none itself and writes none.

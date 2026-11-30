@@ -4,16 +4,17 @@ This repo is the source of truth for the quality standards every
 project that pins it holds agent-written code to. The standards table is in
 `README.md`; what is decided now is in the compendium, `docs/adr/README.md`
 and its pages. Read the page your task touches. Open `docs/adr/archive/`
-only to learn why something was decided.
+only to learn why something old was decided; it is never a source of rules.
 
 **Asking the builder:** ask when uncertain about anything irreversible, outward-facing or large in scope, and proceed on reversible work with a stated default. Every question gives what is at stake in plain words, two or three options with only the pros and cons the builder would notice, and a recommendation with its reason (`standards` skill, *ask the builder*).
 
 ## Rules
 
-- **A standard changes only through an ADR.** Changing a threshold, a counting
-  tool or what a gate covers means a new ADR in `docs/adr/archive/`, or a dated
-  addendum on the one it amends, then the compendium page, the code, the skills
-  and the README in the same PR. None of them may disagree with the ADR. A
+- **A standard changes on its compendium page.** Changing a threshold, a
+  counting tool or what a gate covers edits the compendium page in place, with
+  its *Why* and *Turned down* lines, then the code, the skills and the README in
+  the same PR, plus one line in `docs/adr/archive/decision-log.md`. None of
+  them may disagree with the compendium. Write no new ADR or addendum. A
   threshold or gate-order change also quotes the escape count by stage and by gate
   (`docs/agents/escape-log.md`).
 - **What a consumer receives is released, at most once a day.** `README.md`

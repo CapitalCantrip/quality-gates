@@ -91,6 +91,7 @@ GITHUB_FOLDER = Path(".github")
 PR_TEMPLATE = GITHUB_FOLDER / "pull_request_template.md"
 ISSUE_TEMPLATES = GITHUB_FOLDER / "ISSUE_TEMPLATE"
 ESCAPED_TEMPLATE = ISSUE_TEMPLATES / "escaped.md"
+CODING_STANDARDS = Path("CODING_STANDARDS.md")
 ESCAPED_NAME = "escaped"
 FORM_SUFFIXES = (".yml", ".yaml")
 COMMENT_DEBT_BASELINE = "comment-debt.json"
@@ -138,6 +139,9 @@ PASTE_THE_STEP = ("No workflow that runs on pull requests runs `qg tolerated` ye
                   "of the job that runs the gates, indented like the other steps of that job, and give the workflow's "
                   "pull_request trigger `" + RERUN_TYPES + "` so that adding or removing a label runs it again:")
 LABELS_VARIABLE = "QG_PR_LABELS"
+RUN_IT_IN_YOUR_CI = ("No workflow that runs on pull requests runs `qg tolerated` yet, and this project has no GitHub "
+                     "workflows folder: run `qg tolerated --against <base branch>` in your CI on each pull or merge "
+                     "request, with the request's labels, comma-separated, in `" + LABELS_VARIABLE + "`.")
 LABELS_ENV_LINE = LABELS_VARIABLE + ": ${{ join(github.event.pull_request.labels.*.name, ',') }}"
 RERUN_ON = frozenset({"labeled", "unlabeled"})
 TYPES_KEY = "types"
@@ -537,12 +541,28 @@ def unusable_file(root, name):
     return None
 
 
+def first_problem(checks):
+    return next((problem for problem in (check() for check in checks) if problem), None)
+
+
 def escaped_template_problem(root):
     root = Path(root)
-    checks = (lambda: planned_file_problem(root, ESCAPED_TEMPLATE), lambda: not_a_folder(root, GITHUB_FOLDER),
-              lambda: not_a_folder(root, ISSUE_TEMPLATES), lambda: unusable_file(root, ESCAPED_TEMPLATE),
-              lambda: unusable_file(root, template_base(ESCAPED_TEMPLATE)), lambda: other_escaped_template(root))
-    return next((problem for problem in (check() for check in checks) if problem), None)
+    return first_problem((lambda: planned_file_problem(root, ESCAPED_TEMPLATE), lambda: not_a_folder(root, GITHUB_FOLDER),
+                          lambda: not_a_folder(root, ISSUE_TEMPLATES), lambda: unusable_file(root, ESCAPED_TEMPLATE),
+                          lambda: unusable_file(root, template_base(ESCAPED_TEMPLATE)), lambda: other_escaped_template(root)))
+
+
+def other_coding_standards(root):
+    for path in sorted(p for p in root.iterdir() if p.name != CODING_STANDARDS.name and p.is_file()):
+        if path.name.lower() == CODING_STANDARDS.name.lower():
+            return f"{path.name} is already a coding standards file"
+    return None
+
+
+def coding_standards_problem(root):
+    root = Path(root)
+    return first_problem((lambda: planned_file_problem(root, CODING_STANDARDS), lambda: unusable_file(root, CODING_STANDARDS),
+                          lambda: unusable_file(root, template_base(CODING_STANDARDS)), lambda: other_coding_standards(root)))
 
 
 def read_instruction_file(root):
@@ -1294,6 +1314,8 @@ def workflows_running_tolerated(root):
 
 
 def tolerated_step_notes(root):
+    if not (root / WORKFLOWS).is_dir():
+        return [RUN_IT_IN_YOUR_CI]
     running = workflows_running_tolerated(root)
     if not running:
         return ["\n".join([PASTE_THE_STEP, *(STEP_INDENT + line for line in TOLERATED_STEP)])]

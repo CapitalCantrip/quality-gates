@@ -35,7 +35,7 @@ folder:
    gate commands and `coverage` on your computer:
 
    ```bash
-   uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.16.0"
+   uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.17.0"
    ```
 
 2. Run this command to copy the skills into the project:
@@ -440,8 +440,8 @@ def test_no_function_is_more_complex_than_the_baseline_allows(self):
 The skills ship inside the Python package, so the pinned install carries the
 matching ones, and `qg-skills` copies them into a project. In the *From*
 column, **ours** was written here, **Pocock** is a word-for-word copy of Matt
-Pocock's skill, and **Pocock, changed** is his skill with the changes listed,
-with reasons, in [docs/upstream-adaptations.md](docs/upstream-adaptations.md).
+Pocock's skill, and **Pocock, changed** is an adapted skill: ours, started from
+his, with how it differs and why in [docs/adapted/](docs/adapted/README.md).
 
 ### Agents
 
@@ -450,10 +450,11 @@ orchestrating session spawns them by name in local and cloud sessions alike
 ([ADR-013](docs/adr/archive/ADR-013-shipped-agents.md), which also says which
 model each runs on). They are part of the core.
 
-- `implementer`: builds one ticket test-first on the branch it is given and
-  commits without pushing.
-- `reviewer`: reviews a branch against its spec and the repo's standards,
-  read-only, with real-run evidence.
+- `implementer`: builds one ticket test-first on the branch it is given,
+  checks its diff against `CODING_STANDARDS.md`, and commits without pushing.
+- `reviewer`: reviews a branch against its spec, the repo's
+  `CODING_STANDARDS.md` and the `standards` skill's review checks, read-only,
+  with real-run evidence, citing each broken rule by number.
 - `debt-payer`: pays down one batch of comment, complexity or coverage debt
   without changing behaviour.
 - `diagnoser`: finds a bug's root cause with evidence, without fixing it;
@@ -535,7 +536,7 @@ file-level record `qg-upstream` reads.
 | `prototype` | Pocock | Builds a throwaway prototype to settle a design question; `/wayfinder` calls it |
 | `/to-spec` | Pocock | Turns the conversation into a spec on the issue tracker |
 | `/module-map` | ours | Proposes a build's modules as a comment on the spec before tickets are cut, for builds of four or more tickets or any build that runs tickets in parallel, and keeps the project's module map file |
-| `/to-tickets` | Pocock | Breaks a spec into tickets, each saying what it waits on |
+| `/to-tickets` | Pocock, changed | Breaks a spec into tickets, each saying what it waits on and which `CODING_STANDARDS.md` rules apply |
 
 **Build**
 
@@ -567,7 +568,7 @@ file-level record `qg-upstream` reads.
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
 | `/triage` | Pocock | Sorts issues and labels them ready for an agent or a person |
-| `/retro` | Pocock | Looks back on a session for what to change next time |
+| `/retro` | Pocock, changed | Looks back on a session for what to change next time |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
 | `/wait-what` | Pocock | Asks the agent to re-tell its last message plainly, in the glossary's words; you type it |
@@ -578,23 +579,30 @@ Three more commands support them:
 
 - `qg-agent-docs --tracker github|gitlab|local` writes `docs/agents/` from
   Matt Pocock's setup templates, `.github/pull_request_template.md` from
-  the `pr` skill's headings, and, with `--tracker github`,
+  the `pr` skill's headings, `CODING_STANDARDS.md` at the root when
+  there is none (a heading and the format paragraph of the `standards` skill's
+  *review checks* page, for the project's review rules), and, with `--tracker github`,
   `.github/ISSUE_TEMPLATE/escaped.md`, the
   four questions to answer when a problem got past every gate; its fourth
   question lists the gates in `quality-gates.json`. It never overwrites a file
   you edited; it shows the template's own change instead, so you can choose to
-  adopt it. A template named `escaped` that it did not write is kept and
+  adopt it, except for `CODING_STANDARDS.md`, which is kept and reported in
+  one line. A template named `escaped` that it did not write is kept and
   reported.
 - `qg-upstream` reports what changed upstream in the files this repo copies
-  from Pocock and pstack; see
+  or adapts from Pocock and pstack: copies under *Replace*, adapted skills
+  under *Consider*; see
   [Keeping the copied skills current](#keeping-the-copied-skills-current).
   Exit 0: nothing changed. Exit 1: changes, printed as Markdown. Exit 2:
   GitHub unreachable. Exit 3: `upstream.json` is missing or malformed.
+  `--compare <skill>` instead prints how an adapted skill differs from the
+  newest upstream version, file by file: exit 0, or 4 when it is not an
+  adapted skill.
   `--upkeep` instead checks `components.json` for outside sources with no
   release in 12 months that are not marked stable: exit 0 none, exit 1 some,
   exit 3 the manifest is malformed.
 - `qg-references` writes the rules the skills cite into each skill's
-  `references/` folder, from the restated rules tagged in the ADRs
+  `references/` folder, from the rules tagged on the compendium pages
   ([ADR-004](docs/adr/archive/ADR-004-reference-files.md)). `qg-references --check` also
   fails when an ADR amendment and the text it amends do not link to each other.
   It runs in this repo at each release; a consumer gets the files through
@@ -796,9 +804,12 @@ line, like any other tool error.
   replacing its older entries and leaving the others as they were, less any
   entry of zero, and its silencers go into the second the same way (when that
   file does not exist yet, the silencers of every chosen comment language). It never edits a CI
-  workflow: when no workflow that runs on pull requests runs `qg tolerated`
-  in a step, it prints the step to paste at the end of the steps of the job
-  that runs the gates, and `--json` lists it under `notes`. Without a choice
+  workflow: when a project with a `.github/workflows/` folder has no workflow
+  that runs on pull requests running `qg tolerated` in a step, it prints the
+  step to paste at the end of the steps of the job that runs the gates, and a
+  project with no such folder gets a plain note to run
+  `qg tolerated --against <base branch>` in CI with the request's labels in
+  `QG_PR_LABELS`; `--json` lists either under `notes`. Without a choice
   file it records what is installed as chosen, except a new comment language
   such as `no-comments-rust`: the hook, CI step and baseline it shares with
   `no-comments` never make it look installed, so it is switched on only by
@@ -897,9 +908,9 @@ re-keys.
 
 ## Keeping the copied skills current
 
-The Pocock skills and the pstack principles are copies, so their authors'
-updates reach a project only through a release here
-([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)).
+The Pocock skills and the pstack principles are copies or adapted skills, so
+their authors' updates reach a project only through a release here
+([components and setup](docs/adr/components-and-setup.md#shipped-skills)).
 
 1. On the 1st of each month the `upstream` workflow runs `qg-upstream` and, if
    a copied file changed upstream, opens an issue with the changes. It also
@@ -909,12 +920,14 @@ updates reach a project only through a release here
    and never asks the source, so it flags a record not renewed in 12 months.
    Renewing means looking up the source's real newest release and setting
    `last_release` to it, or marking the source stable with the reason.
-2. Replace each word-for-word copy with the new upstream file.
-3. For each changed file, take the new upstream version and redo every change
-   [docs/upstream-adaptations.md](docs/upstream-adaptations.md) lists for it.
-4. Move `commit` in `src/quality_gates/upstream.json` to the upstream commit
-   you copied from.
-5. Release, as above.
+2. Under *Replace*, replace each copy with the new upstream file and move that
+   source's `commit` in `src/quality_gates/upstream.json` to the new head.
+3. Under *Consider*, propose *borrow* or *skip* for each change to an adapted
+   skill, with a reason in plain words, and let the builder decide on the
+   issue. Borrow what was agreed in a normal pull request that also updates
+   the skill's page in [docs/adapted/](docs/adapted/README.md). Then move that
+   source's `commit` to the new head and name it on its pages.
+4. Release, as above.
 
 A project gets the update when it bumps its pin and reruns `qg-skills`. Until
 then its `qg-skills --check` test fails, so a stale copy cannot pass CI.
@@ -945,10 +958,12 @@ when `components.json` is missing or malformed.
 What is decided now is in the [compendium](docs/adr/README.md), one page per
 question: what gets scored, how complexity is counted, baselines and
 loosening, components and setup, how standards are made, and code structure.
-Each decision was made in a numbered ADR, kept as accepted in
-[docs/adr/archive/](docs/adr/archive/). A change is a new ADR or a dated
-addendum there, and the same pull request updates the compendium page
-([ADR-012](docs/adr/archive/ADR-012-decisions-compendium.md)).
+It is the only reference for current policy: a change edits its page in
+place, in a pull request that says why, and adds one line to the
+[decision log](docs/adr/archive/decision-log.md). The numbered ADRs in
+[docs/adr/archive/](docs/adr/archive/) are frozen history; no new ADR or
+addendum is written
+([how a decision is recorded](docs/adr/how-standards-are-made.md#how-a-decision-is-recorded)).
 
 | ADR | Decides |
 |---|---|

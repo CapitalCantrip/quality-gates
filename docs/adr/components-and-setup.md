@@ -95,7 +95,7 @@ Built in 0.13.0 unless marked otherwise. Source: [ADR-007](archive/ADR-007-compo
 ## Shipped skills
 
 <!-- rule:vendored-skills -->
-`qg-skills` ships 23 of Matt Pocock's skills beside the standards skills, copied
+`qg-skills` ships 23 of Matt Pocock's skills beside the standards skills, taken
 from `mattpocock/skills` at one pinned commit:
 
 - every step the size rule names: `wayfinder`, `grill-with-docs`, `to-spec`,
@@ -106,10 +106,15 @@ from `mattpocock/skills` at one pinned commit:
   `domain-modeling`, `grilling`, `research`, `prototype`, `pr`, `triage`,
   `retro`, `writing-for-agents`, `handoff`, `grill-me`, `wait-what`, `wizard`.
 
-Each copied skill carries his MIT notice as `LICENSE-mattpocock`.
+Each of them, and `setup-standards`, which adapts his setup skill, carries his
+MIT notice as `LICENSE-mattpocock`.
 
-**Copied word for word, except for a listed set of changes.** Each change is
-recorded with what changed, why, and how to redo it on a newer upstream file.
+**Each skill is a copy or an adapted skill.** A copy stays word for word and is
+replaced when upstream changes. An adapted skill is ours: it started from his
+skill and changes freely. Its upstream's later changes are reviewed for ideas
+to borrow, never redone, and a short page says how it differs from upstream
+and why. A copy becomes adapted in the pull request that first edits it, whole
+skill folder at once. The pstack principles are adapted the same way.
 
 **`code-review` ships as `review-against-spec`.** As a project skill named
 `code-review` it would hide Claude Code's own `/code-review`, which does a
@@ -124,15 +129,30 @@ builder to run his setup when the project's agent docs are missing;
 six skills word for word.
 
 **An update is a release.** A monthly check opens an issue when a watched
-upstream file changes. Adopting the change means replacing the word-for-word
-copies, redoing each listed change, moving the pinned commit, and releasing.
+upstream file changes: copies to replace, and changes to adapted skills to
+consider. The builder decides, change by change, what to borrow. Adopting
+means replacing the copies, borrowing what was agreed, moving the pinned
+commit, and releasing.
 Consumers get it by bumping their pin; their `qg-skills --check` test fails
 until they rerun `qg-skills`, so a stale copy cannot pass CI.
 <!-- /rule:vendored-skills -->
 
-- **Copied word for word, except where `docs/upstream-adaptations.md` lists a
-  change,** with how to redo it on a newer upstream file. An upstream update
-  is a release. ([ADR-003](archive/ADR-003-vendor-pocock-skills.md#decision))
+- **Copies and adapted skills.** `src/quality_gates/upstream.json` records each
+  upstream file under a `copy` or an `adapted` source. The adapted skills are
+  `implement`, `implement-spec`, `tdd`, `review-against-spec`, `to-tickets`,
+  `retro` and `setup-standards`, and the pstack principles in `standards`;
+  each has a page in [docs/adapted/](../adapted/README.md) naming the upstream
+  commit it was last compared against, and `qg-upstream --compare <skill>`
+  prints the diff from upstream's newest version to ours. `qg-upstream` reports copies under
+  *Replace* and adapted skills under *Consider*, where an agent proposes
+  *borrow* or *skip* for each upstream change and the builder decides.
+  **Why:** redoing every edit by hand on each upstream update cost more than
+  it gave once these skills changed often, but upstream's improvements are
+  still worth seeing. **Turned down:** cutting adapted skills loose with no
+  watching (loses upstream's ideas); tracking the unedited files inside an
+  edited skill (half-tracked folders); storing the full side-by-side diff (goes
+  stale); a check that copies still match upstream (review caught the one slip;
+  prevention first). (quality-gates#325)
 - **`implement-spec` ends with a section of ours,** appended after his
   steps: the shipped agents, the module map, the parallel rule, shape checks,
   the concurrency setting (`serial` unless the kickoff says otherwise), review
@@ -145,6 +165,13 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   again, is the upgrade after a pin bump: it changes nothing already correct
   and ends with a report accounting for every step.
   ([ADR-002](archive/ADR-002-engineering-standards.md#setting-up-a-project-one-command))
+- **It also gives a project a `CODING_STANDARDS.md`** at the root when it has
+  none, written by `qg-agent-docs` from a heading and the format paragraph of
+  the `standards` skill's *review checks* page. A file the project edited is
+  kept byte for byte, and `qg setup` writes none. When the file is created, the
+  skill tells the builder once to move the rules only a review checks out of
+  `CLAUDE.md` into it.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **On GitHub it also gives a project the escape log:** the `escaped` label, created by
   the skill with `gh label create` when missing, and
   `.github/ISSUE_TEMPLATE/escaped.md`, written by `qg-agent-docs` with the
@@ -163,6 +190,18 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   the symptom, the reproduction, the fix it tried (left uncommitted), its
   worktree path, its branch and the last commit before the attempt; the `diagnoser` agent then looks for the root cause, read-only
   ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)).
+- **The reviewer makes the `standards` review checks.** Its review step names
+  the *review checks* page as a standards source for `review-against-spec`, and
+  its report carries each check's output line. It reads `CODING_STANDARDS.md`,
+  GLOSSARY.md and that page, takes no rules from CLAUDE.md, opens an ADR only
+  when a finding turns on it or it is the ADR a changed sentence in a doc,
+  skill, README or CHANGELOG names or whose decision it restates, and cites a
+  broken rule by its number.
+- **The implementer reads the rules its ticket names** before it builds, and
+  once the suite and gates pass, checks its whole diff against the full
+  `CODING_STANDARDS.md` before it commits, and again on the merged diff after it
+  merges the base branch's tip, naming the rules in its report.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The
@@ -203,6 +242,5 @@ Source: [ADR-010](archive/ADR-010-admission-and-recognised-conventions.md#admitt
   record each counting change in ADR-001, set `LAST_SEEN` in the `lizard`
   workflow for lizard, and write the consumer's re-key steps in the CHANGELOG.
   ([ADR-010 addendum 2026-11-26](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-26-counting-tools-are-pinned-exactly-198), [addendum 2026-11-29](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-29-coveragepy-is-pinned-exactly-266))
-- **A conflict with a decision here** is resolved by an entry in
-  `docs/upstream-adaptations.md` for copied text, or a new decision for a
-  dependency.
+- **A conflict with a decision here** is resolved by making the copied text
+  an adapted skill and changing it, or by a new decision for a dependency.

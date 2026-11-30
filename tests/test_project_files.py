@@ -928,7 +928,7 @@ class ToleratedStepCheck(unittest.TestCase):
         self.assertEqual(pf.tolerated_step_notes(self.root), [])
 
     def test_without_such_a_workflow_the_one_note_holds_the_step_to_paste(self):
-        for files in ({}, {"ci.yml": job("      - run: comment-debt\n")},
+        for files in ({"ci.yml": job("      - run: comment-debt\n")},
                       {"ci.yml": job("      - run: comment-debt\n" + step_at("      "), "push")}):
             with self.subTest(files):
                 for name, text in files.items():
@@ -938,6 +938,24 @@ class ToleratedStepCheck(unittest.TestCase):
                 self.assertIn("paste it at the end of the steps of the job that runs the gates", notes[0])
                 self.assertIn("indented like the other steps of that job", notes[0])
                 self.assertTrue(notes[0].endswith(step_at("      ").rstrip("\n")))
+
+    def test_a_project_with_no_ci_files_gets_the_plain_note_with_no_github_text(self):
+        notes = pf.tolerated_step_notes(self.root)
+        self.assertEqual(notes, [pf.RUN_IT_IN_YOUR_CI])
+        self.assertNotIn("github.", notes[0])
+        self.assertIn("qg tolerated --against <base branch>", notes[0])
+        self.assertIn("QG_PR_LABELS", notes[0])
+
+    def test_a_project_with_only_a_gitlab_pipeline_gets_the_plain_note(self):
+        (self.root / ".gitlab-ci.yml").write_text("test:\n  script: [make test]\n", "utf-8")
+        self.assertEqual(pf.tolerated_step_notes(self.root), [pf.RUN_IT_IN_YOUR_CI])
+
+    def test_a_workflows_folder_without_the_step_still_gets_the_github_step(self):
+        self.workflow("ci.yml", job("      - run: comment-debt\n"))
+        notes = pf.tolerated_step_notes(self.root)
+        self.assertEqual(len(notes), 1)
+        self.assertTrue(notes[0].startswith(pf.PASTE_THE_STEP))
+        self.assertNotEqual(notes, [pf.RUN_IT_IN_YOUR_CI])
 
     def test_a_workflow_that_only_mentions_qg_tolerated_does_not_count(self):
         for run in ("echo qg tolerated", "make lint  # qg tolerated", "cat qg-tolerated.log", "qg status tolerated",

@@ -75,7 +75,7 @@ Rust has no CRAP score: use `/cc-rust`.
    With coverage, report all FAIL rows in full; summarise WARN rows (CRAP 5–8).
    `crap` looks only at the [files in scope](references/files-in-scope.md), the files git would commit less the choice file's exclusions, and follows symlinked folders by the [symlink rule](references/symlinked-folders.md). If source you expected is missing, check `.gitignore` and `exclude` in `quality-gates.json`. A last `Skipped N folder(s):` line (the `skipped` list in `--json`) names folders marked `(already scanned)`: each was scanned once and is not lost source.
 5. For each FAIL, recommend the cheaper fix first:
-   - CC is the driver (high CC, low coverage): reduce CC — extract sub-functions
+   - CC is the driver (high CC, low coverage): reduce CC by the [fix order](../standards/principles/fix-order.md)
    - Coverage is the driver (low coverage, moderate CC): add tests
 
 ## TypeScript coverage matching
@@ -102,9 +102,11 @@ The baseline needs coverage data; `crap` refuses `--baseline` with `--no-coverag
 ## Dependencies
 
 ```bash
-pip3 install coverage               # Python coverage; radon and lizard ship with quality-gates
+uv pip install coverage==7.10.7
 xcode-select --install               # xcrun xccov (Swift --xcresult coverage only; SwiftPM's --llvm-cov-json needs nothing extra)
 ```
+
+The first line installs Python coverage into the project's environment (`.venv/bin/pip install coverage==7.10.7` without uv); radon and lizard ship with quality-gates. The `coverage` command that `/setup-standards`' install line puts on the PATH runs in its own environment, so it cannot import the project under test. The version is the one the quality-gates `coverage` extra pins.
 
 ## Installing the commands
 

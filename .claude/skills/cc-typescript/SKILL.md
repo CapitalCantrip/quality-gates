@@ -29,7 +29,7 @@ Runs `cc-check --lang typescript` against `.ts`, `.tsx`, `.js`, `.jsx`, `.cjs` a
    If the repo has a CC baseline (e.g. `cc-baseline.json`), add `--baseline <file>`: it then fails only on new or worse functions.
    Use `cc-check` as the gate rather than ESLint's `complexity` rule, so CC and CRAP share one counter.
 3. Report every flagged function with file, line and CC.
-4. For each violation propose a concrete refactor: extract named helpers, replace `switch` or `if/else if` chains with a lookup object, return early instead of nesting.
+4. For each violation propose a concrete refactor by the [fix order](../standards/principles/fix-order.md); replace `switch` or `if/else if` chains with a lookup object, return early instead of nesting.
 
 Done when every flagged function is reported with a refactor, or the run is clean.
 

@@ -59,7 +59,9 @@ Two principles come from use rather than from pstack.
 - *Stop and report when a loop runs on*. After an hour, or three review rounds,
   without a commit, the agent reports what is done, what is left, and what it
   decided that nobody asked for. Those numbers are a starting point, to be
-  revised from use.
+  revised from use. When two review rounds in a row end with hard findings, a
+  commit or not, the agent runs `/retro` and applies the checks it names
+  before a third round, then reports; a commit does not reset that count.
 <!-- /rule:principles-from-use -->
 
 ## The promotion path
@@ -75,7 +77,43 @@ built yet.
 **A lesson becomes a standard when it has happened at least twice and would
 recur in another project.** One-off and project-specific lessons stay in their
 project.
+
+**A review finding seen twice becomes a project rule.** It goes into the
+project's `CODING_STANDARDS.md`, numbered, with its reason and its source. A
+project rule seen in two projects moves to the review baseline, the
+`standards` skill's *review checks* page. A rule a script can check becomes a
+gate and leaves the file.
 <!-- /rule:promotion-path -->
+
+- **The fix order.** A function that fails `cc-check` or `crap` gets its
+  fixes in a set order, on a page of the `standards` skill: delete branches,
+  give a repeated rule one home, check input once, write the missing test (for
+  CRAP), and split only along a real idea that passes the deletion test. The
+  five gate skills point at it and no longer advise extracting helpers.
+- **The review checks.** Every review makes each check on a page of the
+  `standards` skill. The first two: whether a changed test got weaker, and
+  whether a split was made to pass a gate; the next entry adds the reviewable
+  principles and the project's rules. The shipped `reviewer` agent and `implement-spec`
+  step 7 name the page as a standards source when they run
+  `review-against-spec`, which is not edited. Each check ends in an output line
+  the report carries.
+- **A project's review rules live in `CODING_STANDARDS.md`.** The *review
+  checks* page is the whole review baseline: its four checks (a test got
+  weaker, a split to pass a gate, six reviewable principles, and the project's
+  rules), where the last states the file's format (numbered, each with its
+  reason and source; a rule keeps its number; a rule a script can check is a
+  gate and leaves the file). The shipped `reviewer` reads
+  `CODING_STANDARDS.md`, GLOSSARY.md and the page, takes no rules from
+  CLAUDE.md, opens an ADR only when a finding turns on it or it is the ADR a
+  changed sentence in a doc, skill, README or CHANGELOG names or whose
+  decision it restates, and cites a broken rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
+  it, the `implementer` reads those first, checks its whole diff against
+  the full file before it commits, and checks the merged diff once more after
+  it merges the base branch's tip. CLAUDE.md keeps what an author needs while
+  working; a rule used only to judge a finished diff lives in
+  `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
+  by the promotion path.
+  ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 
 ## The escape log
 
@@ -130,6 +168,22 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   link checks, which are unchanged)
 - **The README links reference files instead of restating rules.** A test
   fails when a README paragraph shares eight words in a row with a tagged rule.
+
+## How a decision is recorded
+
+- **The compendium is the only reference for current policy.** A decision
+  edits its page in place, in a pull request that says why. The rule carries
+  a one-line *Why* and, where options were turned down, a *Turned down* list.
+  Git keeps the history; no new numbered ADR or dated addendum is written.
+  (quality-gates#329)
+- **Reviews check a change against the compendium page it touches and against
+  the code,** never against the archive.
+- **Each change adds one line to the
+  [decision log](archive/decision-log.md):** the date, the page, a few words
+  and the pull request. The log is history: no rule is read from it and no
+  review checks against it.
+- **The numbered ADRs in the archive are frozen** until quality-gates#330 folds
+  what is worth keeping into these pages and retires them.
 
 ## The gates beyond complexity
 
