@@ -102,9 +102,11 @@ The baseline needs coverage data; `crap` refuses `--baseline` with `--no-coverag
 ## Dependencies
 
 ```bash
-pip3 install coverage               # Python coverage; radon and lizard ship with quality-gates
+uv pip install coverage==7.10.7
 xcode-select --install               # xcrun xccov (Swift --xcresult coverage only; SwiftPM's --llvm-cov-json needs nothing extra)
 ```
+
+The first line installs Python coverage into the project's environment (`.venv/bin/pip install coverage==7.10.7` without uv); radon and lizard ship with quality-gates. The `coverage` command that `/setup-standards`' install line puts on the PATH runs in its own environment, so it cannot import the project under test. The version is the one the quality-gates `coverage` extra pins.
 
 ## Installing the commands
 
