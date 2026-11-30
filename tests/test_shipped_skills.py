@@ -63,6 +63,11 @@ SCOPE_SENTENCE = (
     "choice file's exclusions, and follows symlinked folders by the [symlink rule](references/symlinked-folders.md)."
 )
 REAL_PATH_REFERENCE = "](references/baseline-keys.md)"
+PYPROJECT = ROOT / "pyproject.toml"
+COVERAGE_EXTRA = re.compile(r'(?m)^coverage = \["coverage==([\d.]+)"\]$')
+COVERAGE_PIN_MENTION = re.compile(r"coverage==([\w.]+)")
+COVERAGE_INSTALL_LINES = ("uv pip install coverage==", ".venv/bin/pip install coverage==")
+BARE_PIP3_INSTALL = "pip3 install"
 ADR_DIR = ROOT / "docs/adr"
 ADR_MENTION = re.compile(r"\bADR-\d{3}\b")
 ADR_FILE = re.compile(r"ADR-\d{3}-[a-z]")
@@ -101,6 +106,26 @@ class ScanSkillsLinkTheirRules(unittest.TestCase):
 
     def test_the_readme_cites_no_adr_addendum_by_its_date(self):
         self.assertIsNone(CITED_BY_DATE.search(flat((ROOT / "README.md").read_text(encoding="utf-8"))))
+
+
+class TheCrapSkillInstallsThePinnedCoverage(unittest.TestCase):
+    def pin(self):
+        found = COVERAGE_EXTRA.search(PYPROJECT.read_text(encoding="utf-8"))
+        self.assertIsNotNone(found, "pyproject.toml has no coverage extra with one exact pin")
+        return found.group(1)
+
+    def test_the_crap_skill_names_the_version_the_coverage_extra_pins(self):
+        mentioned = COVERAGE_PIN_MENTION.findall(skill_text("crap"))
+        self.assertTrue(mentioned, "the crap skill names no coverage==<version>")
+        self.assertEqual(set(mentioned), {self.pin()})
+
+    def test_the_crap_skill_gives_an_install_line_with_uv_and_one_without(self):
+        for line in COVERAGE_INSTALL_LINES:
+            self.assertIn(line, skill_text("crap"))
+
+    def test_no_shipped_skill_tells_agents_to_run_a_bare_pip3_install(self):
+        for path in SKILLS.rglob("*.md"):
+            self.assertNotIn(BARE_PIP3_INSTALL, path.read_text(encoding="utf-8"), str(path.relative_to(SKILLS)))
 
 
 class ReferenceFiles(unittest.TestCase):
