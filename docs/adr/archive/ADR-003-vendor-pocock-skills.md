@@ -90,7 +90,7 @@ bumping their pin; their `qg-skills --check` test fails until they rerun
 ## Current rule, restated 2026-10-12: the vendored skills
 
 Amends: [Decision](#decision)
-Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec), [Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off](#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec)
+Amended by: [Addendum 2026-11-25](#addendum-2026-11-25-the-skills-the-copied-ones-call), [Addendum 2026-11-30](#addendum-2026-11-30-a-section-of-ours-in-implement-spec), [Addendum 2026-11-30: concurrency, per-PR review and the diagnoser hand-off](#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec), [Addendum 2026-11-30: each ticket names its rules in `to-tickets`](#addendum-2026-11-30-each-ticket-names-its-rules-in-to-tickets)
 
 `qg-skills` ships 17 of Matt Pocock's skills beside the standards skills, copied
 from `mattpocock/skills` at one pinned commit:
@@ -176,3 +176,17 @@ fails again. Copied lines change in line 17, step 6, step 4 and step 5 and the r
 added to our section, so an update redoes those lines and re-appends the
 section.
 `docs/upstream-adaptations.md` lists both with how to redo them.
+
+## Addendum 2026-11-30: each ticket names its rules in `to-tickets`
+
+Amends: [Current rule, restated 2026-10-12: the vendored skills](#current-rule-restated-2026-10-12-the-vendored-skills)
+
+`to-tickets` has each ticket name the `CODING_STANDARDS.md` rule numbers that
+apply to what it touches, its *Rules to watch*: a bullet in the breakdown
+step 4 shows the builder, and a line in both ticket templates. A ticket in a
+project with no `CODING_STANDARDS.md` names none. The session that cuts the
+tickets picks the rules, since it sees what each ticket changes, and the
+shipped `implementer` reads them before it builds (ADR-002's addendum of the
+same date). Copied lines change in step 4 and the two templates, so an update
+redoes those three. `docs/upstream-adaptations.md` lists it with how to redo
+it.

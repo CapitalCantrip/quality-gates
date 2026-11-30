@@ -2,6 +2,8 @@
 
 When reviewing a change, make every check on this page and put each check's
 output line in the report. The review is done when each check has its line.
+This page is the whole review baseline: the checks below, the reviewable
+principles and the project's own rules.
 
 ## A test got weaker
 
@@ -34,3 +36,32 @@ cleared a CC or CRAP failure, with the function it was split from. Apply the
 to read? When not, flag it. This is a judgement call, never hard.
 
 **Output line:** "no split to pass a gate", or each function flagged and why.
+
+## The reviewable principles
+
+Some principles can be judged from a finished diff.
+
+**Compare:** the diff with each of these principles:
+- [test behaviour, not implementation](principles/test-behaviour-not-implementation.md);
+- [boundary discipline](principles/boundary-discipline.md);
+- [subtract before you add](principles/subtract-before-you-add.md);
+- [explain the number](principles/explain-the-number.md);
+- [make operations idempotent](principles/make-operations-idempotent.md);
+- [minimise reader load](principles/minimise-reader-load.md).
+
+**Output line:** "no principle broken", or each finding with the principle's
+name.
+
+## The project's rules
+
+A project keeps the rules its reviews check in `CODING_STANDARDS.md` at its
+root. Its format: short judgement rules, each numbered, with its **Reason** and
+its **Source**; headings may group them. A rule keeps its number when others
+are added or removed, so a citation stays true. A rule a script can check is a
+gate and leaves the file, by the [promotion path](references/promotion-path.md).
+
+**Compare:** the diff with every rule in `CODING_STANDARDS.md`. Each finding
+cites the rule's number ("rule 12").
+
+**Output line:** "no rule broken", or each finding with its rule number; "no
+`CODING_STANDARDS.md`" when the project has none.

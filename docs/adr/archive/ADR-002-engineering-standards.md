@@ -371,6 +371,8 @@ Two principles come from use rather than from pstack.
 
 Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path)
 
+Amended by: [Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)](#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229)
+
 **A principle that can become a check, does.** When a class of mistake
 recurs, the fix goes in the strongest place available. Architecture comes
 first, then a gate in quality-gates, then a behaviour test, and prose comes last.
@@ -478,7 +480,7 @@ change.
 
 ## Addendum 2026-11-30: the fix order and the review checks (#201, #228, #183, #125, #229)
 
-Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path)
+Amends: [Principles: a vocabulary with a promotion path](#principles-a-vocabulary-with-a-promotion-path), [Current rule, restated 2026-10-12: the promotion path](#current-rule-restated-2026-10-12-the-promotion-path)
 
 Decided, not built yet. Each issue's ticket in sprint 3c (#303) fills in its
 line here, and the pages it names in the `standards` skill.
@@ -513,3 +515,38 @@ line here, and the pages it names in the `standards` skill.
   Standards sub-agent reads the sources it is given.
 - **#229: a project's review rules live in `CODING_STANDARDS.md`,** numbered,
   each with its reason and its source, and a review cites them by number.
+  Built: the *review checks* page is the whole review baseline. It gains
+  two sections, *the reviewable principles* (test behaviour, not
+  implementation; boundary discipline; subtract before you add; explain the
+  number; make operations idempotent; minimise reader load) and *the project's
+  rules*, which states the file's format once: short numbered judgement rules,
+  each with its **Reason** and **Source**, a rule keeping its number so a
+  citation stays true, and a rule a script can check leaving the file as a
+  gate. Each section has its output line. The shipped `reviewer` reads
+  `CODING_STANDARDS.md`, GLOSSARY.md and the page; CLAUDE.md is not a rule
+  source for it, and it opens an ADR only when a finding turns on one, no
+  longer every ADR the issues touch. The `implementer` reads the rules its
+  ticket names before it builds, and after the suite and gates pass checks its
+  whole diff against the full file once, before it commits, naming the rules
+  in its report. `to-tickets` has each ticket name its *Rules to watch*, none
+  when the project has no `CODING_STANDARDS.md` (ADR-003's addendum of the
+  same date records the change to the copied skill). The scaffold that gives a
+  consumer the file is #305.
+
+  **Decided by the builder, 2026-11-30.** The baseline is the review checks and
+  the reviewable principles; outside sources (Google's review guide, "parse,
+  don't validate", OWASP, Twelve-Factor) join only by the promotion path, a
+  finding seen twice. CLAUDE.md holds what an author needs while working
+  (navigation, run commands, rules that shape the work); a rule used only to
+  judge a finished diff lives in `CODING_STANDARDS.md`. This repo's CLAUDE.md
+  was checked rule by rule and holds none: each of its rules shapes the work.
+  The promotion path gains its review steps: a review finding seen twice
+  becomes a project rule, a project rule seen in two projects moves to the
+  baseline, and a rule a script can check becomes a gate and leaves the file.
+
+  **The check after sprint 3c.** For each review of a 3c ticket, the
+  between-sprints retro lists the rule numbers the review's findings cite
+  and the rule numbers the ticket's *Rules to watch* line names, and counts
+  the citations of a rule the ticket did not name. When that count stays
+  high, the `implementer` reads the whole file at the start instead of only
+  the named rules.
