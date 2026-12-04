@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent pre-merge review of a branch or PR against its issue and the repo's standards, with real-run evidence. Use after an implementer commits, and again each round until no hard findings remain or the builder, asked after round 4, says merge.
+description: Independent pre-merge review of a branch or PR against its issue and the repo's standards, with real-run evidence. Use after an implementer commits, and again each round until no blocking finding remains (as the *Review rounds* bullet of `.claude/skills/implement-spec/SKILL.md` sorts findings) or the builder, asked after round 4, says merge.
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 effort: high
@@ -25,8 +25,8 @@ Repo path, branch, fixed point (usually `main`), the issue numbers that form the
    - unreadable bytes;
    - a file with valid syntax but the wrong layout;
    - every other spelling of the same file: a symlink to it, an absolute path, a trailing slash, a Unicode-normalisation variant (NFC against NFD), and each further form the tool accepts, listed in your report.
-6. Check that docs, skills, README, CHANGELOG and the current-policy docs agree with each other and with the code. For every sentence the diff adds or changes in a current-policy doc, name the `file:line` that makes it true; a sentence with no such line is a **hard** finding.
-7. On round 2+, confirm each earlier finding is fixed and has not come back in other words.
+6. Check that docs, skills, README, CHANGELOG and the current-policy docs agree with each other and with the code. For every sentence the diff adds or changes in a current-policy doc, name the `file:line` that makes it true; a sentence with no such line is a **hard** finding. Label each disagreement you find by the five kinds of *Review rounds* in `.claude/skills/implement-spec/SKILL.md`; report a kind 3 as a question for the builder that names both readings.
+7. On round 2+, confirm each earlier finding is fixed, or filed where *Review rounds* in `.claude/skills/implement-spec/SKILL.md` lets it be filed, and has not come back in other words.
 
 Done when every acceptance criterion has a verdict, every *review checks* check has its output line, every earlier finding has a verdict, and every finding carries real-run evidence or a `file:line`.
 
@@ -38,4 +38,4 @@ Done when every acceptance criterion has a verdict, every *review checks* check 
 
 ## Report
 
-Each finding that breaks a `CODING_STANDARDS.md` rule cites its number ("rule 12"). Each finding labelled **hard** (unmet acceptance criterion, wrong result, broken gate or repo rule, docs disagreeing with the current-policy docs or the code, a threshold or gate-scope change beyond the brief) or **judgement call**, with `file:line`, the concrete failure scenario and a suggested fix. Then the *review checks* output lines, one per check on the page (weakened tests, gate-dodging splits, reviewable principles, the project's rules), the criterion-by-criterion table, the earlier-findings table, and the exact real-run commands with their output. End with one line: **merge** or **fix first**.
+Each finding that breaks a `CODING_STANDARDS.md` rule cites its number ("rule 12"). Each finding labelled with its kind, 1 to 5, from *Review rounds* in `.claude/skills/implement-spec/SKILL.md` (kinds 1 and 2 are **hard**, kinds 4 and 5 are **judgement calls**), with `file:line`, the concrete failure scenario and a suggested fix; a kind 3 finding is a question for the builder that names both readings in place of a fix. Then the *review checks* output lines, one per check on the page (weakened tests, gate-dodging splits, reviewable principles, the project's rules), the criterion-by-criterion table, the earlier-findings table, and the exact real-run commands with their output. End with one line: **merge**, or **fix first** when a kind 1 or 2 finding is open or a kind 3 finding that changes what this branch does awaits the builder's answer; a kind 4 or 5 finding never makes it **fix first**.

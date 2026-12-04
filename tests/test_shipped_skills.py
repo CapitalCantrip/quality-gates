@@ -465,31 +465,75 @@ def step_seven():
     return flat(text.split("\n7. ", 1)[1].split("\n8. ", 1)[0])
 
 
-HARD_FINDING_KINDS = (
-    "unmet acceptance criterion",
-    "wrong result",
-    "broken gate or repo rule",
-    "docs disagreeing with the current-policy docs or the code",
-    "threshold or gate-scope change beyond the brief",
+FINDING_KINDS = (
+    "1. *Broken now.*",
+    "2. *An update this branch missed.*",
+    "3. *A disagreement with no clear right side.*",
+    "4. *A stale doc unrelated to the branch.*",
+    "5. *A minor error with no real effect.*",
 )
-HARD_KINDS_OUTSIDE_THE_REPORT_LIST = (
-    (
-        "code in a module the map does not name or in the wrong mapped module",
-        "Code in a module the map does not name, or in the wrong mapped module, is **hard**",
-    ),
-    (
-        "a current-policy sentence with no `file:line` behind it",
-        "a sentence with no such line is a **hard** finding",
-    ),
-)
+REVIEW_ROUNDS_POINTER = "*Review rounds*"
+
+
+def step_eight():
+    return skill_text("implement-spec").split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
+
+
+OLD_SORT_PHRASES = ("never counts as hard", "a nit is a judgement call", "a nit is", "made true")
+
+
+def glossary_review_entries():
+    glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
+    hard = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
+    judgement = glossary.split("**Judgement call**:", 1)[1].split("**Implementer**:", 1)[0]
+    return {"hard": hard, "judgement": judgement}
+
+
+def changelog_312_entry():
+    unreleased = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("## Unreleased", 1)[1].split("\n## ", 1)[0]
+    return flat(next(line for line in unreleased.splitlines() if "(#312).**" in line))
+
+
+def sort_rule_copies():
+    entries = glossary_review_entries()
+    return {
+        "glossary hard finding": entries["hard"],
+        "glossary judgement call": entries["judgement"],
+        "reviewer description": agent_page("reviewer.md").split("description: ", 1)[1].split(" tools: ", 1)[0],
+        "reviewer step 6": agent_steps("reviewer.md")[5],
+        "reviewer report": agent_report("reviewer.md"),
+        "step 8": step_eight(),
+        "changelog #312": changelog_312_entry(),
+    }
+
+
+def shipped_review_texts():
+    texts = {path.relative_to(ROOT).as_posix(): flat(path.read_text(encoding="utf-8")) for path in (*SKILLS.rglob("*.md"), *AGENTS.rglob("*.md"))}
+    texts["GLOSSARY.md"] = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
+    texts["docs/adapted/implement-spec.md"] = flat((ROOT / "docs/adapted/implement-spec.md").read_text(encoding="utf-8"))
+    texts["changelog #312"] = changelog_312_entry()
+    return texts
 
 
 def review_rounds_rule():
     text = skill_text("implement-spec")
-    return text.split("- **Review rounds.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
+    return text.split("- **Review rounds.** ", 1)[1].split(" - **Fix briefs.**", 1)[0]
 
 
 class ReviewRoundsRule(unittest.TestCase):
+    def test_the_review_rounds_bullet_sorts_every_finding_into_five_kinds_by_its_effect(self):
+        rule = review_rounds_rule()
+        for kind in FINDING_KINDS:
+            self.assertIn(kind, rule)
+        self.assertIn("A finding's effect decides what happens to it", rule)
+
+    def test_kinds_1_and_2_are_hard_findings_kind_3_waits_on_the_builder_and_kinds_4_and_5_are_judgement_calls(self):
+        rule = review_rounds_rule()
+        self.assertIn("A **hard finding** is kind 1 or 2", rule)
+        self.assertIn("a kind 3 finding blocks only while the builder's answer is awaited", rule)
+        self.assertIn("kinds 4 and 5 are **judgement calls**", rule)
+        self.assertIn("in every round, rounds 1 and 2 included", rule)
+
     def test_from_round_3_a_fix_round_fixes_hard_findings_only_and_files_each_judgement_call(self):
         rule = review_rounds_rule()
         self.assertIn("From round 3, a fix round fixes hard findings only", rule)
@@ -514,25 +558,27 @@ class ReviewRoundsRule(unittest.TestCase):
         step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
         placement = text.split("- **Review placement.**", 1)[1].split("- **Review rounds.**", 1)[0]
         self.assertIn("**Review rounds**", step_8)
-        self.assertEqual(placement.count("**Review rounds**"), 3)
+        for part, next_part in (("- **Rounds.**", "- **Re-checks.**"), ("- **Re-checks.**", "- **Merge.**"), ("- **Merge.**", "- **Review rounds.**")):
+            self.assertIn("**Review rounds**", text.split(part, 1)[1].split(next_part, 1)[0], part)
 
-    def test_the_glossary_hard_finding_blocks_the_merge_until_fixed_or_filed_where_the_review_rules_allow_and_lists_the_reviewers_kinds(self):
-        glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
-        entry = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
-        self.assertIn(
-            "blocks the merge until it is fixed, or filed where the review rules allow: a regression's chased finding in step 8, or the remaining findings on the builder's word after round 4",
-            entry,
+    def test_the_glossary_the_reviewer_step_8_and_the_changelog_point_to_the_review_rounds_bullet_and_restate_no_old_sort(self):
+        for name, text in sort_rule_copies().items():
+            self.assertIn(REVIEW_ROUNDS_POINTER, text, name)
+            for old in OLD_SORT_PHRASES:
+                self.assertNotIn(old, text, name)
+
+    def test_the_glossary_defines_a_hard_finding_and_a_judgement_call_by_whether_they_block(self):
+        entries = glossary_review_entries()
+        self.assertIn("A review finding that blocks the merge: something broken now, or an update the branch missed.", entries["hard"])
+        self.assertIn("A review finding that does not block the merge: a stale doc unrelated to the branch, or a minor error with no real effect.", entries["judgement"])
+
+    def test_no_shipped_text_maps_a_code_review_label_straight_to_a_verdict(self):
+        label_verdict = re.compile(
+            r"\b(an? )?(nit|nits|important|pre-existing)( findings?)? (is|are|counts?|never|blocks?|goes)\b|\bonly nits\b|\bis a nit\b|whatever label",
+            re.IGNORECASE,
         )
-        for kind in HARD_FINDING_KINDS:
-            self.assertIn(kind, entry)
-            self.assertIn(kind, agent_page("reviewer.md"))
-
-    def test_the_glossary_hard_finding_lists_the_two_kinds_the_reviewer_labels_hard_outside_its_report_list(self):
-        glossary = flat((ROOT / "GLOSSARY.md").read_text(encoding="utf-8"))
-        entry = glossary.split("**Hard finding**:", 1)[1].split("**Judgement call**:", 1)[0]
-        for in_glossary, in_reviewer in HARD_KINDS_OUTSIDE_THE_REPORT_LIST:
-            self.assertIn(in_glossary, entry)
-            self.assertIn(in_reviewer, agent_page("reviewer.md"))
+        for name, text in shipped_review_texts().items():
+            self.assertIsNone(label_verdict.search(text), name)
 
     def test_the_per_pr_merge_step_allows_the_builders_merge_after_round_4_with_each_remaining_finding_filed_and_listed(self):
         text = skill_text("implement-spec")
@@ -540,39 +586,67 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("or when the builder, asked after round 4 under **Review rounds**, says merge", merge)
         self.assertIn("each remaining finding filed and listed in the PR body", merge)
 
-    def test_from_round_3_a_round_whose_findings_are_all_judgement_calls_is_clean_once_each_is_filed(self):
-        self.assertIn(
-            "From round 3, a round whose findings are all judgement calls is clean once each is filed. Claude Code's",
-            review_rounds_rule(),
-        )
+    def test_in_every_round_a_round_with_no_blocking_finding_is_clean_once_each_of_its_findings_is_filed(self):
+        rule = review_rounds_rule()
+        self.assertIn("A round with no blocking finding is clean once each of its findings is filed.", rule)
+        self.assertNotIn("From round 3, a round whose findings are all judgement calls is clean", rule)
 
     def test_a_round_in_which_a_wording_fix_was_made_is_not_clean_until_it_is_re_checked(self):
         self.assertNotIn("for that wording fix, made", review_rounds_rule())
 
-    def test_step_8_hands_what_counts_as_clean_from_round_3_to_the_review_rounds_rule(self):
-        text = skill_text("implement-spec")
-        step_8 = text.split("8. **Re-check the fixes.**", 1)[1].split(" 9. ", 1)[0]
-        self.assertIn("**Review rounds** below overrides the fixing and what counts as clean", step_8)
+    def test_step_8_files_a_re_check_with_no_blocking_finding_by_review_rounds_and_treats_it_as_clean(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "When no finding it reports blocks under **Review rounds** below (a judgement call, or a kind 3 finding filed for after the merge), file them, the nits as one issue, and treat the re-check as clean.",
+            step_8,
+        )
+        self.assertIn("Done when a re-check reports no blocking finding.", step_8)
+        for old in ("every finding it reports is a nit", "only nits", "From round 3, **Review rounds** below overrides"):
+            self.assertNotIn(old, step_8)
 
-    def test_a_finding_that_fits_a_reviewer_hard_label_is_hard_whatever_label_code_review_gave_it(self):
+    def test_neither_the_code_review_label_nor_where_a_finding_sits_decides_its_kind(self):
         rule = review_rounds_rule()
         self.assertIn(
-            "sorts each finding the reviews report by the `reviewer` agent's **hard** labels, whatever label `code-review` gave it:",
+            "neither the label `code-review` gave it (important, nit or pre-existing) nor where in the code or docs it sits decides",
             rule,
         )
-        self.assertIn("a finding that fits a hard label is a hard finding, any other is a judgement call", rule)
+        self.assertNotIn("**hard** labels", rule)
 
-    def test_only_a_fault_the_branch_neither_brought_in_nor_made_true_is_filed_as_an_issue_and_never_hard(self):
+    def test_a_disagreement_with_no_clear_right_side_goes_to_the_builder_now_only_when_it_changes_this_branch(self):
         rule = review_rounds_rule()
+        self.assertIn("a fix round picks no side", rule)
         self.assertIn(
-            "except a fault the branch neither brought in nor made true, which is filed as an issue and never counts as hard",
+            "When the choice changes what this branch's code or rules do, ask the builder now (`standards` skill, *ask the builder*) and wait. Otherwise file it as an issue",
             rule,
         )
+
+    def test_a_stale_doc_unrelated_to_the_branch_is_filed_and_does_not_block(self):
+        kind_4 = review_rounds_rule().split("4. *A stale doc unrelated to the branch.*", 1)[1].split("5. ", 1)[0]
+        self.assertIn("File it as an issue; it does not block.", kind_4)
+
+    def test_an_update_the_branch_missed_is_fixed_to_match_the_branch_without_asking_the_builder(self):
+        kind_2 = review_rounds_rule().split("2. *An update this branch missed.*", 1)[1].split("3. ", 1)[0]
+        self.assertIn("fix it in the branch to match what the branch set, with no question to the builder", kind_2)
 
     def test_the_sort_rule_has_no_blanket_answer_for_a_code_review_label(self):
         rule = review_rounds_rule()
         for blanket in ("in code the branch did not change", "a nit is a judgement call", "an important finding is sorted by"):
             self.assertNotIn(blanket, rule)
+
+    def test_the_per_pr_rounds_re_checks_and_merge_count_blocking_findings_as_review_rounds_sorts_them(self):
+        text = skill_text("implement-spec")
+        rounds = text.split("- **Rounds.**", 1)[1].split("- **Re-checks.**", 1)[0]
+        re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
+        merge = text.split("- **Merge.**", 1)[1].split("- **Review rounds.**", 1)[0]
+        self.assertIn("Settle each blocking finding as **Review rounds** sorts it", rounds)
+        self.assertIn("As in step 8, a round with no blocking finding under **Review rounds** is clean once its findings are filed.", re_checks)
+        self.assertIn("only when the latest round reports no blocking finding under **Review rounds** and none is open", merge)
+        self.assertNotIn("A round that reports only judgement calls is clean", re_checks)
+
+    def test_a_finding_filed_in_one_round_counts_as_settled_in_the_next_rounds_earlier_findings_check(self):
+        sentence = "A finding filed as an issue counts as settled in the next round's earlier-findings check."
+        self.assertIn(sentence, skill_text("implement-spec").split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0])
+        self.assertIn("fixed, or filed where *Review rounds*", agent_steps("reviewer.md")[6])
 
     def test_on_a_keep_going_answer_the_open_hard_findings_are_fixed_before_the_next_round(self):
         self.assertIn(
@@ -580,11 +654,11 @@ class ReviewRoundsRule(unittest.TestCase):
             review_rounds_rule(),
         )
 
-    def test_the_re_checks_rule_counts_its_differences_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
+    def test_the_re_checks_rule_names_its_one_difference_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
-        self.assertIn("with two differences", re_checks)
-        self.assertNotIn("three differences", re_checks)
+        self.assertIn("with one difference:", re_checks)
+        self.assertNotIn("two differences", re_checks)
         self.assertNotIn("unless round 4 has run", re_checks)
         self.assertIn("after round 4 that finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
 
@@ -729,9 +803,27 @@ def agent_report(name):
 
 
 class TheReviewerReadsTheProjectRules(unittest.TestCase):
-    def test_the_reviewer_description_ends_the_rounds_when_no_hard_finding_remains_or_the_builder_asked_after_round_4_says_merge(self):
+    def test_the_reviewer_description_ends_the_rounds_when_no_blocking_finding_remains_or_the_builder_asked_after_round_4_says_merge(self):
         description = agent_page("reviewer.md").split("description: ", 1)[1].split(" tools: ", 1)[0]
-        self.assertIn("until no hard findings remain or the builder, asked after round 4, says merge", description)
+        self.assertIn(
+            "until no blocking finding remains (as the *Review rounds* bullet of `.claude/skills/implement-spec/SKILL.md` sorts findings) or the builder, asked after round 4, says merge",
+            description,
+        )
+
+    def test_the_reviewer_labels_each_finding_by_the_five_kinds_of_review_rounds(self):
+        report = agent_report("reviewer.md")
+        self.assertIn("Each finding labelled with its kind, 1 to 5, from *Review rounds* in `.claude/skills/implement-spec/SKILL.md`", report)
+        self.assertIn("Label each disagreement you find by the five kinds of *Review rounds*", agent_steps("reviewer.md")[5])
+        self.assertNotIn("docs disagreeing with the current-policy docs or the code", agent_page("reviewer.md"))
+
+    def test_the_reviewer_reports_a_kind_3_finding_as_a_question_for_the_builder_that_names_both_readings(self):
+        self.assertIn("a kind 3 finding is a question for the builder that names both readings", agent_report("reviewer.md"))
+        self.assertIn("report a kind 3 as a question for the builder that names both readings", agent_steps("reviewer.md")[5])
+
+    def test_a_kind_4_or_5_finding_never_makes_the_reviewer_end_with_fix_first(self):
+        report = agent_report("reviewer.md")
+        self.assertIn("a kind 4 or 5 finding never makes it **fix first**", report)
+        self.assertIn("**fix first** when a kind 1 or 2 finding is open", report)
 
     def test_the_reviewer_reads_coding_standards_glossary_and_the_review_checks_page_first(self):
         first = agent_steps("reviewer.md")[0]

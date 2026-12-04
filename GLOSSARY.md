@@ -210,18 +210,16 @@ keeps its own count.
 _Avoid_: pass, iteration, cycle
 
 **Hard finding**:
-A review finding that blocks the merge until it is fixed, or filed where the
-review rules allow: a regression's chased finding in step 8, or the remaining
-findings on the builder's word after round 4. The kinds: an unmet acceptance
-criterion, a wrong result, a broken gate or repo rule, docs disagreeing with the
-current-policy docs or the code, a threshold or gate-scope change beyond the
-brief, code in a module the map does not name or in the wrong mapped module, or
-a current-policy sentence with no `file:line` behind it.
+A review finding that blocks the merge: something broken now, or an update the
+branch missed. The `implement-spec` skill's *Review rounds* bullet sorts every
+finding into five kinds and says when a hard finding may be filed instead.
 _Avoid_: blocker, must-fix
 
 **Judgement call**:
-A review finding that may be fixed or filed as an issue, with the reason; a nit
-is a judgement call that changes no behaviour.
+A review finding that does not block the merge: a stale doc unrelated to the
+branch, or a minor error with no real effect. It is filed as an issue; the
+`implement-spec` skill's *Review rounds* bullet says when one may be fixed
+instead.
 _Avoid_: suggestion, soft finding, optional finding
 
 **Implementer**:
