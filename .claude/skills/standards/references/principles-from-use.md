@@ -12,14 +12,16 @@ Two principles come from use rather than from pstack.
   asked for. That number is a starting point, to be revised from use. The
   first review is round 1 and each re-check of fixes adds one. In every round a
   finding's effect, not its `code-review` label, decides whether it blocks:
-  something broken now or an update the branch missed is a hard finding, a
-  disagreement with no clear right side waits on the builder only when it
-  changes the branch, and anything else is filed; the five kinds are written
-  once, in the `implement-spec` skill's *Review rounds* bullet. From round 3, a
-  fix round fixes hard findings only and files each judgement call as an issue,
-  except a wording fix within one sentence that adds or changes no rule or
-  behaviour. In every round, a round with no blocking finding is clean once
-  each of its findings is filed. After round 4, with a hard finding still
+  something broken now or an update the branch missed is a hard finding, and a
+  doc sentence is broken now for want of a `file:line` only when the branch
+  adds or changes it; a disagreement with no clear right side waits on the
+  builder only when it changes the branch, and is fixed once answered; anything
+  else, a stale doc the branch did not touch included, is filed; the five kinds
+  are written once, in the `implement-spec` skill's *Review rounds* bullet. In
+  every round, a fix round fixes hard findings only and files each judgement
+  call as an issue for a fix-up session after the merge. In every round, a
+  round with no blocking finding is clean once each of its findings is
+  filed. After round 4, with a hard finding still
   open, the run stops, leaves the pull request in draft (or the ticket paused)
   and asks the builder to merge with the remaining findings filed and listed
   in the pull request body, or to keep going, saying what the open findings risk and which it
@@ -29,9 +31,17 @@ Two principles come from use rather than from pstack.
   **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an
   earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
   for narrow edge cases. The sort was then written out in six places, each
-  fix round reworded one, and by round 4 the copies disagreed and an unrelated
-  stale doc labelled hard blocked a per-PR merge. **Turned down:** fix or file
-  every round, which is what that build showed; a separate stop rule for step 8
+  fix round reworded one, and by round 4 the copies disagreed so far that they
+  would have let an unrelated stale doc labelled hard block a per-PR merge.
+  Small discrepancies that cause no breakage are often not from the current
+  branch; collected together, they are resolved in one fix-up session, where
+  several wording issues found over time are easier to reconcile in one go.
+  Fixing them in a round also gives the next round new text to fault: on the
+  build that wrote this rule, 5 of round 2's 8 findings came from fixing round
+  1's judgement calls. **Turned down:** fix or file every round, which is what
+  that build showed; letting rounds 1 and 2 fix judgement calls, for the same
+  reason: those fixes fed round 2's findings, and the wording work is done
+  better in one fix-up session; a separate stop rule for step 8
   and for per-ticket review (one rule now covers both); sorting by the label
   `code-review` gives, or by a list of hard labels with filing exceptions,
   which grew an exception each round.

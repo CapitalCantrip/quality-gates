@@ -7,10 +7,9 @@ Count review rounds from the first review as round 1; each re-check of fixes
 adds one. A finding's effect, not its `code-review` label, decides whether it
 blocks: the `implement-spec` skill's *Review rounds* bullet
 (`.claude/skills/implement-spec/SKILL.md`) sorts every finding into five kinds,
-and only a hard finding, or a disagreement awaiting the builder, blocks. From
-round 3, a fix round fixes hard findings only and files each judgement call as
-an issue, except a wording fix within one sentence that adds or changes no rule
-or behaviour. In every round, a round with no blocking
+and only a hard finding, or a disagreement awaiting the builder, blocks. In
+every round, a fix round fixes hard findings only and files each judgement call
+as an issue. In every round, a round with no blocking
 finding is clean once each of its findings is filed.
 
 After round 4, with a hard finding still open, stop. Leave the pull request in

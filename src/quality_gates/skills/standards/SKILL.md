@@ -65,7 +65,7 @@ file when its trigger matches; read only the files that apply.
 - **File an escape** — when you fix a problem that a merged change introduced.
   [principles/file-an-escape.md](principles/file-an-escape.md)
 - **Stop and report when a loop runs on** — when an hour has passed without a
-  commit; from review round 3, to fix hard findings only; after round 4 with a
+  commit; in every review round, to fix hard findings only; after round 4 with a
   hard finding open, to ask the builder; when two review rounds in a row end
   with hard findings (run `/retro` first).
   [principles/stop-and-report.md](principles/stop-and-report.md)
