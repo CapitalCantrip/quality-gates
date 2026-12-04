@@ -4,10 +4,14 @@ After an hour of work without a commit, stop and report to the builder before
 continuing.
 
 Count review rounds from the first review as round 1; each re-check of fixes
-adds one. From round 3, a fix round fixes hard findings only and files each
-judgement call as an issue, except a wording fix within one sentence that adds
-or changes no rule or behaviour. A round whose findings are all judgement calls
-is then clean once each is filed.
+adds one. A finding's effect, not its `code-review` label, decides whether it
+blocks: the `implement-spec` skill's *Review rounds* bullet
+(`.claude/skills/implement-spec/SKILL.md`) sorts every finding into five kinds,
+and only a hard finding, or a disagreement awaiting the builder, blocks. From
+round 3, a fix round fixes hard findings only and files each judgement call as
+an issue, except a wording fix within one sentence that adds or changes no rule
+or behaviour. In every round, a round with no blocking
+finding is clean once each of its findings is filed.
 
 After round 4, with a hard finding still open, stop. Leave the pull request in
 draft (or the ticket paused) and ask the builder, in the form *ask the builder*

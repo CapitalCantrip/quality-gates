@@ -132,7 +132,8 @@ The rules are in the `implement-spec` section of ours.
   running subagent is left to finish.
 - **Review placement follows the ticket.** A ticket that names its own pull
   request gets a fresh `reviewer` before its branch is pushed, round by round
-  until no hard finding remains; it merges with one open only when the builder
+  until no blocking finding remains (the `implement-spec` *Review rounds*
+  bullet sorts them); it merges with one open only when the builder
   says so after round 4, and a fix made after a clean round gets another
   round. One that waits on a ticket merged into the integration branch pauses
   for the builder first, who has it retargeted there or waits. A ticket merged
