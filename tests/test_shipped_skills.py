@@ -643,6 +643,11 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("only when the latest round reports no blocking finding under **Review rounds** and none is open", merge)
         self.assertNotIn("A round that reports only judgement calls is clean", re_checks)
 
+    def test_the_per_pr_rounds_hand_judgement_calls_to_review_rounds_in_every_round_not_only_from_round_3(self):
+        rounds = skill_text("implement-spec").split("- **Rounds.**", 1)[1].split("- **Re-checks.**", 1)[0]
+        self.assertIn("Fix or file each judgement call as **Review rounds** says.", rounds)
+        self.assertNotIn("from round 3, **Review rounds** applies", rounds)
+
     def test_a_finding_filed_in_one_round_counts_as_settled_in_the_next_rounds_earlier_findings_check(self):
         sentence = "A finding filed as an issue counts as settled in the next round's earlier-findings check."
         self.assertIn(sentence, skill_text("implement-spec").split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0])
