@@ -401,10 +401,11 @@ class FixOrder(unittest.TestCase):
 
 
 class StopAndReportTriggers(unittest.TestCase):
-    def test_the_principle_and_its_index_entry_name_the_round_3_and_round_4_rule_and_the_retro_trigger(self):
+    def test_the_principle_and_its_index_entry_name_the_every_round_and_round_4_rule_and_the_retro_trigger(self):
         index = index_entries()["principles/stop-and-report.md"]
         for text in (skill_page("standards/principles/stop-and-report.md"), index):
-            self.assertIn("round 3", text.lower())
+            self.assertIn("in every", text.lower())
+            self.assertNotIn("round 3,", text.lower())
             self.assertIn("hard findings only", text)
             self.assertIn("round 4", text)
             self.assertIn(TWO_ROUNDS, text)
@@ -520,6 +521,40 @@ def review_rounds_rule():
     return text.split("- **Review rounds.** ", 1)[1].split(" - **Fix briefs.**", 1)[0]
 
 
+KIND_1_ITEMS = (
+    "Code that does the wrong thing with a real effect",
+    "a failing test or gate",
+    "a test that got weaker",
+    "an unmet acceptance criterion",
+    "a broken repo rule",
+    "a threshold or gate-scope change beyond the brief",
+    "code in a module the map does not name or in the wrong mapped module",
+    "a current-policy sentence the branch adds or changes",
+)
+KIND_5_ITEMS = (
+    "a naming, wording, style or design point",
+    "a code smell",
+    "a split made only to pass a gate",
+    "a shape-check finding other than code in a module the map does not name or in the wrong mapped module",
+)
+JUDGEMENT_CALL_FIX_PERMISSIONS = (
+    "may fix a judgement call",
+    "fix or file each judgement call",
+    "when one may be fixed",
+    "unless it is a wording fix",
+    "except a wording fix",
+    "bar a one-sentence wording fix",
+    "fix all issues",
+)
+
+
+def kind_text(number):
+    rule = review_rounds_rule()
+    start = FINDING_KINDS[number - 1]
+    end = FINDING_KINDS[number] if number < len(FINDING_KINDS) else "A **hard finding** is"
+    return rule.split(start, 1)[1].split(end, 1)[0]
+
+
 class ReviewRoundsRule(unittest.TestCase):
     def test_the_review_rounds_bullet_sorts_every_finding_into_five_kinds_by_its_effect(self):
         rule = review_rounds_rule()
@@ -534,14 +569,41 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("kinds 4 and 5 are **judgement calls**", rule)
         self.assertIn("in every round, rounds 1 and 2 included", rule)
 
-    def test_from_round_3_a_fix_round_fixes_hard_findings_only_and_files_each_judgement_call(self):
+    def test_in_every_round_a_fix_round_fixes_hard_findings_only_and_files_each_judgement_call(self):
         rule = review_rounds_rule()
-        self.assertIn("From round 3, a fix round fixes hard findings only", rule)
+        self.assertIn("In every round, a fix round fixes hard findings only", rule)
         self.assertIn("file each judgement call as an issue", rule)
+        self.assertIn("a fix round never fixes one", rule)
 
-    def test_the_wording_fix_exception_is_a_change_within_one_sentence_that_adds_or_changes_no_rule_or_behaviour(self):
+    def test_no_shipped_text_lets_a_fix_round_fix_a_kind_4_or_5_finding(self):
+        texts = shipped_review_texts()
+        texts["docs/adr/how-standards-are-made.md"] = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
+        for name, text in texts.items():
+            for permission in JUDGEMENT_CALL_FIX_PERMISSIONS:
+                self.assertNotIn(permission, text.lower(), name)
+
+    def test_kind_1_names_each_way_a_finding_is_broken_now(self):
+        kind_1 = kind_text(1)
+        for item in KIND_1_ITEMS:
+            self.assertIn(item, kind_1)
+
+    def test_kind_1_counts_a_current_policy_sentence_only_when_the_branch_adds_or_changes_it(self):
+        kind_1 = kind_text(1)
+        self.assertIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
+        self.assertIn("A doc line the branch did not touch is never kind 1 for being stale.", kind_1)
+
+    def test_a_weakened_test_is_broken_now(self):
+        self.assertIn("a test that got weaker (the `standards` skill's *review checks* page, *A test got weaker*)", kind_text(1))
+
+    def test_splits_to_pass_a_gate_smells_design_points_and_other_shape_check_findings_are_kind_5(self):
+        kind_5 = kind_text(5)
+        for item in KIND_5_ITEMS:
+            self.assertIn(item, kind_5)
+
+    def test_an_answered_kind_3_that_changes_the_branch_becomes_kind_2_and_is_fixed_in_any_round(self):
         self.assertIn(
-            "a wording fix within one sentence that adds or changes no rule or behaviour", review_rounds_rule()
+            "Once the builder answers a kind 3 whose choice changes the branch, it becomes kind 2: fix it in the branch to match the answer, in any round.",
+            kind_text(3),
         )
 
     def test_after_round_4_with_a_hard_finding_open_the_run_asks_the_builder_to_merge_with_findings_filed_or_keep_going(self):
@@ -643,9 +705,9 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("only when the latest round reports no blocking finding under **Review rounds** and none is open", merge)
         self.assertNotIn("A round that reports only judgement calls is clean", re_checks)
 
-    def test_the_per_pr_rounds_hand_judgement_calls_to_review_rounds_in_every_round_not_only_from_round_3(self):
+    def test_the_per_pr_rounds_file_each_judgement_call_in_every_round_not_only_from_round_3(self):
         rounds = skill_text("implement-spec").split("- **Rounds.**", 1)[1].split("- **Re-checks.**", 1)[0]
-        self.assertIn("Fix or file each judgement call as **Review rounds** says.", rounds)
+        self.assertIn("File each judgement call as an issue, as **Review rounds** says.", rounds)
         self.assertNotIn("from round 3, **Review rounds** applies", rounds)
 
     def test_a_finding_filed_in_one_round_counts_as_settled_in_the_next_rounds_earlier_findings_check(self):
