@@ -52,9 +52,14 @@ ticket starts.
 
 ### Shape checks
 
-- **When:** after the skeleton ticket merges; after each parallel batch merges,
-  where a batch of fewer than four waits until four tickets have merged since
-  the last check; and whenever the map changes.
+- **When:** after the skeleton ticket merges; after every four tickets merged
+  since the last shape check, whatever the run's concurrency, where a drift
+  fix's merge does not count toward the four; and whenever the map changes.
+  **Why:** a run is `serial` by default, and under the old batch rule a serial
+  run with a map got one shape check after the skeleton and none until the
+  final review, so drift built on drift. **Turned down:** a check every three
+  tickets, which costs more reviewer spawns; a separate rule for serial runs
+  beside the batch rule, which is two rules to tell apart.
 - **What the `reviewer` compares:** code in a module the map does not name, or
   in a mapped module other than the one the map names for it (**hard**);
   single-caller modules that fail the deletion test; one concept split across
@@ -62,7 +67,14 @@ ticket starts.
   pull request gets the same comparison in its pre-merge review.
 - **Then:** new tickets wait. One implementer fixes the drift on a branch of
   its own, merged the way a ticket is merged, with CI passing. Another shape
-  check follows, and new tickets start only when one reports no drift.
+  check follows, and new tickets start only when one reports no drift. Every
+  finding a shape check of the integration branch reports is drift, the module
+  findings and the rest alike; the five kinds of review findings sort review
+  rounds only.
+  **Why:** a structural problem copies itself into each later ticket, so it
+  is cheap to fix early and dear to fix late. **Turned down:** filing
+  non-module shape findings of the integration branch as kind 5 during a
+  build, for that reason.
 - **The final review is separate.** Once every ticket is complete and the last
   shape check has reported no drift, the whole build gets its final review. A
   ticket that ships as its own pull request is reviewed by a fresh `reviewer`
