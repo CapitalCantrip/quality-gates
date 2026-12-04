@@ -218,10 +218,9 @@ _Avoid_: blocker, must-fix
 
 **Judgement call**:
 A review finding that does not block the merge: a stale doc unrelated to the
-branch, or a minor error with no real effect. A design point, a code smell, a
-split made only to pass a gate and a shape-check finding other than code in a
-module the map does not name or in the wrong mapped module count as minor
-errors. It is always filed as an issue, never fixed in a fix round; the
+branch, or a minor error with no real effect. A design point, a code smell and
+a split made only to pass a gate count as minor errors. It is always filed as
+an issue, never fixed in a fix round; the
 `implement-spec` skill's *Review rounds* bullet sorts it.
 _Avoid_: suggestion, soft finding, optional finding
 

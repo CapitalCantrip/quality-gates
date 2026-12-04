@@ -65,7 +65,7 @@ Two principles come from use rather than from pstack.
   doc sentence is broken now for want of a `file:line` only when the branch
   adds or changes it; a disagreement with no clear right side waits on the
   builder only when it changes the branch, and is fixed once answered; anything
-  else, a stale doc the branch did not touch included, is filed; the five kinds
+  else, a stale doc unrelated to the branch included, is filed; the five kinds
   are written once, in the `implement-spec` skill's *Review rounds* bullet. In
   every round, a fix round fixes hard findings only and files each judgement
   call as an issue for a fix-up session after the merge. In every round, a

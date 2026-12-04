@@ -95,7 +95,12 @@ ticket starts.
   pull request gets the same comparison in its pre-merge review.
 - **Then:** new tickets wait. One implementer fixes the drift on a branch of
   its own, merged the way a ticket is merged, with CI passing. Another shape
-  check follows, and new tickets start only when one reports no drift.
+  check follows, and new tickets start only when one reports no drift. Every
+  finding a shape check reports is drift, the module findings and the rest
+  alike; the five kinds of review findings sort review rounds only.
+  **Why:** a structural problem copies itself into each later ticket, so it
+  is cheap to fix early and dear to fix late. **Turned down:** filing
+  non-module shape findings as kind 5 during a build, for that reason.
 - **The final review is separate.** Once every ticket is complete and the last
   shape check has reported no drift, the whole build gets its final review. A
   ticket that ships as its own pull request is reviewed by a fresh `reviewer`

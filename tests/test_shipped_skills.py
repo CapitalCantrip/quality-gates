@@ -535,7 +535,6 @@ KIND_5_ITEMS = (
     "a naming, wording, style or design point",
     "a code smell",
     "a split made only to pass a gate",
-    "a shape-check finding other than code in a module the map does not name or in the wrong mapped module",
 )
 JUDGEMENT_CALL_FIX_PERMISSIONS = (
     "may fix a judgement call",
@@ -595,10 +594,27 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_a_weakened_test_is_broken_now(self):
         self.assertIn("a test that got weaker (the `standards` skill's *review checks* page, *A test got weaker*)", kind_text(1))
 
-    def test_splits_to_pass_a_gate_smells_design_points_and_other_shape_check_findings_are_kind_5(self):
+    def test_splits_to_pass_a_gate_smells_and_design_points_are_kind_5(self):
         kind_5 = kind_text(5)
         for item in KIND_5_ITEMS:
             self.assertIn(item, kind_5)
+        self.assertNotIn("shape-check finding", kind_5)
+
+    def test_every_shape_check_finding_during_a_build_is_drift_fixed_before_the_frontier_resumes(self):
+        text = skill_text("implement-spec")
+        shape_checks = text.split("- **Shape checks.**", 1)[1].split("- **Review placement.**", 1)[0]
+        self.assertIn("Shape checks of the integration branch are not review rounds: every finding one reports is drift, fixed under **Shape checks**.", review_rounds_rule())
+        self.assertIn("Resume the frontier only when a shape check reports no drift.", shape_checks)
+        self.assertIn("every finding a shape check reports is drift, with no kind", agent_steps("reviewer.md")[3])
+        self.assertIn("In a review round, code in a module the map does not name, or in the wrong mapped module, is **hard** and the rest are judgement calls.", agent_steps("reviewer.md")[3])
+        self.assertIn("Every finding a shape check reports is drift, the module findings and the rest alike", flat((ADR_DIR / "shaping-a-build.md").read_text(encoding="utf-8")))
+        self.assertNotIn("shape-check finding", glossary_review_entries()["judgement"])
+
+    def test_the_compendium_files_only_a_stale_doc_unrelated_to_the_branch_and_blocks_an_update_the_branch_missed(self):
+        principle = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")).split("*Stop and report when a loop runs on*", 1)[1]
+        self.assertIn("something broken now or an update the branch missed is a hard finding", principle)
+        self.assertIn("anything else, a stale doc unrelated to the branch included, is filed", principle)
+        self.assertNotIn("the branch did not touch", principle)
 
     def test_an_answered_kind_3_that_changes_the_branch_becomes_kind_2_and_is_fixed_in_any_round(self):
         self.assertIn(
