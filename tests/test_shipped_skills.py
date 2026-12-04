@@ -491,8 +491,8 @@ def glossary_review_entries():
 
 
 def changelog_312_entry():
-    unreleased = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("## Unreleased", 1)[1].split("\n## ", 1)[0]
-    return flat(next(line for line in unreleased.splitlines() if "(#312).**" in line))
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    return flat(next(line for line in changelog.splitlines() if "(#312).**" in line))
 
 
 def sort_rule_copies():
