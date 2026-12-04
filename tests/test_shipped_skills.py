@@ -607,7 +607,9 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("Resume the frontier only when a shape check reports no drift.", shape_checks)
         self.assertIn("report in under 200 words in place of *Report*: every finding a shape check reports is drift, each with `file:line` and no kind.", agent_steps("reviewer.md")[3])
         self.assertIn("In a review round, code in a module the map does not name, or in the wrong mapped module, is **hard** and the rest are judgement calls.", agent_steps("reviewer.md")[3])
-        self.assertIn("Every finding a shape check reports is drift, the module findings and the rest alike", flat((ADR_DIR / "shaping-a-build.md").read_text(encoding="utf-8")))
+        page = flat((ADR_DIR / "shaping-a-build.md").read_text(encoding="utf-8"))
+        self.assertIn("Every finding a shape check of the integration branch reports is drift, the module findings and the rest alike; the five kinds of review findings sort review rounds only.", page)
+        self.assertIn("filing non-module shape findings of the integration branch as kind 5 during a build", page)
         self.assertNotIn("shape-check finding", glossary_review_entries()["judgement"])
 
     def test_the_compendium_files_only_a_stale_doc_unrelated_to_the_branch_and_blocks_an_update_the_branch_missed(self):
