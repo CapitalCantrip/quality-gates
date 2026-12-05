@@ -54,8 +54,17 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
         self.assertEqual(verdict(""), (0, ""))
         self.assertEqual(verdict("[1, 2]"), (0, ""))
 
-    def test_a_string_that_says_true_is_allowed_because_only_the_boolean_asks_for_background(self):
-        self.assertEqual(verdict(bash(run_in_background="true")), (0, ""))
+    def test_a_string_that_says_true_in_any_case_is_refused_because_claude_code_reads_it_as_true(self):
+        for text in ("true", "True", "TRUE"):
+            with self.subTest(text):
+                code, message = verdict(bash(run_in_background=text))
+                self.assertEqual(code, 2)
+                self.assertEqual(message.strip(), REFUSAL)
+
+    def test_a_string_that_says_false_or_anything_else_is_allowed(self):
+        for text in ("false", "", "yes"):
+            with self.subTest(text):
+                self.assertEqual(verdict(bash(run_in_background=text)), (0, ""))
 
 
 class TheShippedScriptRunsOnItsOwn(unittest.TestCase):
