@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A brief that borrows a rule says where the rule now leads (#310).** The triage-labels template gains a section, *Before `ready-for-agent`*, whose sentence tells a brief that borrows a rule from another step or skill to say what the rule leads to here (a draft marked ready, a merge or a stop) when that differs from where it came from. On bumping the pin, re-run `qg-agent-docs` (`setup-standards` runs it too): a project that never edited `docs/agents/triage-labels.md` gets the section written; an edited file is kept and the run prints the template's change for you to adopt or not.
+
 ## 0.17.1 — 2026-12-04
 
 **On bumping the pin,** do these in order; one pull request can carry them all.
