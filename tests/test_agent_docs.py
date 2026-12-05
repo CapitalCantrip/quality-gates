@@ -559,5 +559,26 @@ class ShippedCodingStandards(unittest.TestCase):
         self.assertIn("CODING_STANDARDS.md: updated to the new template; you had not edited it", out)
 
 
+class ShippedTriageLabels(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+    HEADING = "## Before `ready-for-agent`"
+    BORROWED_RULE = (
+        "A brief that borrows a rule from another step or skill says what the rule leads to here "
+        "(a draft marked ready, a merge or a stop) whenever that differs from where it came from"
+    )
+
+    def before_ready_for_agent(self, path):
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(self.HEADING, text, f"{path.name} has no heading {self.HEADING!r}")
+        return " ".join(text.split(self.HEADING, 1)[1].split("\n## ", 1)[0].split())
+
+    def test_the_shipped_template_tells_a_brief_that_borrows_a_rule_to_say_where_it_now_leads(self):
+        template = self.ROOT / "src/quality_gates/agent_doc_templates/triage-labels.md"
+        self.assertIn(self.BORROWED_RULE, self.before_ready_for_agent(template))
+
+    def test_this_repos_triage_labels_doc_carries_the_same_borrowed_rule_sentence(self):
+        self.assertIn(self.BORROWED_RULE, self.before_ready_for_agent(self.ROOT / "docs/agents/triage-labels.md"))
+
+
 if __name__ == "__main__":
     unittest.main()
