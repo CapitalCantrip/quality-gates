@@ -462,6 +462,10 @@ model each runs on). They are part of the core.
   `/implement-spec` spawns it when an `implementer` stops on a failure it
   cannot explain, or a merger's CI checks fail.
 
+Each agent's frontmatter declares a `PreToolUse` hook for `Bash` that runs the
+installed `.claude/hooks/no_background.py`, so a subagent cannot start a
+command with `run_in_background: true` and end its turn waiting for it.
+
 ### The component manifest
 
 [components.json](src/quality_gates/components.json) ships in the package and
@@ -845,8 +849,8 @@ line, like any other tool error.
 - `qg-skills` copies from the installed package, not from GitHub, so the
   version you installed decides which skills a project gets. It writes
   `.claude/skills/` at the top of the git repo, or in the folder `--dest`
-  names, plus the agents in `.claude/agents/`, the stage guard and the
-  asking-rule line in `CLAUDE.md`.
+  names, plus the agents in `.claude/agents/`, the stage guard, the
+  no-background hook and the asking-rule line in `CLAUDE.md`.
   Outside a git repo and without `--dest`, it stops with exit 2 and says so. It touches only the skills it ships; the project's own
   skills are left alone. It records the agents it copied in
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
@@ -858,6 +862,13 @@ line, like any other tool error.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and
   `git commit -a`.
+- The no-background hook is a second script in `.claude/hooks/`, run by the
+  four shipped agents from their own frontmatter, not from `.claude/settings.json`,
+  so the main session is never affected. It refuses a `Bash` call with
+  `run_in_background: true`, because a subagent that ends its turn does not
+  wake for the command. `qg-skills` copies it with the stage guard, and
+  `qg-skills --check` reports it when missing or edited. Like every hook, it is
+  overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
   see `/no-comments` and [Adopting the ratchet](#adopting-the-ratchet).
 - This repo is also a Claude Code plugin, for use outside any one project. A

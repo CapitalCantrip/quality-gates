@@ -38,6 +38,7 @@ class SkillsSync(unittest.TestCase):
         self.write(self.source / "crap" / "reference.md", "crap ref")
         self.hooks = self.tmp / "shipped-hooks"
         self.write(self.hooks / "stage_guard.py", "guard")
+        self.write(self.hooks / "no_background.py", "refuse")
         self.agents_source = self.tmp / "shipped-agents"
         self.write(self.agents_source / "implementer.md", "implementer v1")
         self.write(self.agents_source / "reviewer.md", "reviewer v1")
@@ -116,6 +117,14 @@ class SkillsSync(unittest.TestCase):
         self.assertIn("stage_guard.py", (self.repo / ".claude" / "settings.json").read_text())
         self.assertIn("**Asking the builder:**", (self.repo / "CLAUDE.md").read_text())
         self.assertIn("asking-rule line in CLAUDE.md", out)
+
+    def test_sync_installs_the_no_background_hook_and_check_fails_when_it_is_missing(self):
+        self.sync()
+        self.assertEqual((self.repo / ".claude" / "hooks" / "no_background.py").read_text(), "refuse")
+        (self.repo / ".claude" / "hooks" / "no_background.py").unlink()
+        code, out = self.check()
+        self.assertEqual(code, 1)
+        self.assertIn("hooks/no_background.py: missing", out)
 
     def test_check_fails_when_claude_md_has_lost_the_asking_line(self):
         self.sync()

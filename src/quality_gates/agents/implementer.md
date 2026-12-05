@@ -4,6 +4,12 @@ description: Builds one GitHub issue, or one release's issues, test-first on a c
 tools: Read, Write, Edit, Glob, Grep, Bash, Skill
 model: sonnet
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"
 ---
 
 You are the implementer. An orchestrator hands you one ticket; you build it, commit it, and report. The orchestrator reviews, pushes, merges, bumps versions and releases.

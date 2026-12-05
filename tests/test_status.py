@@ -39,6 +39,7 @@ MANIFEST = {
             "parts": [
                 {"kind": "skill", "id": "tdd"},
                 {"kind": "hook", "id": "stage_guard.py"},
+                {"kind": "hook", "id": "no_background.py"},
                 {"kind": "agent", "id": "reviewer", "origin": {"type": "ours"}},
                 {"kind": "claude_md_line", "id": "asking-rule"},
                 {"kind": "command", "id": "qg-skills"},
@@ -95,6 +96,7 @@ class Status(unittest.TestCase):
             self.write(self.source / name / "SKILL.md", f"{name} v1")
         self.hooks = self.tmp / "shipped-hooks"
         self.write(self.hooks / "stage_guard.py", "guard")
+        self.write(self.hooks / "no_background.py", "refuse")
         self.agents = self.tmp / "shipped-agents"
         self.write(self.agents / "reviewer.md", "reviewer v1")
         self.repo = self.tmp / "repo"
@@ -208,6 +210,20 @@ class Status(unittest.TestCase):
         self.set_up()
         self.write(self.repo / ".claude" / "hooks" / "stage_guard.py", "edited")
         self.assertEqual(part(self.report(), "core", "hook", "stage_guard.py")["status"], "different")
+
+    def test_the_no_background_hook_is_installed_after_qg_skills(self):
+        self.set_up()
+        self.assertEqual(part(self.report(), "core", "hook", "no_background.py")["status"], "installed")
+
+    def test_a_no_background_hook_that_was_never_copied_is_missing(self):
+        self.set_up()
+        (self.repo / ".claude" / "hooks" / "no_background.py").unlink()
+        self.assertEqual(part(self.report(), "core", "hook", "no_background.py")["status"], "missing")
+
+    def test_an_edited_no_background_hook_is_different(self):
+        self.set_up()
+        self.write(self.repo / ".claude" / "hooks" / "no_background.py", "edited")
+        self.assertEqual(part(self.report(), "core", "hook", "no_background.py")["status"], "different")
 
     def test_a_stage_guard_that_is_not_registered_is_missing(self):
         self.set_up()
