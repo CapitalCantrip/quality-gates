@@ -51,7 +51,7 @@ class ShippedManifest(unittest.TestCase):
         core = next(c for c in loaded.components if c.id == "core")
         self.assertEqual(loaded.format_version, 2)
         self.assertTrue(core.core)
-        self.assertEqual(core.origin.type, "upstream")
+        self.assertEqual(core.origin.type, "ours")
         self.assertIn(("skill", "tdd"), [(p.kind, p.id) for p in core.parts])
 
     def test_the_shipped_admissions_cover_every_source_in_use_and_every_test_only_tool(self):
