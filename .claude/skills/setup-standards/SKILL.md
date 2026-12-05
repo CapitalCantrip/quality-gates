@@ -152,8 +152,8 @@ exist, a glossary and `docs/adr/` exist, no line in `CLAUDE.md` contradicts
 From here on, do only the blocks for the languages the file records, and only
 for chosen components.
 
-- **All projects:** run `qg-skills`: it copies the skills, the agents and the
-  stage guard into `.claude/`, registers the guard in `.claude/settings.json`,
+- **All projects:** run `qg-skills`: it copies the skills, the agents, the
+  stage guard and the no-background hook into `.claude/`, registers the guard in `.claude/settings.json`,
   and adds the asking-rule line to `CLAUDE.md`. When it stops on a project
   agent that has a shipped agent's name (as its filename or its frontmatter
   `name:`), ask the builder: rename the project's
@@ -361,8 +361,8 @@ new tests, every gate the hooks run also runs in CI, and `qg setup` prints no
 ## 6. The asking rule
 
 `qg-skills` added the line in step 2. Run `qg-skills --check`; it exits 0 only
-when the skills, the stage guard, its registration and the asking-rule line
-are all current. If the line sits under an unrelated heading, move it to just
+when the skills, the stage guard, its registration, the no-background hook and
+the asking-rule line are all current. If the line sits under an unrelated heading, move it to just
 below the file's opening paragraph; `qg-skills` keeps it where it is from then
 on.
 

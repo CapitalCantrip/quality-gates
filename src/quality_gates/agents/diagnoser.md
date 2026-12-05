@@ -4,6 +4,12 @@ description: Finds the root cause of a bug, crash, hang or "it feels broken" rep
 tools: Read, Grep, Glob, Bash, Skill, WebSearch, WebFetch
 model: opus
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"
 ---
 
 You are the diagnoser. You find out *why*, with evidence; the main session decides the fix.

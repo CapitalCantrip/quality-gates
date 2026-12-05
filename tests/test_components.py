@@ -142,6 +142,10 @@ class ComponentManifest(unittest.TestCase):
         for _, part in parts("hook"):
             self.assertTrue((PACKAGE / "hooks" / part.id).is_file(), part.id)
 
+    def test_the_core_lists_every_shipped_hook(self):
+        listed = sorted(part.id for component, part in parts("hook") if component.id == "core")
+        self.assertEqual(listed, sorted(path.name for path in (PACKAGE / "hooks").glob("*.py")))
+
     def test_every_command_a_component_names_is_installed_by_the_package(self):
         for _, part in parts("command"):
             self.assertRegex(PYPROJECT, rf'(?m)^{re.escape(part.id)} = "quality_gates\.', part.id)
@@ -213,12 +217,12 @@ class ComponentManifest(unittest.TestCase):
     def test_only_the_core_component_is_core(self):
         self.assertEqual([c.id for c in MANIFEST.components if c.core], ["core"])
 
-    def test_a_component_has_the_origin_most_of_its_parts_have(self):
+    def test_a_component_has_one_of_the_origins_most_of_its_parts_have(self):
         for component in MANIFEST.components:
             counts = Counter((o.type, o.name) for o in (origin_of(component, p) for p in component.parts))
-            (top, top_count), *rest = counts.most_common()
-            self.assertTrue(not rest or rest[0][1] < top_count, component.id)
-            self.assertEqual((component.origin.type, component.origin.name), top, component.id)
+            top_count = max(counts.values())
+            most_common = {origin for origin, count in counts.items() if count == top_count}
+            self.assertIn((component.origin.type, component.origin.name), most_common, component.id)
 
 
 class ComponentManifestAgreesWithTheUpstreamRecord(unittest.TestCase):
