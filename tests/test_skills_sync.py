@@ -242,6 +242,12 @@ class SkillsSync(unittest.TestCase):
         self.assertFalse(self.dest.exists())
         self.assertFalse(self.agents.exists())
 
+    def test_a_failed_hook_write_leaves_no_agent_copied_because_the_hooks_are_written_first(self):
+        (self.repo / ".claude" / "hooks" / "no_background.py").mkdir(parents=True)
+        with contextlib.suppress(OSError):
+            self.sync()
+        self.assertEqual(sorted(self.agents.glob("*.md")), [])
+
     def assert_sync_stops_on(self, filename, text):
         self.write(self.agents / filename, text)
         code, out = self.sync()
