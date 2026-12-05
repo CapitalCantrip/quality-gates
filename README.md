@@ -865,8 +865,11 @@ line, like any other tool error.
 - The no-background hook is a second script in `.claude/hooks/`, run by the
   four shipped agents from their own frontmatter, not from `.claude/settings.json`,
   so the main session is never affected. It refuses a `Bash` call with
-  `run_in_background: true`, because a subagent that ends its turn does not
-  wake for the command. `qg-skills` copies it with the stage guard, and
+  `run_in_background: true` (or the string `"true"`, which Claude Code reads
+  as true), because a subagent that ends its turn does not wake for the
+  command. When the script is missing, the agent's frontmatter command lets the
+  call through and shows the user a message to run `qg-skills` and commit
+  `.claude/hooks/`. `qg-skills` copies it with the stage guard, and
   `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
   overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
