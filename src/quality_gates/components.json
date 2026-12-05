@@ -72,8 +72,7 @@
       "core": true,
       "languages": [],
       "origin": {
-        "type": "upstream",
-        "name": "mattpocock/skills"
+        "type": "ours"
       },
       "parts": [
         {
