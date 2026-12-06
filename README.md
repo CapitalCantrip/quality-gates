@@ -451,8 +451,9 @@ orchestrating session spawns them by name in local and cloud sessions alike
 model each runs on). They are part of the core.
 
 - `implementer`: builds one ticket test-first on the branch it is given,
-  checks its diff against `CODING_STANDARDS.md`, on a fix round also checks
-  its own fixes against the findings, and commits without pushing.
+  checks its diff against `CODING_STANDARDS.md`, runs a term search when the
+  ticket changes a rule or a definition, on a fix round also checks its own
+  fixes against the findings, and commits without pushing.
 - `reviewer`: reviews a branch against its spec, the repo's
   `CODING_STANDARDS.md` and the `standards` skill's review checks, read-only,
   with real-run evidence, citing each broken rule by number.

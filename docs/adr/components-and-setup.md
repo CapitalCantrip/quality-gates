@@ -205,9 +205,12 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
 - **The implementer checks its own fixes on a fix round.** It searches every
   term a finding names and compares each sentence it moves clause by clause, and
   reports both; `/implement-spec`'s fix brief asks for that report and gives it
-  to the re-check. **Why:** on #278 two round-2 hard findings came from round-1
-  fixes that changed half a sentence or narrowed a moved one. **Turned down:**
-  leaving it to review alone, which found these only a round later (#308).
+  to the re-check. A ticket that changes a rule or a definition runs the same
+  term search. **Why:** on #278 two round-2 hard findings came from round-1
+  fixes that changed half a sentence or narrowed a moved one; #312's two round-1
+  hard findings were sentences that still stated the changed rule and held its
+  term (#346). **Turned down:** leaving it to review alone, which found these
+  only a round later (#308).
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The

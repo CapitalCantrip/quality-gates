@@ -1186,8 +1186,74 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
         self.assertNotIn("CHANGELOG", section)
 
-    def test_the_report_cap_leaves_out_the_fix_round_lists(self):
-        self.assertIn("## Report (under 350 words, not counting the fix-round lists)", agent_page("implementer.md"))
+    def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
+        page = agent_page("implementer.md")
+        self.assertIn("## Report (under 350 words, not counting the term-search and fix-round lists)", page)
+        self.assertNotIn("## Report (under 350 words, not counting the fix-round lists)", page)
+
+    def test_a_ticket_that_changes_a_rule_or_a_definition_runs_the_term_search_with_no_findings_handed_over(self):
+        first_step = flat(agent_steps("implementer.md")[0])
+        self.assertTrue(first_step.endswith(
+            "A ticket that changes a rule or a definition runs the term search in **Fix rounds** on each term it changes, "
+            "and reports every hit as *changed* or *still true*."
+        ))
+
+    def test_the_implementer_fixes_the_problem_each_finding_names_and_takes_suggested_wording_as_a_hint(self):
+        section = fix_rounds_section("implementer.md")
+        hint = "Fix the problem each finding names, using any wording the brief suggests only as a hint."
+        self.assertIn(": " + hint + " - **Search every term", section)
+
+    def test_a_finding_about_an_absolute_claim_also_searches_the_claims_action_words(self):
+        section = fix_rounds_section("implementer.md")
+        first_bullet = section.split(" - **Compare each sentence", 1)[0]
+        self.assertTrue(first_bullet.endswith(
+            "For a finding about an absolute claim (\"must\", \"only\", \"blocks until\"), also search the claim's action "
+            "words (merge, file, fix), since a sentence can state the same rule without the term."
+        ))
+
+    def test_the_commit_bullet_stays_the_last_bullet_after_the_term_search_additions(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertTrue(section.endswith("so one fix can be reverted without the others."))
+
+    def test_the_fix_brief_hands_over_each_finding_as_its_problem_and_failure_scenario_with_suggested_wording_marked_as_a_hint(self):
+        rule = fix_briefs_rule()
+        sentence = (
+            "Each finding goes over as its problem and failure scenario, with any wording the reviewer suggested "
+            "marked as a hint; the fixer's searches are in the agent's *Fix rounds*."
+        )
+        first, rest = rule.split(" The re-check", 1)
+        self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
+        self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+
+    def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
+        text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
+        bullet = text.split("- **The implementer checks its own fixes on a fix round.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn("gives it to the re-check. A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
+        self.assertIn(
+            "#312's two round-1 hard findings were sentences that still stated the changed rule and held its term (#346).",
+            bullet,
+        )
+
+    def test_the_readme_says_the_implementer_runs_a_term_search_when_the_ticket_changes_a_rule_or_a_definition(self):
+        text = flat((ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(
+            "- `implementer`: builds one ticket test-first on the branch it is given, checks its diff against "
+            "`CODING_STANDARDS.md`, runs a term search when the ticket changes a rule or a definition, on a fix round "
+            "also checks its own fixes against the findings, and commits without pushing.",
+            text,
+        )
+
+    def test_the_adapted_fix_briefs_row_names_the_finding_hand_over_and_the_312_exception(self):
+        text = (ROOT / "docs" / "adapted" / "implement-spec.md").read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if "*Fix briefs* bullet of ours" in line)
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        self.assertEqual(
+            cells[0],
+            "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
+            "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
+            "in a *Fix briefs* bullet of ours",
+        )
+        self.assertTrue(cells[2].endswith("On #312 suggested wording pasted as the fix missed a second filing exception (#346)."))
 
 
 RULES_TO_WATCH = "**Rules to watch"
