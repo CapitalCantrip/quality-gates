@@ -343,6 +343,7 @@ FIX_ORDER_STEPS = (
 )
 DODGE_SIGNS = ("`_handle_rest`", "`_step_two`", "one caller", "long argument list", "read in order")
 TWO_ROUNDS = "two review rounds"
+MID_RUN_RETRO = re.compile(r"runs? `/retro`|`/retro` (first|before)")
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     "standards/SKILL.md",
@@ -401,7 +402,7 @@ class FixOrder(unittest.TestCase):
 
 
 class StopAndReportTriggers(unittest.TestCase):
-    def test_the_principle_and_its_index_entry_name_the_every_round_and_round_4_rule_and_the_retro_trigger(self):
+    def test_the_principle_and_its_index_entry_name_the_every_round_and_round_4_rule_and_the_step_back_check(self):
         index = index_entries()["principles/stop-and-report.md"]
         for text in (skill_page("standards/principles/stop-and-report.md"), index):
             self.assertIn("in every", text.lower())
@@ -409,7 +410,24 @@ class StopAndReportTriggers(unittest.TestCase):
             self.assertIn("hard findings only", text)
             self.assertIn("round 4", text)
             self.assertIn(TWO_ROUNDS, text)
-            self.assertIn("/retro", text)
+            self.assertIn("step-back check", text)
+
+    def test_no_two_rounds_page_makes_retro_a_mid_run_trigger(self):
+        for home in TWO_ROUNDS_HOMES:
+            self.assertIsNone(MID_RUN_RETRO.search(skill_page(home).split("Turned down", 1)[0]), home)
+        for home in ("standards/principles/stop-and-report.md", "standards/references/principles-from-use.md"):
+            self.assertIn("`/retro` is the builder's to start after the pull request, never a step in the loop", skill_page(home), home)
+
+    def test_the_principle_asks_the_builder_only_when_the_step_back_check_shows_a_loop(self):
+        page = skill_page("standards/principles/stop-and-report.md")
+        self.assertIn("When most hard findings came from earlier fixes or a spec gap, or a paragraph is being reworked again, stop and ask the builder", page)
+        self.assertIn("Otherwise carry on without waiting", page)
+
+    def test_both_implement_spec_copies_closing_comment_suggests_retro_past_two_review_rounds(self):
+        for root in (ROOT / "src/quality_gates/skills", ROOT / ".claude/skills"):
+            text = flat((root / "implement-spec/SKILL.md").read_text(encoding="utf-8"))
+            bullet = text.split("**The cost of not preventing.**", 1)[1]
+            self.assertIn("When the review rounds number more than two, the comment also suggests the builder run `/retro`.", bullet, root.as_posix())
 
     def test_no_shipped_skill_still_stops_after_three_re_checks_or_three_review_rounds(self):
         for path in (*SKILLS.rglob("*.md"), *AGENTS.rglob("*.md"), *ADR_DIR.glob("*.md")):
@@ -675,7 +693,7 @@ class ReviewRoundsRule(unittest.TestCase):
         page = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
         block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
         self.assertIn("One build's rounds 3 and 4 went on one changelog paragraph no consumer would act on differently.", block)
-        self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule).", block)
+        self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule);", block)
         self.assertIn("A newly added skill sentence that no code made true had no kind to block it.", block)
         self.assertNotIn("#", block)
 

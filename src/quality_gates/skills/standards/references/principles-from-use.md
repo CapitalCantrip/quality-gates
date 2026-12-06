@@ -31,8 +31,17 @@ Two principles come from use rather than from pstack.
   and asks the builder to merge with the remaining findings filed and listed
   in the pull request body, or to keep going, saying what the open findings risk and which it
   recommends. When two review rounds in a row end with hard findings, a
-  commit or not, the agent runs `/retro` and applies the checks it names
-  before a third round, then reports; a commit does not reset that count.
+  commit or not, the agent runs the step-back check in its round report: where
+  each hard finding came from (the original change, a fix made in an earlier
+  round, or a gap in the agreed spec); whether any paragraph is being reworked
+  for the second time; and whether a different approach would end it, such as
+  going back to the agreed sentence, splitting off part of the change or
+  asking the builder about the spec. When most hard findings came from earlier
+  fixes or a spec gap, or a paragraph is being reworked again, the agent stops
+  and asks the builder, recommending one of those approaches; otherwise it
+  carries on without waiting. A commit does not reset that count, and the
+  round-4 stop still applies. `/retro` is the builder's to start after the
+  pull request, never a step in the loop.
   **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an
   earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
   for narrow edge cases. The sort was then written out in six places, each
@@ -47,7 +56,11 @@ Two principles come from use rather than from pstack.
   1's judgement calls. One build's rounds 3 and 4 went on one changelog
   paragraph no consumer would act on differently. On one build a whole-round
   revert would have undone three good fixes along with the one that caused the
-  regression. **Turned down:** fix or file
+  regression. The check used to send the agent to `/retro` instead, which an
+  agent cannot start; on one build the loop ran on after a retro until the
+  builder stepped in, and two hard rounds in a row happen on most builds, so
+  the questions are ones the agent answers from its own round reports.
+  **Turned down:** fix or file
   every round, which is what that build showed; letting rounds 1 and 2 fix
   judgement calls, for the same reason: those fixes fed round 2's findings, and
   the wording work is done better in one fix-up session; reverting the whole
@@ -56,4 +69,6 @@ Two principles come from use rather than from pstack.
   `code-review` gives, or by a list of hard labels with filing exceptions,
   which grew an exception each round; blocking on every wording error (spends
   rounds on prose); letting skill and agent text through too (agents would run
-  on a stale rule).
+  on a stale rule); asking the builder to run `/retro` at two hard rounds and
+  waiting (unattended runs would stall on most builds); letting agents start
+  `/retro` themselves (it costs usage mid-run and did not stop a loop before).
