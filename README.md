@@ -608,9 +608,13 @@ Three more commands support them:
   release in 12 months that are not marked stable: exit 0 none, exit 1 some,
   exit 3 the manifest is malformed.
 - `qg-references` writes the rules the skills cite into each skill's
-  `references/` folder, from the rules tagged on the compendium pages
+  `references/` folder, from the tagged rule blocks on the compendium pages
   ([ADR-004](docs/adr/archive/ADR-004-reference-files.md)). `qg-references --check` also
   fails when an ADR amendment and the text it amends do not link to each other.
+  `qg-references --check-text <file>` instead checks a draft against the words a
+  tagged rule block refuses, and needs no compendium or skills folder: exit 0
+  none, exit 1 each match printed with its line, exit 2 the file is missing or
+  unreadable.
   It runs in this repo at each release; a consumer gets the files through
   `qg-skills`.
 
