@@ -633,6 +633,8 @@ def read_instruction_file(root):
         return read_kept(root, path.name)
     except OSError as error:
         raise Unreadable(path, reason_of(error)) from error
+    except UnicodeDecodeError as error:
+        raise ToolError(f"{path} cannot be read as text") from error
 
 
 def write_instruction_file(root, text):
