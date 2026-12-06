@@ -36,7 +36,7 @@ Before the build stage starts, check each ticket and the spec against these, and
 - every term the work brings in is defined in `GLOSSARY.md` or in the issue;
 - a change to a rule, a skill or other agent-facing prose has its new sentences written in the issue and agreed by the builder;
 - each ticket holds one concern; a ticket that bundles several is split, or its parts are put in an order, before the build starts;
-- a change to a standard names the compendium page it edits.
+- a change to a standard names the page it edits: the decisions compendium when the project has one, else its ADRs.
 
 Once the builder has agreed those new sentences, search the repo for each term they change, and put every other place that states the same rule or uses the same term on the issue, each marked *changes* or *still true*. The build starts when the builder has seen that list and says go.
 
