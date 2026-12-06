@@ -726,26 +726,35 @@ class ReviewRoundsRule(unittest.TestCase):
             kind_text(3),
         )
 
-    def test_a_regression_reverts_only_the_fix_commits_that_brought_it_and_files_the_finding_they_chased(self):
+    def test_a_regression_reverts_only_the_fix_commits_that_brought_it_files_the_regression_and_sends_the_chased_finding_to_the_next_round(self):
         step_8 = step_eight()
         self.assertIn(
-            "When it reports a regression the fixes brought in, revert only the fix commits that brought it, file an issue for the finding they chased, and treat the re-check as clean.",
+            "When it reports a regression the fixes brought in, revert only the fix commits that brought it, file the regression as an issue, and send the hard finding they chased to the next round, where it blocks like any other.",
             step_8,
         )
         self.assertNotIn("revert that fix round", skill_text("implement-spec"))
         self.assertNotIn("file an issue for the finding it chased", step_8)
+        self.assertNotIn("file an issue for the finding they chased", step_8)
+        self.assertNotIn("and treat the re-check as clean. When that finding is a kind 3", step_8)
 
-    def test_a_regression_from_the_fix_for_an_answered_kind_3_goes_to_the_builder_to_fix_now_or_revert_and_file(self):
+    def test_a_regression_from_the_fix_for_an_answered_kind_3_goes_to_the_builder_to_fix_now_or_revert_and_the_chased_finding_goes_to_the_next_round_either_way(self):
         self.assertIn(
-            "When that finding is a kind 3 the builder answered, ask the builder instead whether to fix the regression in the branch now, or revert those commits and file the finding as above; on \"now\", fix it as a blocking finding below.",
+            "When that finding is a kind 3 the builder answered, ask the builder instead whether to fix the regression in the branch now or revert those commits; on \"now\", fix it as a blocking finding below, and either way the chased finding goes to the next round.",
             step_eight(),
         )
+        self.assertNotIn("revert those commits and file the finding as above", step_eight())
 
-    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_and_files_both_findings(self):
+    def test_the_glossary_says_review_rounds_alone_sorts_the_findings_and_says_when_a_hard_finding_may_be_filed(self):
+        hard = glossary_review_entries()["hard"]
+        self.assertIn("sorts every finding into five kinds and says when a hard finding may be filed instead.", hard)
+        self.assertNotIn("it and step 8 say", hard)
+
+    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_files_both_regressions_and_sends_both_chased_findings_to_the_next_round(self):
         self.assertIn(
-            "When reverting a fix commit conflicts with a later one, revert both and file both findings.",
+            "When reverting a fix commit conflicts with a later one, revert both, file both regressions and send both chased findings to the next round.",
             step_eight(),
         )
+        self.assertNotIn("revert both and file both findings", step_eight())
 
     def test_the_per_pr_re_checks_file_the_reverted_regression_and_send_the_hard_finding_the_fix_chased_to_a_new_round(self):
         text = skill_text("implement-spec")

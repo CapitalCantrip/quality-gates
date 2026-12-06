@@ -212,8 +212,7 @@ _Avoid_: pass, iteration, cycle
 **Hard finding**:
 A review finding that blocks the merge: something broken now, or an update the
 branch missed. The `implement-spec` skill's *Review rounds* bullet sorts every
-finding into five kinds; it and step 8 say when a hard finding may be filed
-instead.
+finding into five kinds and says when a hard finding may be filed instead.
 _Avoid_: blocker, must-fix
 
 **Judgement call**:
