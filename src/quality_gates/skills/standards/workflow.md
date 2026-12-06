@@ -1,4 +1,6 @@
-# Size rule
+# The route
+
+## Size rule
 
 The size of the work decides which step it starts at. Judge the size, then
 start there.
@@ -25,3 +27,17 @@ beside this one, so local and cloud sessions both have them. His `code-review`
 ships as `/review-against-spec`, so it does not hide Claude Code's own
 `/code-review`. Why they are copied: [vendored
 skills](references/vendored-skills.md).
+
+## Boundary check: spec agreed
+
+Before the build stage starts, check each ticket and the spec against these, and stop and ask the builder (*ask the builder*) about each one that fails, with a recommendation:
+
+- every acceptance criterion can be checked as pass or fail;
+- every term the work brings in is defined in `GLOSSARY.md` or in the issue;
+- a change to a rule, a skill or other agent-facing prose has its new sentences written in the issue and agreed by the builder;
+- each ticket holds one concern; a ticket that bundles several is split, or its parts are put in an order, before the build starts;
+- a change to a standard names the page it edits: the decisions compendium when the project has one, else its ADRs.
+
+Once the builder has agreed those new sentences, search the repo for each term they change, and put every other place that states the same rule or uses the same term on the issue, each marked *changes* or *still true*. The build starts when the builder has seen that list and says go.
+
+The session that runs the build does this check itself, with no subagent. The builder's answers go on the issue before the build starts.

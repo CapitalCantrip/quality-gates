@@ -163,7 +163,7 @@ material, and a personal learning record kept outside the repo
 
 `/module-map` runs when the build will be four or more tickets or will run
 tickets in parallel ([Shaping a build](docs/adr/shaping-a-build.md)).
-Every route ends with `/review-against-spec`, then the gates. The size rule and
+Every route ends with `/review-against-spec`, then the gates. The size rule, the *Boundary check: spec agreed* and
 the principles ship as the `standards` skill, and Matt Pocock's skills for the
 other steps ship beside it, so a cloud session has them too
 ([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)). The full list is under
@@ -527,7 +527,7 @@ file-level record `qg-upstream` reads.
 | Skill | From | Does |
 |---|---|---|
 | `/setup-standards` | ours | Sets up or upgrades a project for all three layers and reports what it did |
-| `standards` | ours | The size rule and the principles, one file each; the agent opens one when its trigger matches |
+| `standards` | ours | The size rule, the *Boundary check: spec agreed* and the principles, one file each; the agent opens one when its trigger matches |
 | `/setup-matt-pocock-skills` | ours | Points to `/setup-standards`, for his skills that ask for his setup |
 
 **Plan: work too big for one session, or touching several parts**

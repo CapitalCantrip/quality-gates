@@ -153,6 +153,26 @@ The rules are in the `implement-spec` section of ours.
   rounds. A ticket gets one such hand-off; the run pauses it for the builder
   when the `diagnoser` cannot confirm a cause or the fix fails again.
 
+## The spec-agreed check
+
+Source: quality-gates#353. The check is written once, in the `standards`
+skill's `workflow.md`, as the route's first boundary check; `implement-spec`
+(step 0) and `implement` (first step) each point to it and copy none of it.
+
+- **The session that runs the build does the check itself:** the orchestrator
+  in `implement-spec`, the session in `implement`, with no subagent. The
+  builder's answers go on the issue before the build starts.
+  **Why:** nothing checked that an issue was ready before a build started, so
+  spec decisions were made inside review rounds: #349 bundled three issues and
+  took 7 rounds, its fix commits redefining the rules themselves, and sprint 3c
+  (#314) needed three fix-up PRs after it, where single-concern PRs (#332,
+  #333, #344) landed in one or two commits. **Turned down:** a spawned
+  readiness reviewer, since it adds a round; more rules in *Review rounds*,
+  since that rule text is what kept churning; building this inside #310's PR,
+  since it is outside that brief and would make it a bundled wording PR; a copy
+  of the checks in each skill, since two copies drift; writing the whole route
+  document now, since it would delay sprint 4a.
+
 ## The cost of not preventing
 
 The checkpoint at "built" states the number of review rounds and the number of
