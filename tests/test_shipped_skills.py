@@ -749,11 +749,12 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("sorts every finding into five kinds and says when a hard finding may be filed instead.", hard)
         self.assertNotIn("it and step 8 say", hard)
 
-    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_files_both_regressions_and_sends_both_chased_findings_to_the_next_round(self):
+    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_files_the_one_regression_and_sends_both_chased_findings_to_the_next_round(self):
         self.assertIn(
-            "When reverting a fix commit conflicts with a later one, revert both, file both regressions and send both chased findings to the next round.",
+            "When reverting a fix commit conflicts with a later one, revert both, file the regression and send both chased findings to the next round.",
             step_eight(),
         )
+        self.assertNotIn("file both regressions", step_eight())
         self.assertNotIn("revert both and file both findings", step_eight())
 
     def test_the_per_pr_re_checks_follow_step_8s_rules_including_its_revert_of_a_regression_with_no_difference_claimed(self):
