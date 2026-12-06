@@ -172,6 +172,16 @@ skill's `workflow.md`, as the route's first boundary check; `implement-spec`
   since it is outside that brief and would make it a bundled wording PR; a copy
   of the checks in each skill, since two copies drift; writing the whole route
   document now, since it would delay sprint 4a.
+- **A sentence bound for a tagged rule block is checked before it is agreed.**
+  When a project keeps tagged rule blocks, the session runs each such sentence
+  through `qg-references --check-text`, which uses the generator's own list of
+  refused words, and rewords what it flags before the builder agrees it.
+  **Why:** on the step (e) build (#378), agreed sentences for a tagged rule
+  block named README and CHANGELOG and cited issue numbers; `qg-references`
+  refused them only at build time, so the implementer stopped and the builder
+  reworded mid-build. **Turned down:** a pointer line in this repo's
+  `CLAUDE.md`, since it never reaches consumers; shipping the command with no
+  line in the boundary check, since someone would have to remember it.
 
 ## The cost of not preventing
 
