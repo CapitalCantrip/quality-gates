@@ -512,12 +512,16 @@ class CheckText(unittest.TestCase):
                 drafted, _ = self.check_text(sentence + "\n")
                 self.assertEqual(drafted, tagged)
 
-    def test_the_check_cannot_be_combined_with_check_and_the_help_names_it(self):
+    def test_the_check_cannot_be_combined_with_check(self):
         code, out = self.repo.main("--check", "--check-text", "draft.md")
         self.assertEqual(code, 2)
         self.assertIn("not allowed with argument", out)
-        _, help_text = self.repo.main("--help")
+
+    def test_the_help_names_the_check_and_says_it_needs_no_folder(self):
+        code, help_text = self.repo.main("--help")
+        self.assertEqual(code, 0)
         self.assertIn("--check-text FILE", help_text)
+        self.assertIn("needs no ADR or skills folder", " ".join(help_text.split()))
 
 class Command(unittest.TestCase):
     def setUp(self):
