@@ -756,14 +756,13 @@ class ReviewRoundsRule(unittest.TestCase):
         )
         self.assertNotIn("revert both and file both findings", step_eight())
 
-    def test_the_per_pr_re_checks_file_the_reverted_regression_and_send_the_hard_finding_the_fix_chased_to_a_new_round(self):
+    def test_the_per_pr_re_checks_follow_step_8s_rules_including_its_revert_of_a_regression_with_no_difference_claimed(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
-        self.assertIn(
-            "the fix commits that brought a regression are reverted (see **Agents**) and the regression is filed as an issue, with step 8's exception for a kind 3 the builder answered, "
-            "and the hard finding the fix chased goes to a new round",
-            re_checks,
-        )
+        self.assertIn("Rounds after the first are re-checks under step 8's rules, its revert of a regression included (see **Agents**);", re_checks)
+        self.assertNotIn("with one difference", re_checks)
+        self.assertNotIn("the fix commits that brought a regression are reverted (see **Agents**) and the regression is filed as an issue", re_checks)
+        self.assertNotIn("and the hard finding the fix chased goes to a new round", re_checks)
         self.assertNotIn("and the finding they chased is filed as an issue", re_checks)
         self.assertNotIn("a regression the fixes brought in is reverted (see **Agents**) and filed as an issue", text)
 
@@ -899,13 +898,13 @@ class ReviewRoundsRule(unittest.TestCase):
             review_rounds_rule(),
         )
 
-    def test_the_re_checks_rule_names_its_one_difference_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
+    def test_the_re_checks_rule_names_no_difference_from_step_8_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
-        self.assertIn("with one difference:", re_checks)
+        self.assertNotIn("with one difference:", re_checks)
         self.assertNotIn("two differences", re_checks)
         self.assertNotIn("unless round 4 has run", re_checks)
-        self.assertIn("after round 4 that finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
+        self.assertIn("after round 4 a regression's chased finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
 
 
 def shape_check_when():
