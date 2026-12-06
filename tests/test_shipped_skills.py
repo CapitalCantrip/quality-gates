@@ -757,6 +757,23 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertNotIn("file both regressions", step_eight())
         self.assertNotIn("revert both and file both findings", step_eight())
 
+    def test_each_step_8_re_check_is_given_every_finding_still_open_the_chased_findings_carried_over_included(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "the range `<fix base>..<integration branch tip>`, and every finding still open, the chased findings carried over from an earlier round included.",
+            step_8,
+        )
+        self.assertNotIn("and every finding from step 7", step_8)
+
+    def test_step_9_marks_the_draft_pr_ready_only_when_the_latest_re_check_is_clean_and_no_finding_is_open(self):
+        text = skill_text("implement-spec")
+        step_9 = text.split(" 9. ", 1)[1].split(" 10. ", 1)[0]
+        self.assertIn(
+            "Once the latest re-check comes back clean and no finding is open, mark the draft PR ready for review, if one exists.",
+            step_9,
+        )
+        self.assertNotIn("Once a re-check comes back clean, mark the draft PR ready", text)
+
     def test_the_per_pr_re_checks_follow_step_8s_rules_including_its_revert_of_a_regression_with_no_difference_claimed(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
