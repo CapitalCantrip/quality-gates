@@ -529,7 +529,8 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
-    "a current-policy sentence the branch adds or changes",
+    "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
+    "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
 KIND_5_ITEMS = (
     "a naming, wording, style or design point",
@@ -586,10 +587,111 @@ class ReviewRoundsRule(unittest.TestCase):
         for item in KIND_1_ITEMS:
             self.assertIn(item, kind_1)
 
-    def test_kind_1_counts_a_current_policy_sentence_only_when_the_branch_adds_or_changes_it(self):
+    def test_kind_1_counts_a_changelog_readme_or_compendium_sentence_only_when_it_is_wrong_about_one_of_four_things(self):
         kind_1 = kind_text(1)
-        self.assertIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
+        self.assertIn(
+            "or a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it, "
+            "about an exit code, whether files get written, message text a script may match, or the steps on bumping the pin.",
+            kind_1,
+        )
+        self.assertNotIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
         self.assertIn("A doc line the branch did not touch is never kind 1 for being stale.", kind_1)
+
+    def test_kind_1_takes_a_skill_agent_standards_or_glossary_sentence_the_branch_adds_or_changes_with_no_file_line_behind_it(self):
+        kind_1 = flat(kind_text(1))
+        self.assertIn(
+            "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it, "
+            "or a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong",
+            kind_1,
+        )
+
+    def test_kind_2_counts_a_changelog_readme_or_compendium_sentence_only_when_wrong_in_kind_1s_four_ways_and_stale_skill_text_whatever_it_says(self):
+        self.assertIn(
+            "A CHANGELOG, README or compendium sentence counts here only when it is wrong in one of kind 1's four ways; "
+            "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence that still states the old rule counts whatever it says.",
+            kind_text(2),
+        )
+
+    def test_kind_5_takes_any_other_wrong_or_imprecise_changelog_readme_or_compendium_sentence(self):
+        self.assertIn(
+            "a naming, wording, style or design point, or any other wrong or imprecise CHANGELOG, README or compendium sentence, a code smell",
+            kind_text(5),
+        )
+
+    def test_review_rounds_ends_by_telling_the_builder_in_one_line_what_each_wording_finding_would_mislead(self):
+        self.assertTrue(review_rounds_rule().endswith(
+            "and the per-PR pause after three. For each wording finding, tell the builder in one line what it would mislead and whether it blocks or is filed."
+        ))
+
+    def test_the_fix_briefs_bullet_ends_by_letting_the_fixer_change_the_changelog_only_when_a_consumer_sees_or_does_something_different(self):
+        text = skill_text("implement-spec")
+        fix_briefs = text.split("- **Fix briefs.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
+        self.assertTrue(fix_briefs.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+
+    def test_the_reviewer_makes_a_sentence_with_no_such_line_hard_only_for_skill_agent_standards_glossary_or_the_four_things(self):
+        step_6 = agent_steps("reviewer.md")[5]
+        self.assertIn(
+            "a sentence with no such line is a **hard** finding when it is a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence, "
+            "or is about one of the four things kind 1 of *Review rounds* names; any other is kind 5.",
+            step_6,
+        )
+        self.assertNotIn("a sentence with no such line is a **hard** finding.", step_6)
+
+    def test_the_reviewers_line_naming_duty_covers_skill_agent_standards_glossary_changelog_readme_and_current_policy_sentences(self):
+        step_6 = flat(agent_steps("reviewer.md")[5])
+        self.assertIn(
+            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README or a current-policy doc, name the `file:line` that makes it true;",
+            step_6,
+        )
+        self.assertNotIn("in a current-policy doc, name the `file:line`", step_6)
+
+    def test_coding_standards_rule_1_says_an_entry_names_old_behaviour_only_inside_a_step_that_needs_it(self):
+        rule_1 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n1. ", 1)[1].split("\n11. ", 1)[0])
+        self.assertIn(
+            "An entry says what a consumer sees now and what to do on bumping the pin. "
+            "It names old behaviour only inside a step that needs it: old message text a script may match, or a leftover to move or delete.",
+            rule_1,
+        )
+
+    def test_coding_standards_rule_12_says_a_missing_line_blocks_review_only_as_kind_1_says(self):
+        rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
+        self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
+        self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
+
+    def test_the_compendium_and_its_shipped_copy_block_a_changelog_readme_or_compendium_sentence_only_when_wrong_about_one_of_four_things(self):
+        new = (
+            "a changelog, readme or compendium sentence the branch adds or changes blocks only when it is wrong about an exit code, "
+            "whether files get written, message text a script may match or the pin steps, while skill, agent, standards and glossary text "
+            "that still states an old rule blocks as a missed update, and a skill, agent, standards or glossary sentence the branch adds or changes "
+            "with no `file:line` behind it blocks as broken now"
+        )
+        old = "a doc sentence is broken now for want of a `file:line` only when the branch adds or changes it"
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(new, page, path.name)
+            self.assertNotIn(old, page, path.name)
+
+    def test_the_compendium_gives_why_and_turned_down_for_the_wording_rule_with_no_issue_numbers(self):
+        page = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
+        block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
+        self.assertIn("One build's rounds 3 and 4 went on one changelog paragraph no consumer would act on differently.", block)
+        self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule).", block)
+        self.assertIn("A newly added skill sentence that no code made true had no kind to block it.", block)
+        self.assertNotIn("#", block)
+
+    def test_a_disagreement_waits_on_the_builder_only_when_it_changes_the_branch_and_is_fixed_or_filed_as_the_builder_answers(self):
+        new = "waits on the builder only when it changes the branch, and is fixed or filed as the builder answers"
+        old = "and is fixed once answered"
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(new, page, path.name)
+            self.assertNotIn(old, page, path.name)
+
+    def test_the_compendium_gives_why_and_turned_down_for_the_whole_round_revert_with_no_issue_numbers(self):
+        page = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
+        block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
+        self.assertIn("On one build a whole-round revert would have undone three good fixes along with the one that caused the regression.", block)
+        self.assertIn("reverting the whole fix round (it undoes good fixes with the bad one);", block)
 
     def test_a_weakened_test_is_broken_now(self):
         self.assertIn("a test that got weaker (the `standards` skill's *review checks* page, *A test got weaker*)", kind_text(1))
@@ -621,6 +723,81 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_an_answered_kind_3_that_changes_the_branch_becomes_kind_2_and_is_fixed_in_any_round(self):
         self.assertIn(
             "Once the builder answers a kind 3 whose choice changes the branch, it becomes kind 2: fix it in the branch to match the answer, in any round.",
+            kind_text(3),
+        )
+
+    def test_a_regression_reverts_only_the_fix_commits_that_brought_it_files_the_regression_and_sends_the_chased_finding_to_the_next_round(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "When it reports a regression the fixes brought in, revert only the fix commits that brought it, file the regression as an issue, and send the hard finding they chased to the next round, where it blocks like any other.",
+            step_8,
+        )
+        self.assertNotIn("revert that fix round", skill_text("implement-spec"))
+        self.assertNotIn("file an issue for the finding it chased", step_8)
+        self.assertNotIn("file an issue for the finding they chased", step_8)
+        self.assertNotIn("and treat the re-check as clean. When that finding is a kind 3", step_8)
+
+    def test_a_regression_from_the_fix_for_an_answered_kind_3_goes_to_the_builder_to_fix_now_or_revert_and_the_chased_finding_goes_to_the_next_round_either_way(self):
+        self.assertIn(
+            "When that finding is a kind 3 the builder answered, ask the builder instead whether to fix the regression in the branch now or revert those commits; on \"now\", fix it as a blocking finding below, and either way the chased finding goes to the next round.",
+            step_eight(),
+        )
+        self.assertNotIn("revert those commits and file the finding as above", step_eight())
+
+    def test_the_glossary_says_review_rounds_alone_sorts_the_findings_and_says_when_a_hard_finding_may_be_filed(self):
+        hard = glossary_review_entries()["hard"]
+        self.assertIn("sorts every finding into five kinds and says when a hard finding may be filed instead.", hard)
+        self.assertNotIn("it and step 8 say", hard)
+
+    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_files_the_one_regression_and_sends_both_chased_findings_to_the_next_round(self):
+        self.assertIn(
+            "When reverting a fix commit conflicts with a later one, revert both, file the regression and send both chased findings to the next round.",
+            step_eight(),
+        )
+        self.assertNotIn("file both regressions", step_eight())
+        self.assertNotIn("revert both and file both findings", step_eight())
+
+    def test_each_step_8_re_check_is_given_every_finding_still_open_the_chased_findings_carried_over_included(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "the range `<fix base>..<integration branch tip>`, and every finding still open, the chased findings carried over from an earlier round included.",
+            step_8,
+        )
+        self.assertNotIn("and every finding from step 7", step_8)
+
+    def test_step_9_marks_the_draft_pr_ready_only_when_the_latest_re_check_is_clean_and_no_finding_is_open(self):
+        text = skill_text("implement-spec")
+        step_9 = text.split(" 9. ", 1)[1].split(" 10. ", 1)[0]
+        self.assertIn(
+            "Once the latest re-check comes back clean and no finding is open, mark the draft PR ready for review, if one exists.",
+            step_9,
+        )
+        self.assertNotIn("Once a re-check comes back clean, mark the draft PR ready", text)
+
+    def test_the_per_pr_re_checks_follow_step_8s_rules_including_its_revert_of_a_regression_with_no_difference_claimed(self):
+        text = skill_text("implement-spec")
+        re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
+        self.assertIn("Rounds after the first are re-checks under step 8's rules, its revert of a regression included (see **Agents**);", re_checks)
+        self.assertNotIn("with one difference", re_checks)
+        self.assertNotIn("the fix commits that brought a regression are reverted (see **Agents**) and the regression is filed as an issue", re_checks)
+        self.assertNotIn("and the hard finding the fix chased goes to a new round", re_checks)
+        self.assertNotIn("and the finding they chased is filed as an issue", re_checks)
+        self.assertNotIn("a regression the fixes brought in is reverted (see **Agents**) and filed as an issue", text)
+
+    def test_agents_reverts_the_fix_commits_that_brought_a_regression_on_a_new_fix_branch_or_on_the_ticket_branch(self):
+        text = skill_text("implement-spec")
+        agents = text.split("- **Agents.**", 1)[1].split("A per-PR round fixer", 1)[0]
+        self.assertIn(
+            "To revert a regression, revert the fix commits that brought it (`git revert <commit>…`) on a new fix branch cut from the integration branch tip, merged by step 5; for a per-PR round, revert those fix commits on the ticket branch",
+            agents,
+        )
+        self.assertIn("never the merge of the base's tip", agents)
+        for old in ("To revert a fix round", "git revert -m 1", "git rev-list --no-merges --first-parent <fix base>..HEAD"):
+            self.assertNotIn(old, text)
+
+    def test_the_kind_3_question_weighs_fixing_in_the_branch_against_filing_for_after_the_merge(self):
+        self.assertIn(
+            "ask the builder now (`standards` skill, *ask the builder*) and wait. The question weighs fixing in the branch against filing for after the merge, so one answer settles both.",
             kind_text(3),
         )
 
@@ -696,7 +873,7 @@ class ReviewRoundsRule(unittest.TestCase):
         rule = review_rounds_rule()
         self.assertIn("a fix round picks no side", rule)
         self.assertIn(
-            "When the choice changes what this branch's code or rules do, ask the builder now (`standards` skill, *ask the builder*) and wait. Otherwise file it as an issue",
+            "When the choice changes what this branch's code or rules do, ask the builder now (`standards` skill, *ask the builder*) and wait. The question weighs fixing in the branch against filing for after the merge, so one answer settles both. Otherwise file it as an issue",
             rule,
         )
 
@@ -739,13 +916,13 @@ class ReviewRoundsRule(unittest.TestCase):
             review_rounds_rule(),
         )
 
-    def test_the_re_checks_rule_names_its_one_difference_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
+    def test_the_re_checks_rule_names_no_difference_from_step_8_and_sends_a_chased_finding_to_the_next_round_after_a_keep_going_answer(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
-        self.assertIn("with one difference:", re_checks)
+        self.assertNotIn("with one difference:", re_checks)
         self.assertNotIn("two differences", re_checks)
         self.assertNotIn("unless round 4 has run", re_checks)
-        self.assertIn("after round 4 that finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
+        self.assertIn("after round 4 a regression's chased finding counts as open, and on a keep-going answer the next round fixes it", re_checks)
 
 
 def shape_check_when():
@@ -1006,6 +1183,11 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         )
         self.assertIn("*changed*, or *still true*", section)
 
+    def test_on_a_fix_round_the_implementer_commits_each_findings_fix_on_its_own_as_the_last_bullet(self):
+        section = fix_rounds_section("implementer.md")
+        bullet = "- **Commit each finding's fix on its own,** so one fix can be reverted without the others."
+        self.assertTrue(section.endswith(bullet))
+
     def test_on_a_fix_round_the_implementer_compares_each_moved_sentence_clause_by_clause(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("each sentence you move or restructure, clause by clause", section)
@@ -1013,8 +1195,17 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_implementers_report_lists_the_search_hits_and_the_clause_comparison(self):
         report = agent_report("implementer.md")
-        self.assertIn("each searched term with its hits marked *changed* or *still true*", report)
+        self.assertIn("each searched term with its hits marked *changed* or *still true*", report.lower())
         self.assertIn("the clause-by-clause comparison", report)
+
+    def test_the_implementers_report_lists_the_search_hits_on_a_fix_round_and_on_a_ticket_that_changes_a_rule_or_a_definition(self):
+        report = agent_report("implementer.md")
+        self.assertIn(
+            "- Each searched term with its hits marked *changed* or *still true*, on a fix round and on a ticket that changes a rule or a definition. "
+            "On a fix round also, for each moved or restructured sentence, the clause-by-clause comparison.",
+            report,
+        )
+        self.assertNotIn("- On a fix round: each searched term", report)
 
     def test_the_implementers_first_step_points_a_brief_with_findings_to_the_fix_rounds_section(self):
         self.assertIn("**Fix rounds** below", agent_steps("implementer.md")[0])
@@ -1056,8 +1247,74 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
         self.assertNotIn("CHANGELOG", section)
 
-    def test_the_report_cap_leaves_out_the_fix_round_lists(self):
-        self.assertIn("## Report (under 350 words, not counting the fix-round lists)", agent_page("implementer.md"))
+    def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
+        page = agent_page("implementer.md")
+        self.assertIn("## Report (under 350 words, not counting the term-search and fix-round lists)", page)
+        self.assertNotIn("## Report (under 350 words, not counting the fix-round lists)", page)
+
+    def test_a_ticket_that_changes_a_rule_or_a_definition_runs_the_term_search_with_no_findings_handed_over(self):
+        first_step = flat(agent_steps("implementer.md")[0])
+        self.assertTrue(first_step.endswith(
+            "A ticket that changes a rule or a definition runs the term search in **Fix rounds** on each term it changes, "
+            "and reports every hit as *changed* or *still true*."
+        ))
+
+    def test_the_implementer_fixes_the_problem_each_finding_names_and_takes_suggested_wording_as_a_hint(self):
+        section = fix_rounds_section("implementer.md")
+        hint = "Fix the problem each finding names, using any wording the brief suggests only as a hint."
+        self.assertIn(": " + hint + " - **Search every term", section)
+
+    def test_a_finding_about_an_absolute_claim_also_searches_the_claims_action_words(self):
+        section = fix_rounds_section("implementer.md")
+        first_bullet = section.split(" - **Compare each sentence", 1)[0]
+        self.assertTrue(first_bullet.endswith(
+            "For a finding about an absolute claim (\"must\", \"only\", \"blocks until\"), also search the claim's action "
+            "words (merge, file, fix), since a sentence can state the same rule without the term."
+        ))
+
+    def test_the_commit_bullet_stays_the_last_bullet_after_the_term_search_additions(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertTrue(section.endswith("so one fix can be reverted without the others."))
+
+    def test_the_fix_brief_hands_over_each_finding_as_its_problem_and_failure_scenario_with_suggested_wording_marked_as_a_hint(self):
+        rule = fix_briefs_rule()
+        sentence = (
+            "Each finding goes over as its problem and failure scenario, with any wording the reviewer suggested "
+            "marked as a hint; the fixer's searches are in the agent's *Fix rounds*."
+        )
+        first, rest = rule.split(" The re-check", 1)
+        self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
+        self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+
+    def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
+        text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
+        bullet = text.split("- **The implementer checks its own fixes on a fix round.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn("gives it to the re-check. A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
+        self.assertIn(
+            "#312's two round-1 hard findings were sentences that still stated the changed rule and held its term (#346).",
+            bullet,
+        )
+
+    def test_the_readme_says_the_implementer_runs_a_term_search_when_the_ticket_changes_a_rule_or_a_definition(self):
+        text = flat((ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(
+            "- `implementer`: builds one ticket test-first on the branch it is given, checks its diff against "
+            "`CODING_STANDARDS.md`, runs a term search when the ticket changes a rule or a definition, on a fix round "
+            "also checks its own fixes against the findings, and commits without pushing.",
+            text,
+        )
+
+    def test_the_adapted_fix_briefs_row_names_the_finding_hand_over_and_the_312_exception(self):
+        text = (ROOT / "docs" / "adapted" / "implement-spec.md").read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if "*Fix briefs* bullet of ours" in line)
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        self.assertEqual(
+            cells[0],
+            "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
+            "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
+            "in a *Fix briefs* bullet of ours",
+        )
+        self.assertTrue(cells[2].endswith("On #312 suggested wording pasted as the fix missed a second filing exception (#346)."))
 
 
 RULES_TO_WATCH = "**Rules to watch"
