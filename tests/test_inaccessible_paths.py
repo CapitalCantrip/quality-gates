@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from quality_gates import comment_debt, project_files, setup_choices, status
+from quality_gates import comment_debt, project_files, setup_choices, skills_sync, status
 from quality_gates.errors import ToolError
 from quality_gates.manifest import BrokenFileError
 
@@ -124,12 +124,23 @@ class UnreachableFolders(unittest.TestCase):
         self.assertRegex(err.getvalue(), r"^qg status: .*\.claude/.*: cannot be read: Permission denied\n$")
         self.assertNotIn("missing", out.getvalue())
 
-    def test_instruction_file_refuses_to_choose_when_claude_md_cannot_be_reached(self):
+    def hide_claude_md_beside_agents_md(self):
         hidden = self.root / "hidden"
         hidden.mkdir()
         (hidden / "CLAUDE.md").write_text("ours\n", encoding="utf-8")
         (self.root / "CLAUDE.md").symlink_to(hidden / "CLAUDE.md")
         (self.root / "AGENTS.md").write_text("theirs\n", encoding="utf-8")
         self.lock(hidden)
+
+    def test_instruction_file_refuses_to_choose_when_claude_md_cannot_be_reached(self):
+        self.hide_claude_md_beside_agents_md()
         with self.assertRaisesRegex(ToolError, r"CLAUDE\.md: cannot be read: Permission denied$"):
             project_files.instruction_file(self.root)
+
+    def test_qg_skills_writes_nothing_when_claude_md_cannot_be_reached(self):
+        self.hide_claude_md_beside_agents_md()
+        with self.assertRaisesRegex(ToolError, r"CLAUDE\.md: cannot be read: Permission denied$"):
+            skills_sync.install(project_files.skills_dir(self.root), skills_sync.SHIPPED, project_files.HOOKS_SOURCE,
+                                project_files.AGENTS_SOURCE)
+        self.assertFalse(project_files.claude_dir(self.root).exists())
+        self.assertEqual((self.root / "AGENTS.md").read_text(encoding="utf-8"), "theirs\n")

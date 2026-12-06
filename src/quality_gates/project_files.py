@@ -368,6 +368,7 @@ def refuse_agent_clashes(dest, source=AGENTS_SOURCE):
 
 
 def check_before_install(claude_folder, agents_source=AGENTS_SOURCE):
+    instruction_file(claude_folder.resolve().parent)
     stage_guard_registered(settings_file(claude_folder))
     refuse_agent_clashes(agents_dir(claude_folder), agents_source)
 

@@ -755,9 +755,9 @@ line, like any other tool error.
   exits 3, with one line on stderr naming the problem, only when the
   `components.json` shipped inside quality-gates or the project's
   `quality-gates.json` is malformed or cannot be read, and 2 outside a git repo
-  or when a path it looks at cannot be reached, such as `pyproject.toml` or
-  anything inside a `.claude` folder it has no permission to open
-  (`<path>: cannot be read: <reason>`). `qg status --json`
+  or when a file it reads to detect languages, such as `pyproject.toml`, or
+  anything inside a `.claude` folder it has no permission to open cannot be
+  read (`<path>: cannot be read: <reason>`). `qg status --json`
   prints the same report for an agent, with the component list's format
   version, `languages`, `languages_from` (`choice file` or `detection`),
   `unrecorded_languages` (each with its files), and for each component its id,
