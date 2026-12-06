@@ -230,6 +230,13 @@ an issue, never fixed in a fix round; the
 `implement-spec` skill's *Review rounds* bullet sorts it.
 _Avoid_: suggestion, soft finding, optional finding
 
+**Step-back check**:
+The three questions an agent answers in its round report when two review rounds
+in a row end with hard findings: where each hard finding came from, whether a
+paragraph is being reworked again, and whether a different approach would end
+it.
+_Avoid_: mid-run retro, loop check
+
 **Implementer**:
 The agent that builds one ticket and reports back; never the builder, who is a
 person.

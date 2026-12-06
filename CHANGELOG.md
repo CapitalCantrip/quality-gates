@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Two hard review rounds in a row now trigger a step-back check, not `/retro` (#381).** The agent answers three questions in its round report (where each hard finding came from, whether a paragraph is being reworked again, whether a different approach would end it) and stops to ask you only when most hard findings came from earlier fixes or a spec gap, or a paragraph is reworked again. The round-4 stop is unchanged. `/implement-spec`'s closing comment suggests you run `/retro` when the build took more than two review rounds. On bumping the pin, run `qg-skills` and commit `.claude/`.
+
 - **The spec-agreed boundary check shows each new sentence in its section before the builder agrees it (#379).** The `standards` skill's *Boundary check: spec agreed* now shows, for new sentences in a rule, a skill or other agent-facing prose, where each sits, each section whole with the new words marked, and every clause it contradicts or leaves stale, with the issue's scenario table walked through the section. The repo-wide term search and its *changes* / *still true* list now come before agreement. On bumping the pin, run `qg-skills` and commit `.claude/`.
 
 - **`qg-references --check-text <file>` checks a draft against the words a tagged rule block refuses (#380).** Exit 0 when nothing matches; exit 1 with one line per match (file, line number, matched text); exit 2 when the file is missing or unreadable. It needs no compendium or skills folder. The `standards` skill's *Boundary check: spec agreed* now says to run each sentence bound for a tagged rule block through it before the builder agrees it. On bumping the pin, run `qg-skills` and commit `.claude/`.

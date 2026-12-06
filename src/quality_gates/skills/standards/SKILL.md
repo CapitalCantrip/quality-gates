@@ -69,7 +69,8 @@ file when its trigger matches; read only the files that apply.
 - **Stop and report when a loop runs on** — when an hour has passed without a
   commit; in every review round, to fix hard findings only; after round 4 with a
   hard finding open, to ask the builder; when two review rounds in a row end
-  with hard findings (run `/retro` first).
+  with hard findings, to run the step-back check and stop only when it shows a
+  loop.
   [principles/stop-and-report.md](principles/stop-and-report.md)
 
 Why the standards take this shape: [three layers](references/three-layers.md). Principles adapted from Lauren Tan's pstack keep its

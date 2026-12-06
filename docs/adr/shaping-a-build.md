@@ -203,4 +203,5 @@ The checkpoint at "built" states the number of review rounds and the number of
 rework commits after the build was first reported done. Until quality-gates#112
 ships checkpoints, a closing comment on the spec issue carries the two numbers.
 The builder reads them to see whether the map pays off; they are never given
-to agents as a target.
+to agents as a target. When the review rounds number more than two, the comment
+also suggests the builder run `/retro`.
