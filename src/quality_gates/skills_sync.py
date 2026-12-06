@@ -79,7 +79,7 @@ def check(dest, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="qg-skills",
-        description="Copy the quality-gates skills, agents and stage guard into a repo, register the guard, and add the asking-rule line to CLAUDE.md, so local and cloud sessions both get them.",
+        description="Copy the quality-gates skills, agents, stage guard and no-background hook into a repo, register the guard, and add the asking-rule line to CLAUDE.md, so local and cloud sessions both get them.",
     )
     parser.add_argument("--dest", type=Path, help="default: .claude/skills at the top of the git repository")
     parser.add_argument("--check", action="store_true", help="exit 1 if the copies differ from this version's")
@@ -88,12 +88,12 @@ def build_parser():
 
 def install(dest, source, hooks, agents):
     project_files.check_before_install(dest.parent, agents)
+    project_files.sync(dest.parent, project_files.root_of_skills_folder(dest), hooks)
     names = sync(dest, source)
     agent_files = project_files.sync_agents(agents_dest(dest), agents)
-    project_files.sync(dest.parent, project_files.root_of_skills_folder(dest), hooks)
     print(f"Copied {', '.join(names)} from quality-gates {installed_version()} to {dest}")
     print(f"Copied the agents {', '.join(agent_files)} to {agents_dest(dest)}")
-    print(f"Installed the stage guard in {dest.parent} and the asking-rule line in "
+    print(f"Installed the stage guard and the no-background hook in {dest.parent} and the asking-rule line in "
           f"{project_files.instruction_file(project_files.root_of_skills_folder(dest)).name}")
     return 0
 

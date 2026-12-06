@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The shipped agents refuse a background `Bash` command (#340).** `implementer`, `debt-payer`, `diagnoser` and `reviewer` each declare, in their own frontmatter, a `PreToolUse` hook for `Bash` that runs `.claude/hooks/no_background.py` and refuses a call with `run_in_background: true` (or the string `"true"`, which Claude Code reads as true), saying: "run it in the foreground with a longer timeout; a subagent that ends its turn does not wake for it". A subagent that ends its turn does not wake for a background command, so it never reported (#304). The main session is never affected, and a project's own agents are not touched. Each agent declares two hooks under the `Bash` matcher: one runs the script and is the only one that can refuse, the other only prints the missing-script message and never refuses, so a refusal carries only the foreground message. The script is a second hook beside the stage guard, copied by `qg-skills`. On bumping the pin, run `qg-skills` and commit `.claude/` (the agents and `.claude/hooks/no_background.py`); until the script is in `.claude/hooks/`, a subagent's `Bash` calls go through unchecked and Claude Code shows the user a message saying `.claude/hooks/no_background.py` is missing and to run `qg-skills` and commit `.claude/hooks/`, so commit the agents and the script together.
+
+- **A brief that borrows a rule says where the rule now leads (#310).** The triage-labels template gains a section, *Before `ready-for-agent`*, whose sentence tells a brief that borrows a rule from another step or skill to say what the rule leads to here (a draft marked ready, a merge or a stop) when that differs from where it came from. On bumping the pin, re-run `qg-agent-docs` (`setup-standards` runs it too): a project that never edited `docs/agents/triage-labels.md` gets the section written; an edited file is kept and the run prints the template's change for you to adopt or not.
+
 ## 0.17.1 — 2026-12-04
 
 **On bumping the pin,** do these in order; one pull request can carry them all.

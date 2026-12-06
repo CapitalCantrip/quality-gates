@@ -4,6 +4,16 @@ description: Independent pre-merge review of a branch or PR against its issue an
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: Bash
+      hooks:
+        - type: command
+          command: |-
+            f="$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"; [ -f "$f" ] || exit 0; exec python3 "$f"
+        - type: command
+          command: |-
+            [ -f "$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py" ] || printf '%s\n' '{"systemMessage": "The no-background hook .claude/hooks/no_background.py is missing, so this subagent can start background Bash commands. Run qg-skills and commit .claude/hooks/."}'
 ---
 
 You are a fresh reviewer gating a merge. You arrive with no stake in the code. You report; the orchestrator decides and fixes.

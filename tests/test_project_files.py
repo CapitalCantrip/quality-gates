@@ -30,6 +30,7 @@ class ProjectFiles(unittest.TestCase):
         self.hooks = self.root / "shipped-hooks"
         self.hooks.mkdir()
         (self.hooks / "stage_guard.py").write_text("guard v1\n")
+        (self.hooks / "no_background.py").write_text("refuse v1\n")
 
     def differences(self):
         return pf.differences(self.claude, self.root, self.hooks)
@@ -42,6 +43,7 @@ class ProjectFiles(unittest.TestCase):
 
     def test_a_bare_project_lacks_the_guard_its_registration_and_the_asking_line(self):
         self.assertEqual(self.differences(), [
+            "hooks/no_background.py: missing",
             "hooks/stage_guard.py: missing",
             "settings.json: the stage guard is not registered as a PreToolUse hook",
             "CLAUDE.md: the asking-rule line is missing or out of date",
@@ -61,6 +63,15 @@ class ProjectFiles(unittest.TestCase):
     def test_the_copied_guard_is_executable(self):
         self.sync()
         self.assertTrue((self.claude / "hooks" / "stage_guard.py").stat().st_mode & 0o100)
+
+    def test_the_copied_no_background_hook_is_executable_and_an_edit_to_it_differs_until_a_sync(self):
+        self.sync()
+        copy = self.claude / "hooks" / "no_background.py"
+        self.assertTrue(copy.stat().st_mode & 0o100)
+        copy.write_text("weakened\n")
+        self.assertEqual(self.differences(), ["hooks/no_background.py: differs"])
+        self.sync()
+        self.assertEqual(copy.read_text(), "refuse v1\n")
 
     def test_an_edited_guard_differs_and_a_sync_restores_it(self):
         self.sync()

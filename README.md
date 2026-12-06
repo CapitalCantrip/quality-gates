@@ -462,6 +462,10 @@ model each runs on). They are part of the core.
   `/implement-spec` spawns it when an `implementer` stops on a failure it
   cannot explain, or a merger's CI checks fail.
 
+Each agent's frontmatter declares a `PreToolUse` hook for `Bash` that runs the
+installed `.claude/hooks/no_background.py`, so a subagent cannot start a
+command with `run_in_background: true` and end its turn waiting for it.
+
 ### The component manifest
 
 [components.json](src/quality_gates/components.json) ships in the package and
@@ -499,7 +503,7 @@ file-level record `qg-upstream` reads.
   "name": "<tool>"}`. A dependency's version is not repeated in its origin:
   loading fills `version` with `==` and the `minimum_version` its admission
   records. A component's origin is the
-  one most of its parts have; a part with a different one carries its own. An
+  one most of its parts have, and `ours` when two origins tie; a part with a different one carries its own. An
   `ours` part may list `"adapts": ["<repo>"]` for files it takes from an
   upstream.
 - `parts`: each has a `kind` and an `id`, unique for its kind within the
@@ -845,8 +849,8 @@ line, like any other tool error.
 - `qg-skills` copies from the installed package, not from GitHub, so the
   version you installed decides which skills a project gets. It writes
   `.claude/skills/` at the top of the git repo, or in the folder `--dest`
-  names, plus the agents in `.claude/agents/`, the stage guard and the
-  asking-rule line in `CLAUDE.md`.
+  names, plus the agents in `.claude/agents/`, the stage guard, the
+  no-background hook and the asking-rule line in `CLAUDE.md`.
   Outside a git repo and without `--dest`, it stops with exit 2 and says so. It touches only the skills it ships; the project's own
   skills are left alone. It records the agents it copied in
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
@@ -858,6 +862,17 @@ line, like any other tool error.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and
   `git commit -a`.
+- The no-background hook is a second script in `.claude/hooks/`, run by the
+  four shipped agents from their own frontmatter, not from `.claude/settings.json`,
+  so the main session is never affected. It refuses a `Bash` call with
+  `run_in_background: true` (or the string `"true"`, which Claude Code reads
+  as true), because a subagent that ends its turn does not wake for the
+  command. Each agent's frontmatter holds two commands under the `Bash` matcher:
+  the first runs the script and is the only one that can refuse; the second never
+  refuses. When the script is missing, the first lets the call through and the
+  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies it with the stage guard, and
+  `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
+  overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
   see `/no-comments` and [Adopting the ratchet](#adopting-the-ratchet).
 - This repo is also a Claude Code plugin, for use outside any one project. A

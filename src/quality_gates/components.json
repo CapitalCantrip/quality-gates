@@ -68,12 +68,11 @@
     {
       "id": "core",
       "name": "Core workflow and principles",
-      "description": "The workflow from idea to merged change, the principles, the engineering agents, the asking rule and the guard against staging everything; every project has it.",
+      "description": "The workflow from idea to merged change, the principles, the engineering agents, the asking rule, the guard against staging everything and the one against background commands in an agent; every project has it.",
       "core": true,
       "languages": [],
       "origin": {
-        "type": "upstream",
-        "name": "mattpocock/skills"
+        "type": "ours"
       },
       "parts": [
         {
@@ -250,6 +249,13 @@
         {
           "kind": "hook",
           "id": "stage_guard.py",
+          "origin": {
+            "type": "ours"
+          }
+        },
+        {
+          "kind": "hook",
+          "id": "no_background.py",
           "origin": {
             "type": "ours"
           }
