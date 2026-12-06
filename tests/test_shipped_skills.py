@@ -723,13 +723,15 @@ class ReviewRoundsRule(unittest.TestCase):
             step_eight(),
         )
 
-    def test_the_per_pr_re_checks_revert_the_fix_commits_that_brought_a_regression_with_step_8s_kind_3_exception(self):
+    def test_the_per_pr_re_checks_file_the_reverted_regression_and_send_the_hard_finding_the_fix_chased_to_a_new_round(self):
         text = skill_text("implement-spec")
         re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
         self.assertIn(
-            "the fix commits that brought a regression are reverted (see **Agents**) and the finding they chased is filed as an issue, with step 8's exception for a kind 3 the builder answered",
+            "the fix commits that brought a regression are reverted (see **Agents**) and the regression is filed as an issue, with step 8's exception for a kind 3 the builder answered, "
+            "and the hard finding the fix chased goes to a new round",
             re_checks,
         )
+        self.assertNotIn("and the finding they chased is filed as an issue", re_checks)
         self.assertNotIn("a regression the fixes brought in is reverted (see **Agents**) and filed as an issue", text)
 
     def test_agents_reverts_the_fix_commits_that_brought_a_regression_on_a_new_fix_branch_or_on_the_ticket_branch(self):
