@@ -217,12 +217,15 @@ class ComponentManifest(unittest.TestCase):
     def test_only_the_core_component_is_core(self):
         self.assertEqual([c.id for c in MANIFEST.components if c.core], ["core"])
 
-    def test_a_component_has_one_of_the_origins_most_of_its_parts_have(self):
+    def test_a_component_has_the_origin_most_of_its_parts_have_and_on_a_tie_it_is_ours(self):
+        ours = ("ours", None)
         for component in MANIFEST.components:
             counts = Counter((o.type, o.name) for o in (origin_of(component, p) for p in component.parts))
             top_count = max(counts.values())
-            most_common = {origin for origin, count in counts.items() if count == top_count}
-            self.assertIn((component.origin.type, component.origin.name), most_common, component.id)
+            leaders = {origin for origin, count in counts.items() if count == top_count}
+            self.assertTrue(ours in leaders or len(leaders) == 1, component.id)
+            expected = ours if ours in leaders else next(iter(leaders))
+            self.assertEqual((component.origin.type, component.origin.name), expected, component.id)
 
 
 class ComponentManifestAgreesWithTheUpstreamRecord(unittest.TestCase):

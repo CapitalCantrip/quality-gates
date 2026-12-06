@@ -8,7 +8,8 @@ hooks:
     - matcher: Bash
       hooks:
         - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"
+          command: |-
+            f="$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"; if [ -f "$f" ]; then exec python3 "$f"; fi; printf '%s\n' '{"systemMessage": "The no-background hook .claude/hooks/no_background.py is missing, so this subagent can start background Bash commands. Run qg-skills and commit .claude/hooks/."}'
 ---
 
 You are the debt payer. You take one batch of files and one kind of debt, and leave the gate greener with behaviour unchanged.

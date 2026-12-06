@@ -88,9 +88,9 @@ def build_parser():
 
 def install(dest, source, hooks, agents):
     project_files.check_before_install(dest.parent, agents)
+    project_files.sync(dest.parent, project_files.root_of_skills_folder(dest), hooks)
     names = sync(dest, source)
     agent_files = project_files.sync_agents(agents_dest(dest), agents)
-    project_files.sync(dest.parent, project_files.root_of_skills_folder(dest), hooks)
     print(f"Copied {', '.join(names)} from quality-gates {installed_version()} to {dest}")
     print(f"Copied the agents {', '.join(agent_files)} to {agents_dest(dest)}")
     print(f"Installed the stage guard and the no-background hook in {dest.parent} and the asking-rule line in "
