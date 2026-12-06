@@ -1,4 +1,9 @@
+import contextlib
 import errno
+import io
+import os
+import re
+import subprocess
 import tempfile
 import unittest
 from contextlib import contextmanager
@@ -6,9 +11,13 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from quality_gates import comment_debt, project_files, setup_choices
+from quality_gates import comment_debt, project_files, setup_choices, status
 from quality_gates.errors import ToolError
 from quality_gates.manifest import BrokenFileError
+
+RUNS_AS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
+PACKAGE = Path(project_files.__file__).parent
+PATHLIB_KIND_CALL = re.compile(r"\.(is_file|is_dir|is_symlink)\(")
 
 
 @contextmanager
@@ -58,17 +67,32 @@ class InaccessiblePaths(unittest.TestCase):
     def test_an_inaccessible_template_file_is_reported_unreadable(self):
         name = PurePosixPath(".github/ISSUE_TEMPLATE/escaped.md")
         with deny_stat(self.root / name):
-            self.assertEqual(project_files.unusable_file(self.root, name), f"{name} cannot be read as text")
+            self.assertEqual(project_files.unusable_file(self.root, name), f"{name}: cannot be read: Permission denied")
 
     def test_an_inaccessible_template_folder_is_reported_unreadable(self):
         folder = PurePosixPath(".github/ISSUE_TEMPLATE")
         with deny_stat(self.root / folder):
-            self.assertEqual(project_files.not_a_folder(self.root, folder), f"{folder} cannot be read")
+            self.assertEqual(project_files.not_a_folder(self.root, folder), f"{folder}: cannot be read: Permission denied")
 
-    def test_an_inaccessible_planned_path_is_reported_unresolvable(self):
+    def test_an_inaccessible_planned_path_is_reported_unreadable_not_unresolvable(self):
         name = PurePosixPath(".github/pull_request_template.md")
         with deny_stat(self.root / name):
+            self.assertEqual(project_files.leads_outside(self.root, name), f"{name}: cannot be read: Permission denied")
+
+    def test_a_planned_path_whose_links_loop_is_reported_unresolvable(self):
+        name = PurePosixPath(".github/pull_request_template.md")
+
+        def loop(*args, **kwargs):
+            raise RuntimeError("Symlink loop")
+
+        with patch.object(Path, "resolve", loop):
             self.assertEqual(project_files.leads_outside(self.root, name), f"{name} cannot be resolved")
+
+    def test_no_module_asks_pathlib_whether_a_path_is_a_file_folder_or_link(self):
+        found = [f"{path.name}:{number}" for path in sorted(PACKAGE.rglob("*.py"))
+                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+                 if PATHLIB_KIND_CALL.search(line)]
+        self.assertEqual(found, [])
 
     def test_an_inaccessible_marker_stops_detection_with_a_tool_error_naming_it(self):
         marker = "pyproject.toml"
@@ -76,3 +100,36 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(self.root / marker), \
                 self.assertRaisesRegex(ToolError, "^pyproject.toml: cannot be read: Permission denied$"):
             project_files.marker_files(self.root, scope)
+
+
+@unittest.skipIf(RUNS_AS_ROOT, "root reaches a folder without permissions")
+class UnreachableFolders(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def lock(self, folder):
+        folder.mkdir(exist_ok=True)
+        folder.chmod(0)
+        self.addCleanup(folder.chmod, 0o755)
+
+    def test_status_says_an_unreachable_claude_folder_cannot_be_read_and_calls_nothing_missing(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.lock(project_files.claude_dir(self.root))
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = status.main([], root=self.root)
+        self.assertEqual(code, 2, out.getvalue())
+        self.assertRegex(err.getvalue(), r"^qg status: .*\.claude/.*: cannot be read: Permission denied\n$")
+        self.assertNotIn("missing", out.getvalue())
+
+    def test_instruction_file_refuses_to_choose_when_claude_md_cannot_be_reached(self):
+        hidden = self.root / "hidden"
+        hidden.mkdir()
+        (hidden / "CLAUDE.md").write_text("ours\n", encoding="utf-8")
+        (self.root / "CLAUDE.md").symlink_to(hidden / "CLAUDE.md")
+        (self.root / "AGENTS.md").write_text("theirs\n", encoding="utf-8")
+        self.lock(hidden)
+        with self.assertRaisesRegex(ToolError, r"CLAUDE\.md: cannot be read: Permission denied$"):
+            project_files.instruction_file(self.root)

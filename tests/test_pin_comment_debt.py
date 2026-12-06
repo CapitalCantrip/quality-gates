@@ -23,7 +23,7 @@ BAD_JSON = "bad baseline <ROOT>/comment-debt.json: Expecting value: line 1 colum
 NOT_AN_OBJECT = "bad baseline <ROOT>/comment-debt.json: must be an object, got list\n"
 NULL_VALUE = "bad baseline <ROOT>/comment-debt.json: value for a.py must be a number, got NoneType\n"
 TEXT_VALUE = "bad baseline <ROOT>/comment-debt.json: value for a.py must be a number, got str\n"
-LOCKED = "[Errno 13] Permission denied: 'locked/b.json'\n"
+LOCKED = "locked/b.json: cannot be read: Permission denied\n"
 
 
 class PinTest(unittest.TestCase):

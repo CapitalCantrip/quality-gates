@@ -15,7 +15,7 @@ from itertools import dropwhile, takewhile
 from pathlib import Path, PurePosixPath
 
 from quality_gates import languages
-from quality_gates.errors import ToolError
+from quality_gates.errors import CANNOT_BE_READ, ToolError
 from quality_gates.manifest import (BrokenFileError, fail_unless, json_from, known, known_languages, read_json, require,
                                    unique)
 
@@ -168,6 +168,7 @@ CRLF, LF = "\r\n", "\n"
 CONTINUATION = "\\"
 UNSHIPPED, MISSING, DIFFERS, SAME = "unshipped", "missing", "differs", "same"
 READABLE, UNREADABLE = "readable", "unreadable"
+ABSENT = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
 
 
 class SettingsError(Exception):
@@ -178,14 +179,61 @@ class UnreadableAgentList(Exception):
     pass
 
 
+class Unreadable(ToolError):
+    def __init__(self, path, strerror):
+        super().__init__(CANNOT_BE_READ.format(path, strerror))
+        self.strerror = strerror
+
+
+def reason_of(error):
+    return getattr(error, "strerror", None) or str(error)
+
+
+def problem_reading(shown, error):
+    return CANNOT_BE_READ.format(shown, reason_of(error))
+
+
+def stat_or_none(path, follow=True):
+    path = Path(path)
+    try:
+        return path.stat() if follow else path.lstat()
+    except OSError as error:
+        if error.errno in ABSENT:
+            return None
+        raise
+
+
+def stat_of(path):
+    try:
+        return stat_or_none(path)
+    except OSError as error:
+        raise Unreadable(path, reason_of(error)) from error
+
+
+def is_there(file) -> bool:
+    return stat_of(file) is not None
+
+
+def kind_is(found, test):
+    return found is not None and test(found.st_mode)
+
+
+def is_a_file(path):
+    return kind_is(stat_of(path), stat.S_ISREG)
+
+
+def is_a_folder(path):
+    return kind_is(stat_of(path), stat.S_ISDIR)
+
+
 def hook_names(source=HOOKS_SOURCE):
     return sorted(p.name for p in source.glob("*.py"))
 
 
 def copied_file(shipped, copy):
-    if not shipped.is_file():
+    if not is_a_file(shipped):
         return UNSHIPPED
-    if not copy.is_file():
+    if not is_a_file(copy):
         return MISSING
     return SAME if filecmp.cmp(shipped, copy, shallow=False) else DIFFERS
 
@@ -211,7 +259,7 @@ def sync_hooks(dest, source=HOOKS_SOURCE):
 
 
 def agent_names(source=AGENTS_SOURCE):
-    return sorted(p.stem for p in source.glob(f"*{AGENT_SUFFIX}") if p.is_file())
+    return sorted(p.stem for p in source.glob(f"*{AGENT_SUFFIX}") if is_a_file(p))
 
 
 def agent_file(folder, name):
@@ -220,12 +268,12 @@ def agent_file(folder, name):
 
 def shipped_agents(dest):
     path = dest / SHIPPED_AGENTS_LIST
-    if not path.is_file():
+    if not is_a_file(path):
         return set()
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
-        raise UnreadableAgentList(f"{path} cannot be read ({error}); delete it, then rerun qg-skills") from error
+        raise UnreadableAgentList(f"{problem_reading(path, error)}; delete it, then rerun qg-skills") from error
     return {name for name in text.split() if AGENT_NAME.fullmatch(name)}
 
 
@@ -253,9 +301,9 @@ def declared_name(path):
 
 
 def agent_files_in(dest):
-    if not dest.is_dir():
+    if not is_a_folder(dest):
         return []
-    return sorted(p for p in dest.iterdir() if p.suffix.lower() == AGENT_SUFFIX and p.is_file())
+    return sorted(p for p in dest.iterdir() if p.suffix.lower() == AGENT_SUFFIX and is_a_file(p))
 
 
 def same_bytes(a, b):
@@ -294,7 +342,7 @@ def survey_agents(dest, source=AGENTS_SOURCE):
     clashes = tuple(clashes_in(dest, source, listed, set(names)))
     claimed = {name for _, name in clashes}
     states = {name: OWN_AGENT if name in claimed else copied_agent(dest, name, source) for name in names}
-    stale = tuple(name for name in sorted(listed - set(names)) if agent_file(dest, name).is_file())
+    stale = tuple(name for name in sorted(listed - set(names)) if is_a_file(agent_file(dest, name)))
     return AgentSurvey(states, clashes, stale)
 
 
@@ -336,7 +384,7 @@ def sync_agents(dest, source=AGENTS_SOURCE):
 
 
 def read_settings(path):
-    if not path.is_file():
+    if not is_a_file(path):
         return {}
     try:
         settings = json.loads(path.read_text(encoding="utf-8"))
@@ -391,14 +439,14 @@ def register_stage_guard(path):
 
 def instruction_file(root):
     for name in INSTRUCTION_FILES:
-        if (root / name).is_file():
+        if is_a_file(root / name):
             return root / name
     return root / INSTRUCTION_FILES[0]
 
 
 def has_asking_line(root):
     path = instruction_file(root)
-    return path.is_file() and ASKING_LINE in path.read_text(encoding="utf-8").splitlines()
+    return is_a_file(path) and ASKING_LINE in path.read_text(encoding="utf-8").splitlines()
 
 
 def with_asking_line(text):
@@ -415,7 +463,7 @@ def add_asking_line(root):
     path = instruction_file(root)
     if has_asking_line(root):
         return None
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    text = path.read_text(encoding="utf-8") if is_a_file(path) else ""
     path.write_text(with_asking_line(text), encoding="utf-8")
     return path
 
@@ -462,17 +510,7 @@ def template_base(name):
 
 def read_kept(root, name):
     path = root / name
-    return path.read_text(encoding="utf-8") if path.is_file() else None
-
-
-def is_there(file: Path) -> bool:
-    try:
-        file.stat()
-    except OSError as error:
-        if error.errno in (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP):
-            return False
-        raise
-    return True
+    return path.read_text(encoding="utf-8") if is_a_file(path) else None
 
 
 def write_kept(root, name, text):
@@ -487,17 +525,23 @@ def claims_the_escaped_name(path):
 
 def other_escaped_template(root):
     folder = root / ISSUE_TEMPLATES
-    if not folder.is_dir():
+    if not is_a_folder(folder):
         return None
-    for path in sorted(p for p in folder.iterdir() if p.name != ESCAPED_TEMPLATE.name and p.is_file()):
+    for path in sorted(p for p in folder.iterdir() if p.name != ESCAPED_TEMPLATE.name and is_a_file(p)):
         shown = (ISSUE_TEMPLATES / path.name).as_posix()
         try:
             path.read_bytes()
-        except OSError:
-            return f"{shown} cannot be read"
+        except OSError as error:
+            return problem_reading(shown, error)
         if claims_the_escaped_name(path):
             return f"{shown} is already an escaped template"
     return None
+
+
+def resolve_problem(shown, error):
+    if isinstance(error, OSError) and error.errno != errno.ELOOP:
+        return problem_reading(shown, error)
+    return f"{shown} cannot be resolved"
 
 
 def leads_outside(root, name):
@@ -505,9 +549,9 @@ def leads_outside(root, name):
     shown = name.as_posix()
     try:
         inside = path.resolve().is_relative_to(root.resolve())
-        dangling = inside and not is_there(path) and path.is_symlink()
-    except (OSError, RuntimeError):
-        return f"{shown} cannot be resolved"
+        dangling = inside and stat_or_none(path) is None and kind_is(stat_or_none(path, follow=False), stat.S_ISLNK)
+    except (OSError, RuntimeError) as error:
+        return resolve_problem(shown, error)
     if not inside:
         return f"{shown} leads outside the project"
     if dangling:
@@ -521,23 +565,27 @@ def planned_file_problem(root, name):
 
 
 def not_a_folder(root, folder):
-    path = root / folder
     try:
-        if is_there(path) and not path.is_dir():
-            return f"{folder.as_posix()} is not a folder"
-    except OSError:
-        return f"{folder.as_posix()} cannot be read"
+        found = stat_or_none(root / folder)
+    except OSError as error:
+        return problem_reading(folder.as_posix(), error)
+    if found is not None and not kind_is(found, stat.S_ISDIR):
+        return f"{folder.as_posix()} is not a folder"
     return None
 
 
 def unusable_file(root, name):
     path = root / name
     try:
-        if is_there(path) and not path.is_file():
+        found = stat_or_none(path)
+        if found is not None and not kind_is(found, stat.S_ISREG):
             return f"{name.as_posix()} is not a file"
-        read_kept(root, name)
-    except (UnicodeDecodeError, OSError):
+        if found is not None:
+            path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
         return f"{name.as_posix()} cannot be read as text"
+    except OSError as error:
+        return problem_reading(name.as_posix(), error)
     return None
 
 
@@ -553,7 +601,7 @@ def escaped_template_problem(root):
 
 
 def other_coding_standards(root):
-    for path in sorted(p for p in root.iterdir() if p.name != CODING_STANDARDS.name and p.is_file()):
+    for path in sorted(p for p in root.iterdir() if p.name != CODING_STANDARDS.name and is_a_file(p)):
         if path.name.lower() == CODING_STANDARDS.name.lower():
             return f"{path.name} is already a coding standards file"
     return None
@@ -576,11 +624,12 @@ def write_instruction_file(root, text):
 def file_state(root, name):
     path = root / name
     try:
-        if not is_there(path):
-            return MISSING
+        found = stat_or_none(path)
     except OSError:
         return UNREADABLE
-    return READABLE if path.is_file() and os.access(path, os.R_OK) else UNREADABLE
+    if found is None:
+        return MISSING
+    return READABLE if kind_is(found, stat.S_ISREG) and os.access(path, os.R_OK) else UNREADABLE
 
 
 def each_text(paths):
@@ -599,7 +648,7 @@ def ci_texts(root, found_in=None):
     if found_in is None:
         return readable_texts(workflow_files(root))
     path = root / found_in
-    return readable_texts([path] if path.is_file() else [])
+    return readable_texts([path] if is_a_file(path) else [])
 
 
 def pre_commit_texts(root):
@@ -745,7 +794,7 @@ def main_copy(root, name):
 
 def main_holding(path):
     file = Path(path).absolute()
-    repo = top_of(file.parent) if file.parent.is_dir() else None
+    repo = top_of(file.parent) if is_a_folder(file.parent) else None
     found = None if repo is None else main_copy(repo, file)
     if found is None:
         return None
@@ -758,7 +807,7 @@ def root_of_skills_folder(dest):
 
 def workflow_files(root):
     folder = root / WORKFLOWS
-    if not folder.is_dir():
+    if not is_a_folder(folder):
         return []
     return sorted(p for p in folder.iterdir() if p.suffix in WORKFLOW_SUFFIXES)
 
@@ -819,7 +868,7 @@ class Scope:
         location = os.path.relpath(os.path.realpath(path), self.root)
         if is_outside(location) or location == os.curdir:
             return False
-        if Path(path).is_dir():
+        if is_a_folder(path):
             return location not in self.walkable and not is_empty(path)
         return location not in self.listed
 
@@ -944,9 +993,9 @@ def language_of_listed(root, name):
 
 def marker_is_there(root, marker):
     try:
-        return is_there(Path(root) / marker)
+        return stat_or_none(Path(root) / marker) is not None
     except OSError as error:
-        raise ToolError(f"{marker}: cannot be read: {error.strerror}") from error
+        raise Unreadable(marker, reason_of(error)) from error
 
 
 def marker_files(root, scope):
@@ -981,7 +1030,7 @@ def _subfolders(here: Path, real_here: str, dirnames: list, seen: set, scope: Sc
 
 
 def _walk(root: Path, seen: set, scope: Scope) -> tuple:
-    if not root.is_dir():
+    if not is_a_folder(root):
         return ([root] if scope.keeps_file(os.path.realpath(root.parent), root.name) else []), []
     if not _first_visit(_identity(root)[1], seen):
         return [], [os.path.relpath(root) + ALREADY_SCANNED]
@@ -1005,8 +1054,9 @@ def once_each(files):
 
 
 def root_of_scanned(path):
+    start = path if is_a_folder(path) else path.parent
     try:
-        return git_root(start=path if path.is_dir() else path.parent)
+        return git_root(start=start)
     except ToolError:
         return git_root()
 
@@ -1042,11 +1092,7 @@ def on_disk_case(path):
 
 def files_in_scope(paths: list, root=None) -> tuple:
     for path in paths:
-        try:
-            present = is_there(Path(path))
-        except OSError as error:
-            raise ToolError(str(error)) from error
-        if not present:
+        if not is_there(path):
             raise ToolError(f"path not found: {path}")
     paths = [on_disk_case(Path(path)) for path in paths]
     scope = scope_of(root_for(paths, root))
@@ -1321,7 +1367,7 @@ def workflows_running_tolerated(root):
 
 
 def tolerated_step_notes(root):
-    if not (root / WORKFLOWS).is_dir():
+    if not is_a_folder(root / WORKFLOWS):
         return [RUN_IT_IN_YOUR_CI]
     running = workflows_running_tolerated(root)
     if not running:
@@ -1424,10 +1470,10 @@ def choice_from(data, where=CHOICE_FILE):
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
     try:
-        if not is_there(path):
+        if stat_or_none(path) is None:
             return None
     except OSError as error:
-        raise BrokenFileError(f"{path}: cannot be read: {error.strerror}") from error
+        raise BrokenFileError(problem_reading(path, error)) from error
     return choice_from(read_json(path))
 
 

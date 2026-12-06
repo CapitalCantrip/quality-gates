@@ -78,7 +78,7 @@ NOT_AN_OBJECT = "bad baseline crap.json: must be an object, got list\n"
 NULL_VALUE = "bad baseline crap.json: value for m.py::g must be a number, got NoneType\n"
 TEXT_VALUE = "bad baseline crap.json: value for m.py::g must be a number, got str\n"
 NAN_VALUE = "bad baseline crap.json: value for m.py::g must be a number, got NaN\n"
-LOCKED = "[Errno 13] Permission denied: 'locked/b.json'\n"
+LOCKED = "locked/b.json: cannot be read: Permission denied\n"
 UNRESOLVABLE = "[crap] cannot resolve path 'loop1': Symlink loop from '<ROOT>/loop1'\n"
 
 

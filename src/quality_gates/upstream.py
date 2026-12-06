@@ -8,6 +8,7 @@ import urllib.request
 
 from pathlib import Path
 
+from quality_gates import project_files
 from quality_gates.manifest import BROKEN_EXIT, COMPONENTS_PATH, UPSTREAM_PATH, BrokenFileError, load_components, load_sources
 
 RAW = "https://raw.githubusercontent.com/{repo}/{ref}/{path}"
@@ -129,7 +130,7 @@ def skill_of(local):
 def compared_file(source, path, local, head, fetch, root):
     theirs = fetch(RAW.format(repo=source.repo, ref=head, path=path))
     ours_path = root / local
-    if not ours_path.is_file():
+    if not project_files.is_a_file(ours_path):
         return f"`{local}`: not found here; run `--compare` from a checkout of quality-gates"
     ours = ours_path.read_text(encoding="utf-8")
     if theirs == ours:

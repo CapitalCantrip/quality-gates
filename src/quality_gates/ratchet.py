@@ -9,7 +9,6 @@ from typing import Callable, Optional, Union
 
 from quality_gates import project_files
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError, Untagged, shown, write_utf8
-from quality_gates.project_files import is_there
 from quality_gates.real_path import real_path
 
 KEY_SEPARATOR = "::"
@@ -279,11 +278,11 @@ def stored_to_write(file: Path, updating: bool, rerecording: bool, out=None) -> 
 
 def stored_baseline(file: Path, updating: bool, out=None) -> Optional[dict]:
     try:
-        if not is_there(file):
+        if project_files.stat_or_none(file) is None:
             return absent(file, updating, out)
         data = file.read_bytes()
     except OSError as error:
-        raise BaselineError(str(error), out) from None
+        raise BaselineError(project_files.problem_reading(file, error), out) from None
     return baseline_from(data, file, out)
 
 

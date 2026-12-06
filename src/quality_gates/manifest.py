@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Mapping, Optional, Tuple
 
 from quality_gates import languages as registry
+from quality_gates.errors import CANNOT_BE_READ
 
 PACKAGE = Path(__file__).parent
 COMPONENTS_PATH = PACKAGE / "components.json"
@@ -140,7 +141,7 @@ def read_json(path):
     except FileNotFoundError as error:
         raise BrokenFileError(f"{path}: not found") from error
     except OSError as error:
-        raise BrokenFileError(f"{path}: cannot be read: {error.strerror}") from error
+        raise BrokenFileError(CANNOT_BE_READ.format(path, error.strerror)) from error
     except ValueError as error:
         raise BrokenFileError(f"{path}: not valid JSON: {error}") from error
 

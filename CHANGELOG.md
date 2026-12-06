@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A path quality-gates cannot reach is reported as "cannot be read" on every Python, not as absent (#343).** On Python 3.14, a file or folder inside a folder you have no permission to open no longer reads as missing. `qg status` in a project whose `.claude` folder cannot be opened now stops with exit 2 and one line, `qg status: <path>: cannot be read: Permission denied`, instead of listing every skill, agent and hook as missing (3.14) or printing a traceback (3.9 to 3.13). When `CLAUDE.md` cannot be reached, `qg-skills` stops with the same kind of line and leaves `AGENTS.md` alone, instead of writing the asking-rule line into it. Every such message now reads `<path>: cannot be read: <reason>`: a gate's baseline that cannot be read says `locked/b.json: cannot be read: Permission denied` instead of `[Errno 13] Permission denied: 'locked/b.json'`, and `qg-agent-docs` says `<file>: cannot be read: Permission denied` where it said "cannot be read", "cannot be read as text" or "cannot be resolved" for a path it had no permission to read (it still says "cannot be read as text" for a file that is not UTF-8 text). Nothing to do on bumping the pin; a script that matched the old `[Errno 13]` wording needs the new one.
+
 ## 0.17.2 — 2026-12-06
 
 **On bumping the pin,** do these in order; one pull request can carry them all.

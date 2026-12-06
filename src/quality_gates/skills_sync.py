@@ -22,13 +22,13 @@ def installed_version():
 
 
 def skill_names(source):
-    return sorted(p.name for p in source.iterdir() if (p / SKILL_FILE).is_file())
+    return sorted(p.name for p in source.iterdir() if project_files.is_a_file(p / SKILL_FILE))
 
 
 def files_under(root):
-    if not root.is_dir():
+    if not project_files.is_a_folder(root):
         return set()
-    return {p.relative_to(root) for p in root.rglob("*") if p.is_file()}
+    return {p.relative_to(root) for p in root.rglob("*") if project_files.is_a_file(p)}
 
 
 def skill_differences(name, source, dest):

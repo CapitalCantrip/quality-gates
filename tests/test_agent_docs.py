@@ -213,7 +213,7 @@ class AgentDocs(unittest.TestCase):
         locked.chmod(0)
         self.addCleanup(locked.chmod, 0o644)
         out = self.run_tool()
-        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md cannot be read as text", out)
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md: cannot be read: Permission denied", out)
 
     def test_a_coding_standards_path_that_is_a_folder_is_reported_and_nothing_is_written_there(self):
         (self.repo / "CODING_STANDARDS.md").mkdir()
@@ -450,7 +450,7 @@ class AgentDocs(unittest.TestCase):
         out = self.run_tool()
         self.assertFalse(self.escaped.exists())
         self.assertFalse((self.docs / ".base" / "escaped.md").exists())
-        self.assertIn("not written; .github/ISSUE_TEMPLATE/bug.md cannot be read", out)
+        self.assertIn("not written; .github/ISSUE_TEMPLATE/bug.md: cannot be read: Permission denied", out)
 
     def test_a_gitlab_or_local_tracker_plans_no_github_issue_template_and_the_report_does_not_mention_it(self):
         for tracker in ("gitlab", "local"):
