@@ -567,6 +567,31 @@ class ShippedTriageLabels(unittest.TestCase):
         "(a draft marked ready, a merge or a stop) whenever that differs from where it came from"
     )
 
+    SCENARIO_TABLE = (
+        "A brief that changes a skill's steps, an agent's loop or a hook carries a scenario table: "
+        "one row per case with its expected outcome, covering failure and partial states "
+        "(a CI failure after a clean round, a revert, a half-installed state, a stop after round 4) "
+        "as well as the happy paths. The reviewer's real runs confirm the table rather than discover it "
+        "(#278: the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4)."
+    )
+    TEMPLATE = ROOT / "src/quality_gates/agent_doc_templates/triage-labels.md"
+
+    def setUp(self):
+        self.repo = Path(tempfile.mkdtemp())
+        (self.repo / "CLAUDE.md").write_text("# Repo\n")
+        self.file = self.repo / project_files.TRIAGE_LABELS_DOC
+
+    def run_tool(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+            agent_docs.main(["--tracker", "github", "--root", str(self.repo)])
+        self.assertEqual(stop.exception.code, 0)
+        return out.getvalue()
+
+    def template_before_the_scenario_table(self):
+        text = self.TEMPLATE.read_text(encoding="utf-8")
+        return text.split("\nA brief that changes a skill's steps", 1)[0]
+
     def before_ready_for_agent(self, path):
         text = path.read_text(encoding="utf-8")
         self.assertIn(self.HEADING, text, f"{path.name} has no heading {self.HEADING!r}")
@@ -578,6 +603,49 @@ class ShippedTriageLabels(unittest.TestCase):
 
     def test_this_repos_triage_labels_doc_carries_the_same_borrowed_rule_sentence(self):
         self.assertIn(self.BORROWED_RULE, self.before_ready_for_agent(self.ROOT / "docs/agents/triage-labels.md"))
+
+    def test_the_shipped_template_tells_a_brief_that_changes_a_skill_an_agent_loop_or_a_hook_to_carry_a_scenario_table(self):
+        self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.TEMPLATE))
+
+    def test_this_repos_triage_labels_doc_carries_the_same_scenario_table_paragraph(self):
+        self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.ROOT / "docs/agents/triage-labels.md"))
+
+    def test_the_adapted_table_row_for_the_triage_labels_template_names_the_scenario_table_and_its_evidence(self):
+        text = " ".join((self.ROOT / "docs/adapted/setup-standards.md").read_text(encoding="utf-8").split())
+        self.assertIn(
+            "The triage-labels template adds a section, *Before `ready-for-agent`*, telling a brief that borrows a rule "
+            "from another step or skill to say what the rule leads to here when that differs, and a brief that changes "
+            "a skill's steps, an agent's loop or a hook to carry a scenario table |",
+            text,
+        )
+        self.assertIn("On #278 the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4 (#365). |", text)
+
+    def test_a_never_edited_triage_labels_file_is_written_with_the_scenario_table_paragraph(self):
+        out = self.run_tool()
+        self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.file))
+        self.assertIn("triage-labels.md: created", out)
+
+    def test_a_triage_labels_file_unedited_since_before_the_scenario_table_gains_the_paragraph(self):
+        earlier = self.template_before_the_scenario_table()
+        self.file.parent.mkdir(parents=True)
+        self.file.write_text(earlier, encoding="utf-8")
+        project_files.write_kept(self.repo, project_files.template_base(self.file), earlier)
+        out = self.run_tool()
+        self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.file))
+        self.assertIn("triage-labels.md: updated to the new template; you had not edited it", out)
+
+    def test_a_customised_triage_labels_file_is_kept_and_the_scenario_table_change_is_printed(self):
+        earlier = self.template_before_the_scenario_table()
+        ours = earlier + "\nour own rule\n"
+        self.file.parent.mkdir(parents=True)
+        self.file.write_text(ours, encoding="utf-8")
+        project_files.write_kept(self.repo, project_files.template_base(self.file), earlier)
+        out = self.run_tool()
+        self.assertEqual(self.file.read_text(encoding="utf-8"), ours)
+        self.assertIn("triage-labels.md: customised by you, and the template has changed since", out)
+        printed = " ".join(line[1:] for line in out.splitlines() if line.startswith("+") and not line.startswith("+++"))
+        self.assertIn(self.SCENARIO_TABLE, printed)
+        self.assertNotIn("our own rule", out)
 
 
 if __name__ == "__main__":
