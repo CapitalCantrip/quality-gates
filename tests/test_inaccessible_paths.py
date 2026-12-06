@@ -1,6 +1,7 @@
 import contextlib
 import errno
 import io
+import json
 import os
 import re
 import subprocess
@@ -11,9 +12,10 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from quality_gates import comment_debt, project_files, setup_choices, skills_sync, status
+from quality_gates import agent_docs, comment_debt, project_files, setup_choices, skills_sync, status
 from quality_gates.errors import ToolError
 from quality_gates.manifest import BrokenFileError
+from test_skills_sync import tree
 
 RUNS_AS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
 PACKAGE = Path(project_files.__file__).parent
@@ -158,3 +160,105 @@ class UnreachableFolders(unittest.TestCase):
         self.assertRegex(err.getvalue(), r"^qg-skills: .*\.claude/hooks/\S+\.py: cannot be read: Permission denied\n$")
         self.assertEqual(sorted(p.name for p in project_files.claude_dir(self.root).iterdir()), ["hooks"])
         self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Repo\n")
+
+    def link_into_locked_folder(self, link, name):
+        hidden = self.root / "hidden"
+        hidden.mkdir(exist_ok=True)
+        (hidden / name).write_text("ours\n", encoding="utf-8")
+        link.symlink_to(hidden / name)
+        self.lock(hidden)
+
+    def run_agent_docs(self, repo):
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
+                self.assertRaises(SystemExit) as stop:
+            agent_docs.main(["--tracker", "github", "--root", str(repo)])
+        return stop.exception.code, err.getvalue()
+
+    def test_qg_agent_docs_says_an_unreachable_file_at_the_root_cannot_be_read_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        self.link_into_locked_folder(repo / "link.md", "link.md")
+        before = tree(repo)
+        code, err = self.run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*link\.md: cannot be read: Permission denied\n$")
+        self.assertEqual(tree(repo), before)
+
+    def test_qg_agent_docs_says_an_unreachable_issue_template_cannot_be_read_and_writes_nothing(self):
+        repo = self.root / "repo"
+        templates = repo / ".github" / "ISSUE_TEMPLATE"
+        templates.mkdir(parents=True)
+        self.link_into_locked_folder(templates / "bug.md", "bug.md")
+        before = tree(repo)
+        code, err = self.run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*ISSUE_TEMPLATE/bug\.md: cannot be read: Permission denied\n$")
+        self.assertEqual(tree(repo), before)
+
+    def test_qg_agent_docs_says_an_unreachable_claude_md_cannot_be_read_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        self.link_into_locked_folder(repo / "CLAUDE.md", "CLAUDE.md")
+        before = tree(repo)
+        code, err = self.run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\n$")
+        self.assertEqual(tree(repo), before)
+
+    def test_qg_skills_checks_the_instruction_file_beside_a_linked_skills_folder_before_writing(self):
+        repo, elsewhere = self.root / "repo", self.root / "elsewhere"
+        (elsewhere / "repo" / "skills").mkdir(parents=True)
+        project_files.claude_dir(repo).mkdir(parents=True)
+        dest = project_files.skills_dir(repo)
+        dest.symlink_to(elsewhere / "repo" / "skills")
+        self.link_into_locked_folder(elsewhere / "CLAUDE.md", "CLAUDE.md")
+        before = tree(self.root)
+        with contextlib.redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(ToolError, r"elsewhere/CLAUDE\.md: cannot be read: Permission denied$"):
+            skills_sync.install(dest, skills_sync.SHIPPED, project_files.HOOKS_SOURCE, project_files.AGENTS_SOURCE)
+        self.assertEqual(tree(self.root), before)
+
+    def installed_project(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        (self.root / "CLAUDE.md").write_text("# Repo\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            skills_sync.install(project_files.skills_dir(self.root), skills_sync.SHIPPED, project_files.HOOKS_SOURCE,
+                                project_files.AGENTS_SOURCE)
+
+    def move_into_locked_folder(self, path):
+        hidden = self.root / "hidden"
+        hidden.mkdir(exist_ok=True)
+        path.rename(hidden / path.name)
+        path.symlink_to(hidden / path.name)
+        self.lock(hidden)
+
+    def status_parts(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = status.main(["--json"], root=self.root)
+        self.assertEqual(code, 0)
+        report = json.loads(out.getvalue())
+        return {(p["kind"], p["id"]): p["status"] for c in report["components"] for p in c["parts"]}
+
+    def test_status_reports_an_unreachable_claude_md_as_unknown_and_shows_the_rest(self):
+        self.installed_project()
+        self.move_into_locked_folder(self.root / "CLAUDE.md")
+        parts = self.status_parts()
+        self.assertEqual(parts[("claude_md_line", status.ASKING_RULE)], status.UNKNOWN)
+        self.assertEqual(parts[("hook", project_files.STAGE_GUARD)], status.INSTALLED)
+        self.assertIn(status.INSTALLED, {found for (kind, _), found in parts.items() if kind == "skill"})
+
+    def test_status_reports_an_unreachable_hook_as_unknown_and_shows_the_rest(self):
+        self.installed_project()
+        self.move_into_locked_folder(project_files.hooks_dir(project_files.claude_dir(self.root)) / "no_background.py")
+        parts = self.status_parts()
+        self.assertEqual(parts[("hook", "no_background.py")], status.UNKNOWN)
+        self.assertEqual(parts[("claude_md_line", status.ASKING_RULE)], status.INSTALLED)
+
+    def test_status_reports_the_stage_guard_as_unknown_when_settings_cannot_be_reached(self):
+        self.installed_project()
+        self.move_into_locked_folder(project_files.settings_file(project_files.claude_dir(self.root)))
+        parts = self.status_parts()
+        self.assertEqual(parts[("hook", project_files.STAGE_GUARD)], status.UNKNOWN)
+        self.assertEqual(parts[("claude_md_line", status.ASKING_RULE)], status.INSTALLED)

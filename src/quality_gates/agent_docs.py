@@ -184,13 +184,14 @@ def main(argv=None, templates=TEMPLATES, manifest=None):
     try:
         root = args.root or project_files.git_root()
         gates = gates_of(root, manifest or load_components())
+        report = run(root, args.tracker, templates, gates)
     except ToolError as error:
         print(f"qg-agent-docs: {error}", file=sys.stderr)
         sys.exit(TOOL_ERROR_EXIT)
     except BrokenFileError as error:
         print(f"qg-agent-docs: {error}", file=sys.stderr)
         sys.exit(BROKEN_EXIT)
-    for name, status, detail in run(root, args.tracker, templates, gates):
+    for name, status, detail in report:
         print(f"{name}: {status}")
         if detail:
             print(detail)

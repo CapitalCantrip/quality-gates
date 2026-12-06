@@ -379,8 +379,8 @@ def refuse_hook_clashes(dest, source=HOOKS_SOURCE):
                         f"installs a hook. Nothing was changed. Remove it, or rename it, then rerun qg-skills.")
 
 
-def check_before_install(claude_folder, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
-    instruction_file(claude_folder.resolve().parent)
+def check_before_install(claude_folder, root, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
+    instruction_file(root)
     stage_guard_registered(settings_file(claude_folder))
     refuse_agent_clashes(agents_dir(claude_folder), agents_source)
     refuse_hook_clashes(hooks_dir(claude_folder), hooks_source)
