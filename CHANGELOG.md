@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.17.2 — 2026-12-06
+
+**On bumping the pin,** do these in order; one pull request can carry them all.
+
+1. Reinstall with the new tag (the README's install line).
+2. Run `qg-agent-docs` (`setup-standards` runs it too) and adopt or keep the change it prints for `docs/agents/triage-labels.md`.
+3. Run `qg-skills` and commit `.claude/` (the skills, `.claude/agents/` and `.claude/hooks/no_background.py`).
+
+`/implement-spec` and `/implement` now check that the spec and tickets are ready before the build starts, so spec decisions are made on the issue and not inside review rounds. The shipped agents refuse a background `Bash` command, and a brief that borrows a rule says where the rule now leads.
+
 - **`/implement-spec` and `/implement` check the spec and tickets are ready before the build starts (#353).** The `standards` skill's `workflow.md` gains a *Boundary check: spec agreed*, the route's first boundary check: every acceptance criterion can be judged pass or fail, every term the work brings in is defined, new sentences in a rule, skill or other agent-facing prose are written in the issue and agreed by the builder, each ticket holds one concern, and a change to a standard names the page it edits (the decisions compendium when the project has one, else its ADRs). Once the builder has agreed the new sentences, the session searches the repo for every other place that states the same rule or uses the same term, puts the list on the issue, and the build starts when the builder says go. `/implement-spec` has a step 0 and `/implement` a first step that point to the check and copy none of it; the build's own session does the check, with no subagent. On bumping the pin, run `qg-skills` and commit `.claude/`.
 
 - **The shipped agents refuse a background `Bash` command (#340).** `implementer`, `debt-payer`, `diagnoser` and `reviewer` each declare, in their own frontmatter, a `PreToolUse` hook for `Bash` that runs `.claude/hooks/no_background.py` and refuses a call with `run_in_background: true` (or the string `"true"`, which Claude Code reads as true), saying: "run it in the foreground with a longer timeout; a subagent that ends its turn does not wake for it". A subagent that ends its turn does not wake for a background command, so it never reported (#304). The main session is never affected, and a project's own agents are not touched. Each agent declares two hooks under the `Bash` matcher: one runs the script and is the only one that can refuse, the other only prints the missing-script message and never refuses, so a refusal carries only the foreground message. The script is a second hook beside the stage guard, copied by `qg-skills`. On bumping the pin, run `qg-skills` and commit `.claude/` (the agents and `.claude/hooks/no_background.py`); until the script is in `.claude/hooks/`, a subagent's `Bash` calls go through unchecked and Claude Code shows the user a message saying `.claude/hooks/no_background.py` is missing and to run `qg-skills` and commit `.claude/hooks/`, so commit the agents and the script together.
