@@ -13,6 +13,10 @@ file.
    to add lines PR #211 missed).
    Source: sprint 3 retro, finding 6 (#207, 2026-11-24).
 
+   An entry says what a consumer sees now and what to do on bumping the pin.
+   It names old behaviour only inside a step that needs it: old message text a
+   script may match, or a leftover to move or delete.
+
 11. **A step that tells a consumer to rename, move or split a file, or to
     change a workflow, has been run end to end through every gate that reads
     that file, `qg tolerated` included.** With no safe step to give, the

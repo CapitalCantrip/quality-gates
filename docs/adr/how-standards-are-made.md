@@ -61,10 +61,13 @@ Two principles come from use rather than from pstack.
   asked for. That number is a starting point, to be revised from use. The
   first review is round 1 and each re-check of fixes adds one. In every round a
   finding's effect, not its `code-review` label, decides whether it blocks:
-  something broken now or an update the branch missed is a hard finding, and a
-  doc sentence is broken now for want of a `file:line` only when the branch
-  adds or changes it; a disagreement with no clear right side waits on the
-  builder only when it changes the branch, and is fixed once answered; anything
+  something broken now or an update the branch missed is a hard finding, and
+  a changelog, readme or compendium sentence the branch adds or changes blocks
+  only when it is wrong about an exit code, whether files get written, message
+  text a script may match or the pin steps, while skill, agent, standards and
+  glossary text that still states an old rule blocks as a missed update; a
+  disagreement with no clear right side waits on the builder only when it
+  changes the branch, and is fixed once answered; anything
   else, a stale doc unrelated to the branch included, is filed; the five kinds
   are written once, in the `implement-spec` skill's *Review rounds* bullet. In
   every round, a fix round fixes hard findings only and files each judgement
@@ -87,13 +90,16 @@ Two principles come from use rather than from pstack.
   several wording issues found over time are easier to reconcile in one go.
   Fixing them in a round also gives the next round new text to fault: on the
   build that wrote this rule, 5 of round 2's 8 findings came from fixing round
-  1's judgement calls. **Turned down:** fix or file every round, which is what
-  that build showed; letting rounds 1 and 2 fix judgement calls, for the same
-  reason: those fixes fed round 2's findings, and the wording work is done
-  better in one fix-up session; a separate stop rule for step 8
-  and for per-ticket review (one rule now covers both); sorting by the label
+  1's judgement calls. One build's rounds 3 and 4 went on one changelog
+  paragraph no consumer would act on differently. **Turned down:** fix or file
+  every round, which is what that build showed; letting rounds 1 and 2 fix
+  judgement calls, for the same reason: those fixes fed round 2's findings, and
+  the wording work is done better in one fix-up session; a separate stop rule
+  for step 8 and for per-ticket review (one rule now covers both); sorting by the label
   `code-review` gives, or by a list of hard labels with filing exceptions,
-  which grew an exception each round.
+  which grew an exception each round; blocking on every wording error (spends
+  rounds on prose); letting skill and agent text through too (agents would run
+  on a stale rule).
 <!-- /rule:principles-from-use -->
 
 ## The promotion path

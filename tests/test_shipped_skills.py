@@ -529,7 +529,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
-    "a current-policy sentence the branch adds or changes",
+    "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
 KIND_5_ITEMS = (
     "a naming, wording, style or design point",
@@ -586,10 +586,74 @@ class ReviewRoundsRule(unittest.TestCase):
         for item in KIND_1_ITEMS:
             self.assertIn(item, kind_1)
 
-    def test_kind_1_counts_a_current_policy_sentence_only_when_the_branch_adds_or_changes_it(self):
+    def test_kind_1_counts_a_changelog_readme_or_compendium_sentence_only_when_it_is_wrong_about_one_of_four_things(self):
         kind_1 = kind_text(1)
-        self.assertIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
+        self.assertIn(
+            "or a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it, "
+            "about an exit code, whether files get written, message text a script may match, or the steps on bumping the pin.",
+            kind_1,
+        )
+        self.assertNotIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
         self.assertIn("A doc line the branch did not touch is never kind 1 for being stale.", kind_1)
+
+    def test_kind_2_counts_a_changelog_readme_or_compendium_sentence_only_when_wrong_in_kind_1s_four_ways_and_stale_skill_text_whatever_it_says(self):
+        self.assertIn(
+            "A CHANGELOG, README or compendium sentence counts here only when it is wrong in one of kind 1's four ways; "
+            "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence that still states the old rule counts whatever it says.",
+            kind_text(2),
+        )
+
+    def test_kind_5_takes_any_other_wrong_or_imprecise_changelog_readme_or_compendium_sentence(self):
+        self.assertIn(
+            "a naming, wording, style or design point, or any other wrong or imprecise CHANGELOG, README or compendium sentence, a code smell",
+            kind_text(5),
+        )
+
+    def test_review_rounds_ends_by_telling_the_builder_in_one_line_what_each_wording_finding_would_mislead(self):
+        self.assertTrue(review_rounds_rule().endswith(
+            "and the per-PR pause after three. For each wording finding, tell the builder in one line what it would mislead and whether it blocks or is filed."
+        ))
+
+    def test_the_fix_briefs_bullet_ends_by_letting_the_fixer_change_the_changelog_only_when_a_consumer_sees_or_does_something_different(self):
+        text = skill_text("implement-spec")
+        fix_briefs = text.split("- **Fix briefs.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
+        self.assertTrue(fix_briefs.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+
+    def test_the_reviewer_makes_a_sentence_with_no_such_line_hard_only_for_skill_agent_standards_glossary_or_the_four_things(self):
+        step_6 = agent_steps("reviewer.md")[5]
+        self.assertIn(
+            "a sentence with no such line is a **hard** finding when it is a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence, "
+            "or is about one of the four things kind 1 of *Review rounds* names; any other is kind 5.",
+            step_6,
+        )
+        self.assertNotIn("a sentence with no such line is a **hard** finding.", step_6)
+
+    def test_coding_standards_rule_1_says_an_entry_names_old_behaviour_only_inside_a_step_that_needs_it(self):
+        rule_1 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n1. ", 1)[1].split("\n11. ", 1)[0])
+        self.assertIn(
+            "An entry says what a consumer sees now and what to do on bumping the pin. "
+            "It names old behaviour only inside a step that needs it: old message text a script may match, or a leftover to move or delete.",
+            rule_1,
+        )
+
+    def test_the_compendium_and_its_shipped_copy_block_a_changelog_readme_or_compendium_sentence_only_when_wrong_about_one_of_four_things(self):
+        new = (
+            "a changelog, readme or compendium sentence the branch adds or changes blocks only when it is wrong about an exit code, "
+            "whether files get written, message text a script may match or the pin steps, while skill, agent, standards and glossary text "
+            "that still states an old rule blocks as a missed update"
+        )
+        old = "a doc sentence is broken now for want of a `file:line` only when the branch adds or changes it"
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(new, page, path.name)
+            self.assertNotIn(old, page, path.name)
+
+    def test_the_compendium_gives_why_and_turned_down_for_the_wording_rule_with_no_issue_numbers(self):
+        page = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
+        block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
+        self.assertIn("One build's rounds 3 and 4 went on one changelog paragraph no consumer would act on differently.", block)
+        self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule).", block)
+        self.assertNotIn("#", block)
 
     def test_a_weakened_test_is_broken_now(self):
         self.assertIn("a test that got weaker (the `standards` skill's *review checks* page, *A test got weaker*)", kind_text(1))
