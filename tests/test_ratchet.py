@@ -2,6 +2,7 @@ import functools
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -244,9 +245,9 @@ class SettleTest(unittest.TestCase):
         with self.assertRaisesRegex(ratchet.BaselineError, f"^bad baseline {self.file}: Expecting value"):
             ratchet.settle(lambda: [finding("a.py", 5)], self.file, updating=False)
 
-    def test_a_baseline_that_cannot_be_read_gives_the_os_error(self):
+    def test_a_baseline_that_cannot_be_read_says_it_cannot_be_read_and_why(self):
         self.file.mkdir()
-        with self.assertRaisesRegex(ratchet.BaselineError, "Errno"):
+        with self.assertRaisesRegex(ratchet.BaselineError, f"^{re.escape(str(self.file))}: cannot be read: Is a directory$"):
             ratchet.settle(lambda: [finding("a.py", 5)], self.file, updating=False)
 
     def test_update_into_a_folder_that_does_not_exist_gives_the_os_error_naming_the_file(self):

@@ -443,6 +443,8 @@ CATCHES_ALLOWED = {
     "skills_sync.main": "a non-gate command that reports its own setup errors",
     "agent_docs.main": "a non-gate command that reports its own setup errors",
     "status.main": "qg status reports, it does not gate",
+    "status.hook_status": "qg status shows a hook it cannot reach as unknown and reports the rest",
+    "status.claude_md_line_status": "qg status shows an instruction file it cannot reach as unknown and reports the rest",
     "tolerated.main": "qg tolerated checks the tolerated list, not code, and reports its own errors",
 }
 CATCH_EVERY_ERROR = {"Exception", "BaseException"}

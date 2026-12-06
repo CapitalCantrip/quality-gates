@@ -22,13 +22,13 @@ def installed_version():
 
 
 def skill_names(source):
-    return sorted(p.name for p in source.iterdir() if (p / SKILL_FILE).is_file())
+    return sorted(p.name for p in source.iterdir() if project_files.is_a_file(p / SKILL_FILE))
 
 
 def files_under(root):
-    if not root.is_dir():
+    if not project_files.is_a_folder(root):
         return set()
-    return {p.relative_to(root) for p in root.rglob("*") if p.is_file()}
+    return {p.relative_to(root) for p in root.rglob("*") if project_files.is_a_file(p)}
 
 
 def skill_differences(name, source, dest):
@@ -87,14 +87,15 @@ def build_parser():
 
 
 def install(dest, source, hooks, agents):
-    project_files.check_before_install(dest.parent, agents)
-    project_files.sync(dest.parent, project_files.root_of_skills_folder(dest), hooks)
+    root = project_files.root_of_skills_folder(dest)
+    project_files.check_before_install(dest.parent, root, agents, hooks)
+    project_files.sync(dest.parent, root, hooks)
     names = sync(dest, source)
     agent_files = project_files.sync_agents(agents_dest(dest), agents)
     print(f"Copied {', '.join(names)} from quality-gates {installed_version()} to {dest}")
     print(f"Copied the agents {', '.join(agent_files)} to {agents_dest(dest)}")
     print(f"Installed the stage guard and the no-background hook in {dest.parent} and the asking-rule line in "
-          f"{project_files.instruction_file(project_files.root_of_skills_folder(dest)).name}")
+          f"{project_files.instruction_file(root).name}")
     return 0
 
 

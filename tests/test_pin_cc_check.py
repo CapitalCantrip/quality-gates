@@ -37,7 +37,7 @@ BAD_JSON = "bad baseline cc.json: Expecting value: line 1 column 1 (char 0)\n"
 NOT_AN_OBJECT = "bad baseline cc.json: must be an object, got list\n"
 NULL_VALUE = "bad baseline cc.json: value for b.py::f must be a number, got NoneType\n"
 TEXT_VALUE = "bad baseline cc.json: value for b.py::f must be a number, got str\n"
-LOCKED = "[Errno 13] Permission denied: 'locked/b.json'\n"
+LOCKED = "locked/b.json: cannot be read: Permission denied\n"
 UNRESOLVABLE = "ERROR: cannot resolve path 'loop1': Symlink loop from '<ROOT>/loop1'\n"
 
 

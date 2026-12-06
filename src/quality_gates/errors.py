@@ -11,6 +11,7 @@ class Untagged(ToolError):
 
 
 OUTPUT_ENCODING = "utf-8"
+CANNOT_BE_READ = "{}: cannot be read: {}"
 TOOL_ERROR_EXIT = 2
 
 

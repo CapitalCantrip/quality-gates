@@ -102,15 +102,19 @@ def copied_hook_status(project, name):
     return COPY_STATES[project_files.copied_hook(project_files.hooks_dir(project.claude_dir), name, project.hooks)]
 
 
-def hook_status(project, part):
-    found = copied_hook_status(project, part.id)
-    if found != INSTALLED or part.id != project_files.STAGE_GUARD:
-        return found
-    try:
-        registered = project_files.stage_guard_registered(project_files.settings_file(project.claude_dir))
-    except (project_files.SettingsError, OSError, UnicodeDecodeError):
-        return UNKNOWN
+def stage_guard_status(project):
+    registered = project_files.stage_guard_registered(project_files.settings_file(project.claude_dir))
     return INSTALLED if registered else MISSING
+
+
+def hook_status(project, part):
+    try:
+        found = copied_hook_status(project, part.id)
+        if found != INSTALLED or part.id != project_files.STAGE_GUARD:
+            return found
+        return stage_guard_status(project)
+    except (project_files.SettingsError, project_files.Unreadable, OSError, UnicodeDecodeError):
+        return UNKNOWN
 
 
 def claude_md_line_status(project, part):
@@ -118,7 +122,7 @@ def claude_md_line_status(project, part):
         return UNKNOWN
     try:
         return INSTALLED if project_files.has_asking_line(project.root) else MISSING
-    except (OSError, UnicodeDecodeError):
+    except (project_files.Unreadable, OSError, UnicodeDecodeError):
         return UNKNOWN
 
 

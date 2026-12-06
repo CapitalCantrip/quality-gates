@@ -345,12 +345,8 @@ def reading_of(file, reader):
 def measure(root, listed):
     measured = {}
     for path, reader in listed.items():
-        file = root / path
-        try:
-            if project_files.is_there(file):
-                measured[path] = reading_of(file, reader)
-        except OSError:
-            measured[path] = None
+        if project_files.file_state(root, path) != project_files.MISSING:
+            measured[path] = reading_of(root / path, reader)
     return measured
 
 

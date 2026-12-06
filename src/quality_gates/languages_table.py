@@ -2,7 +2,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from quality_gates import comment_debt, crap, languages, manifest, quality_check
+from quality_gates import comment_debt, crap, languages, manifest, project_files, quality_check
 
 COMMAND = "python -m quality_gates.languages_table"
 DEFAULT_PATH = Path("docs") / "languages-by-gates.md"
@@ -52,7 +52,7 @@ def check(path, shown=None, components_path=manifest.COMPONENTS_PATH):
     path = Path(path)
     shown = shown or path
     expected = render(components_path)
-    if not path.is_file():
+    if not project_files.is_a_file(path):
         return [f"{shown}: missing; run {COMMAND}"]
     if path.read_text(encoding="utf-8") != expected:
         return [f"{shown}: differs from the gate tables; run {COMMAND}"]
@@ -60,7 +60,7 @@ def check(path, shown=None, components_path=manifest.COMPONENTS_PATH):
 
 
 def refusal(repo, path):
-    if not (repo / CHECKOUT_MARK).is_file():
+    if not project_files.is_a_file(repo / CHECKOUT_MARK):
         return NOT_A_CHECKOUT.format(repo=repo)
     target = (repo / path).resolve()
     if repo.resolve() not in target.parents:

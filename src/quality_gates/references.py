@@ -5,7 +5,7 @@ import sys
 from collections import namedtuple
 from pathlib import Path
 
-from quality_gates import amendments
+from quality_gates import amendments, project_files
 from quality_gates.fences import Fences
 
 REFERENCES = "references"
@@ -232,7 +232,7 @@ def strays(skills_dir, wanted):
 
 def drift(skills_dir, target, rule):
     where = target.relative_to(skills_dir).as_posix()
-    if not target.is_file():
+    if not project_files.is_a_file(target):
         return f"{where}: missing; run qg-references"
     if target.read_text(encoding="utf-8") != render(rule):
         return f"{where}: differs from rule:{rule.name} in {rule.adr}"
@@ -271,7 +271,7 @@ def report(problems, success):
 
 def missing_folders(*folders):
     for folder in folders:
-        if not folder.is_dir():
+        if not project_files.is_a_folder(folder):
             print(f"{folder} is not a folder", file=sys.stderr)
             sys.exit(2)
 
