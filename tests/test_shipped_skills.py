@@ -1362,6 +1362,8 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         self.assertIn("each section as it will read after the edit, whole and under its heading, with the new words marked", boundary)
         self.assertIn("every clause, in that section or elsewhere in the repo, that a new sentence contradicts or leaves stale", boundary)
         self.assertIn("walk each scenario through the whole section, untouched clauses included", boundary)
+        self.assertIn("Before the builder agrees new sentences for a rule, a skill or other agent-facing prose, show:", boundary)
+        self.assertIn("For step 3's clauses elsewhere, search the repo for each term the new sentences change, and put every other place that states the same rule or uses the same term on the issue, each marked *changes* or *still true*.", boundary)
         self.assertIn("The build starts when the builder has agreed the sentences, seen that list and says go.", boundary)
         self.assertNotIn("Once the builder has agreed", boundary)
 
