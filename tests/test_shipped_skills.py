@@ -529,6 +529,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
+    "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
     "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
 KIND_5_ITEMS = (
@@ -596,6 +597,14 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertNotIn("a current-policy sentence the branch adds or changes with no `file:line` behind it", kind_1)
         self.assertIn("A doc line the branch did not touch is never kind 1 for being stale.", kind_1)
 
+    def test_kind_1_takes_a_skill_agent_standards_or_glossary_sentence_the_branch_adds_or_changes_with_no_file_line_behind_it(self):
+        kind_1 = flat(kind_text(1))
+        self.assertIn(
+            "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it, "
+            "or a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong",
+            kind_1,
+        )
+
     def test_kind_2_counts_a_changelog_readme_or_compendium_sentence_only_when_wrong_in_kind_1s_four_ways_and_stale_skill_text_whatever_it_says(self):
         self.assertIn(
             "A CHANGELOG, README or compendium sentence counts here only when it is wrong in one of kind 1's four ways; "
@@ -628,6 +637,14 @@ class ReviewRoundsRule(unittest.TestCase):
         )
         self.assertNotIn("a sentence with no such line is a **hard** finding.", step_6)
 
+    def test_the_reviewers_line_naming_duty_covers_skill_agent_standards_glossary_changelog_readme_and_current_policy_sentences(self):
+        step_6 = flat(agent_steps("reviewer.md")[5])
+        self.assertIn(
+            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README or a current-policy doc, name the `file:line` that makes it true;",
+            step_6,
+        )
+        self.assertNotIn("in a current-policy doc, name the `file:line`", step_6)
+
     def test_coding_standards_rule_1_says_an_entry_names_old_behaviour_only_inside_a_step_that_needs_it(self):
         rule_1 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n1. ", 1)[1].split("\n11. ", 1)[0])
         self.assertIn(
@@ -640,7 +657,8 @@ class ReviewRoundsRule(unittest.TestCase):
         new = (
             "a changelog, readme or compendium sentence the branch adds or changes blocks only when it is wrong about an exit code, "
             "whether files get written, message text a script may match or the pin steps, while skill, agent, standards and glossary text "
-            "that still states an old rule blocks as a missed update"
+            "that still states an old rule blocks as a missed update, and a skill, agent, standards or glossary sentence the branch adds or changes "
+            "with no `file:line` behind it blocks as broken now"
         )
         old = "a doc sentence is broken now for want of a `file:line` only when the branch adds or changes it"
         for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
@@ -653,6 +671,7 @@ class ReviewRoundsRule(unittest.TestCase):
         block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
         self.assertIn("One build's rounds 3 and 4 went on one changelog paragraph no consumer would act on differently.", block)
         self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule).", block)
+        self.assertIn("A newly added skill sentence that no code made true had no kind to block it.", block)
         self.assertNotIn("#", block)
 
     def test_a_disagreement_waits_on_the_builder_only_when_it_changes_the_branch_and_is_fixed_or_filed_as_the_builder_answers(self):

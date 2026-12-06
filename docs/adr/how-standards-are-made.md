@@ -65,7 +65,9 @@ Two principles come from use rather than from pstack.
   a changelog, readme or compendium sentence the branch adds or changes blocks
   only when it is wrong about an exit code, whether files get written, message
   text a script may match or the pin steps, while skill, agent, standards and
-  glossary text that still states an old rule blocks as a missed update; a
+  glossary text that still states an old rule blocks as a missed update, and a
+  skill, agent, standards or glossary sentence the branch adds or changes with
+  no `file:line` behind it blocks as broken now; a
   disagreement with no clear right side waits on the builder only when it
   changes the branch, and is fixed or filed as the builder answers; anything
   else, a stale doc unrelated to the branch included, is filed; the five kinds
@@ -84,7 +86,8 @@ Two principles come from use rather than from pstack.
   earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
   for narrow edge cases. The sort was then written out in six places, each
   fix round reworded one, and by round 4 the copies disagreed so far that they
-  would have let an unrelated stale doc labelled hard block a per-PR merge.
+  would have let an unrelated stale doc labelled hard block a per-PR merge. A
+  newly added skill sentence that no code made true had no kind to block it.
   Small discrepancies that cause no breakage are often not from the current
   branch; collected together, they are resolved in one fix-up session, where
   several wording issues found over time are easier to reconcile in one go.
