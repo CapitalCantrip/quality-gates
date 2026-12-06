@@ -867,9 +867,10 @@ line, like any other tool error.
   so the main session is never affected. It refuses a `Bash` call with
   `run_in_background: true` (or the string `"true"`, which Claude Code reads
   as true), because a subagent that ends its turn does not wake for the
-  command. When the script is missing, the agent's frontmatter command lets the
-  call through and shows the user a message to run `qg-skills` and commit
-  `.claude/hooks/`. `qg-skills` copies it with the stage guard, and
+  command. Each agent's frontmatter holds two commands under the `Bash` matcher:
+  the first runs the script and is the only one that can refuse; the second never
+  refuses. When the script is missing, the first lets the call through and the
+  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies it with the stage guard, and
   `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
   overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,

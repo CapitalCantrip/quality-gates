@@ -10,7 +10,10 @@ hooks:
       hooks:
         - type: command
           command: |-
-            f="$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"; if [ -f "$f" ]; then exec python3 "$f"; fi; printf '%s\n' '{"systemMessage": "The no-background hook .claude/hooks/no_background.py is missing, so this subagent can start background Bash commands. Run qg-skills and commit .claude/hooks/."}'
+            f="$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py"; [ -f "$f" ] || exit 0; exec python3 "$f"
+        - type: command
+          command: |-
+            [ -f "$CLAUDE_PROJECT_DIR/.claude/hooks/no_background.py" ] || printf '%s\n' '{"systemMessage": "The no-background hook .claude/hooks/no_background.py is missing, so this subagent can start background Bash commands. Run qg-skills and commit .claude/hooks/."}'
 ---
 
 You are the implementer. An orchestrator hands you one ticket; you build it, commit it, and report. The orchestrator reviews, pushes, merges, bumps versions and releases.
