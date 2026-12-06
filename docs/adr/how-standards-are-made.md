@@ -211,7 +211,8 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   [ADR-004](archive/ADR-004-reference-files.md) for the tagging and
   link checks, which are unchanged)
 - **The README links reference files instead of restating rules.** A test
-  fails when a README paragraph shares eight words in a row with a tagged rule.
+  fails when a README paragraph shares eight words in a row with a tagged rule
+  block.
 
 ## How a decision is recorded
 

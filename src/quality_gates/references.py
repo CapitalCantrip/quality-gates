@@ -101,12 +101,16 @@ class AdrReader:
         self.rules.append(Rule(name, adr_id(self.path), section, text, self.where(start)))
 
 
-def outside_pointers(rule):
+def pointer_matches(text):
     found = []
     for pointer in OUTSIDE_POINTERS:
-        found += [f"{rule.where}: rule:{rule.name} points outside its reference file: {match.group(0)}"
-                  for match in pointer.finditer(rule.text)]
+        found += list(pointer.finditer(text))
     return found
+
+
+def outside_pointers(rule):
+    return [f"{rule.where}: rule:{rule.name} points outside its reference file: {match.group(0)}"
+            for match in pointer_matches(rule.text)]
 
 
 def archived(adr_dir):
@@ -256,7 +260,10 @@ def build_parser():
     )
     parser.add_argument("--adr-dir", type=Path, default=DEFAULT_ADR_DIR, help="default: docs/adr")
     parser.add_argument("--skills", type=Path, default=DEFAULT_SKILLS, help="default: src/quality_gates/skills")
-    parser.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its ADR")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its ADR")
+    mode.add_argument("--check-text", type=Path, metavar="FILE",
+                      help="exit 1 if FILE holds a word a tagged rule block refuses; needs no ADR or skills folder")
     return parser
 
 
@@ -276,8 +283,27 @@ def missing_folders(*folders):
             sys.exit(2)
 
 
+def line_of(text, match):
+    return text.count("\n", 0, match.start()) + 1
+
+
+def refused_words(path):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        print(f"{path} cannot be read as text", file=sys.stderr)
+        sys.exit(2)
+    except OSError as error:
+        print(project_files.problem_reading(path, error), file=sys.stderr)
+        sys.exit(2)
+    matches = sorted(pointer_matches(text), key=lambda match: match.start())
+    return [f"{path}:{line_of(text, match)}: a tagged rule block refuses {match.group(0)}" for match in matches]
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.check_text:
+        report(refused_words(args.check_text), f"{args.check_text}: no word a tagged rule block refuses")
     missing_folders(args.adr_dir, args.skills)
     if args.check:
         report(check(args.adr_dir, args.skills), "Every reference file matches its tagged ADR section.")

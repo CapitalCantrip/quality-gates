@@ -38,6 +38,8 @@ Before the build stage starts, check each ticket and the spec against these, and
 - each ticket holds one concern; a ticket that bundles several is split, or its parts are put in an order, before the build starts;
 - a change to a standard names the page it edits: the decisions compendium when the project has one, else its ADRs.
 
+When the project keeps tagged rule blocks (text between `<!-- rule:<name> -->` and `<!-- /rule:<name> -->` that `qg-references` copies into skills), write each new sentence bound for one to a file and run `qg-references --check-text <file>` before the builder agrees it. Reword each match it prints and run it again until it exits 0.
+
 Once the builder has agreed those new sentences, search the repo for each term they change, and put every other place that states the same rule or uses the same term on the issue, each marked *changes* or *still true*. The build starts when the builder has seen that list and says go.
 
 The session that runs the build does this check itself, with no subagent. The builder's answers go on the issue before the build starts.

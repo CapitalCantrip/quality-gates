@@ -1346,6 +1346,15 @@ def bold_rules(path):
     return [flat(match.group(1)) for match in BOLD_RULE.finditer(path.read_text(encoding="utf-8"))]
 
 
+class SpecAgreedBoundaryCheck(unittest.TestCase):
+    def test_the_shipped_boundary_check_runs_each_sentence_bound_for_a_tagged_rule_block_through_check_text(self):
+        text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
+        self.assertIn("## Boundary check: spec agreed", text)
+        boundary = flat(text.split("## Boundary check: spec agreed", 1)[1].split("\n## ", 1)[0])
+        self.assertIn("When the project keeps tagged rule blocks", boundary)
+        self.assertIn("run `qg-references --check-text <file>` before the builder agrees it", boundary)
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))

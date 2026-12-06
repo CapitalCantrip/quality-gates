@@ -445,6 +445,84 @@ class ReferenceFolders(unittest.TestCase):
         self.assertEqual(self.repo.check(), [])
 
 
+class CheckText(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def check_text(self, text):
+        draft = self.repo.write("draft.md", text)
+        return self.repo.main("--check-text", str(draft))
+
+    def test_a_draft_with_no_refused_words_exits_0_with_a_success_line(self):
+        code, out = self.check_text("Each skill names its rule.\nThe gate stops at 8.\n")
+        self.assertEqual(code, 0)
+        self.assertIn("draft.md: no word a tagged rule block refuses", out)
+
+
+    def test_a_draft_naming_an_issue_number_readme_or_changelog_exits_1_and_prints_each_match_with_its_line(self):
+        for sentence, word in [("Filed as #378.", "#378"), ("The README lists it.", "README"),
+                               ("Each CHANGELOG entry says so.", "CHANGELOG")]:
+            with self.subTest(word):
+                code, out = self.check_text(f"A clean opening line.\n{sentence}\n")
+                self.assertEqual(code, 1)
+                self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:2: a tagged rule block refuses {word}"])
+
+    def test_every_match_on_several_lines_of_one_draft_is_reported(self):
+        code, out = self.check_text("See README.\nClean.\nFiled as #12 on 2026-12-07, in this repo.\n")
+        draft = self.repo.root / "draft.md"
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), [f"{draft}:1: a tagged rule block refuses README",
+                                            f"{draft}:3: a tagged rule block refuses #12",
+                                            f"{draft}:3: a tagged rule block refuses on 2026-12-07",
+                                            f"{draft}:3: a tagged rule block refuses this repo"])
+
+    def test_a_draft_file_that_does_not_exist_stops_with_exit_2_on_stderr(self):
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as stop:
+                references.main(["--check-text", str(self.repo.root / "nowhere.md")])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("nowhere.md: cannot be read:", err.getvalue())
+
+    def test_a_draft_that_is_not_utf8_text_stops_with_exit_2_on_stderr(self):
+        draft = self.repo.root / "draft.md"
+        draft.write_bytes(b"Filed as \xff\xfe#12.\n")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as stop:
+                references.main(["--check-text", str(draft)])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("draft.md cannot be read as text", err.getvalue())
+
+    def test_the_check_runs_where_neither_the_adr_folder_nor_the_skills_folder_exists(self):
+        self.assertFalse(self.repo.adr_dir.exists())
+        self.assertFalse(self.repo.skills.exists())
+        code, out = self.check_text("Clean.\n")
+        self.assertEqual(code, 0)
+        self.assertNotIn("is not a folder", out)
+
+    def test_a_draft_passes_the_check_exactly_when_it_passes_check_once_placed_in_a_tagged_rule_block(self):
+        self.repo.write("skills/crap/SKILL.md", SKILL)
+        for sentence in ["Filed as quality-gates#89; keys run `#2`.", "Each gate stops at 8.", "Both are filed as #89.",
+                         "Changes are listed in `docs/upstream-adaptations.md`.", "See [the decision](#decision)."]:
+            with self.subTest(sentence):
+                self.repo.write("docs/adr/ADR-009-example.md", ADR.replace("It applies to every language.", sentence))
+                self.repo.main()
+                tagged, _ = self.repo.main("--check")
+                drafted, _ = self.check_text(sentence + "\n")
+                self.assertEqual(drafted, tagged)
+
+    def test_the_check_cannot_be_combined_with_check(self):
+        code, out = self.repo.main("--check", "--check-text", "draft.md")
+        self.assertEqual(code, 2)
+        self.assertIn("not allowed with argument", out)
+
+    def test_the_help_names_the_check_and_says_it_needs_no_folder(self):
+        code, help_text = self.repo.main("--help")
+        self.assertEqual(code, 0)
+        self.assertIn("--check-text FILE", help_text)
+        self.assertIn("needs no ADR or skills folder", " ".join(help_text.split()))
+
 class Command(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
