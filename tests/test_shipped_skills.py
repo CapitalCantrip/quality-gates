@@ -343,7 +343,8 @@ FIX_ORDER_STEPS = (
 )
 DODGE_SIGNS = ("`_handle_rest`", "`_step_two`", "one caller", "long argument list", "read in order")
 TWO_ROUNDS = "two review rounds"
-MID_RUN_RETRO = re.compile(r"runs? `/retro`|`/retro` (first|before)")
+RETRO_AFTER_THE_PR = "`/retro` is the builder's to start after the pull request, never a step in the loop."
+RETRO_USED_TO_BE_THE_CHECK = "The check used to send the agent to `/retro` instead,"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     "standards/SKILL.md",
@@ -414,9 +415,10 @@ class StopAndReportTriggers(unittest.TestCase):
 
     def test_no_two_rounds_page_makes_retro_a_mid_run_trigger(self):
         for home in TWO_ROUNDS_HOMES:
-            self.assertIsNone(MID_RUN_RETRO.search(skill_page(home).split("Turned down", 1)[0]), home)
+            rule = skill_page(home).split("Turned down", 1)[0].replace(RETRO_AFTER_THE_PR, "").replace(RETRO_USED_TO_BE_THE_CHECK, "")
+            self.assertNotIn("/retro", rule, home)
         for home in ("standards/principles/stop-and-report.md", "standards/references/principles-from-use.md"):
-            self.assertIn("`/retro` is the builder's to start after the pull request, never a step in the loop", skill_page(home), home)
+            self.assertIn(RETRO_AFTER_THE_PR, skill_page(home), home)
 
     def test_the_principle_asks_the_builder_only_when_the_step_back_check_shows_a_loop(self):
         page = skill_page("standards/principles/stop-and-report.md")
