@@ -96,7 +96,8 @@ file.
     README, GLOSSARY or CHANGELOG names, in the report, the code line or
     test that makes it true.** A sentence about what an outside tool does
     (lizard, clippy, SwiftLint, coverage.py, GitHub) names the real run that
-    shows it.
+    shows it. A missing line blocks review only as kind 1 of
+    `/implement-spec` *Review rounds* says.
     Reason: in sprint 3a, #192, #236, #244 and #255 each shipped or nearly
     shipped a sentence the code or the tool contradicted; the reviewer
     found each by a real run.
