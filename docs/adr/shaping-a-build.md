@@ -182,6 +182,20 @@ skill's `workflow.md`, as the route's first boundary check; `implement-spec`
   reworded mid-build. **Turned down:** a pointer line in this repo's
   `CLAUDE.md`, since it never reaches consumers; shipping the command with no
   line in the boundary check, since someone would have to remember it.
+- **New sentences are agreed in context.** Before the builder agrees new
+  sentences for a rule, a skill or other agent-facing prose, the session shows
+  where each one sits, each section whole as it will read with the new words
+  marked, and every clause the new sentences contradict or leave stale,
+  walking the issue's scenario table through the section when it has one. The
+  repo-wide search for each changed term runs before agreement, so its
+  *changes* / *still true* list is part of what the builder agrees.
+  **Why:** on the step (e) build (#378), five of seven hard findings were
+  agreed sentences clashing with text beside them, three of them outside the
+  edited bullet; the builder had seen each sentence only on its own, and the
+  clashes cost two extra review rounds and four questions mid-build.
+  **Turned down:** showing only the edited paragraph, since three of the five
+  clashes sat outside it; keeping the search after agreement, since a clash it
+  finds then sends an agreed sentence back to the builder.
 
 ## The cost of not preventing
 
