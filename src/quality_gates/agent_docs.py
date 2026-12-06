@@ -101,8 +101,7 @@ def reconcile(root, name, template):
     return customised(have, base, template, name)
 
 
-def add_agent_skills_block(root, tracker):
-    text = project_files.read_instruction_file(root) or ""
+def add_agent_skills_block(root, tracker, text):
     lines = (text.rstrip("\n") + "\n").splitlines(keepends=True) if text else []
     if AGENT_SKILLS_HEADING + "\n" in lines:
         return add_pull_requests_section(root, lines)
@@ -158,12 +157,13 @@ def settle(root, name, template, gates, problem):
 
 def run(root, tracker, templates=TEMPLATES, gates=()):
     report = []
+    instructions = project_files.read_instruction_file(root) or ""
     problems = {name: problem_with(root, name) for name in plan(tracker)}
     for name, template_name in plan(tracker).items():
         template = (templates / template_name).read_text(encoding="utf-8")
         status, detail = settle(root, name, template, gates, problems[name])
         report.append((name.as_posix(), status, detail))
-    report.append((f"{project_files.instruction_file(root).name} Agent skills block", add_agent_skills_block(root, tracker), ""))
+    report.append((f"{project_files.instruction_file(root).name} Agent skills block", add_agent_skills_block(root, tracker, instructions), ""))
     return report
 
 

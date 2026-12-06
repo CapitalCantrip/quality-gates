@@ -628,7 +628,11 @@ def coding_standards_problem(root):
 
 
 def read_instruction_file(root):
-    return read_kept(root, instruction_file(root).name)
+    path = instruction_file(root)
+    try:
+        return read_kept(root, path.name)
+    except OSError as error:
+        raise Unreadable(path, reason_of(error)) from error
 
 
 def write_instruction_file(root, text):
