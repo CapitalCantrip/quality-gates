@@ -317,8 +317,11 @@ class SkillsSync(unittest.TestCase):
         self.assertFalse(self.dest.exists())
         self.assertFalse(self.agents.exists())
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes into a read-only folder")
     def test_a_failed_hook_write_leaves_no_agent_copied_because_the_hooks_are_written_first(self):
-        (self.repo / ".claude" / "hooks" / "no_background.py").mkdir(parents=True)
+        self.hook_paths.mkdir(parents=True)
+        self.hook_paths.chmod(0o555)
+        self.addCleanup(self.hook_paths.chmod, 0o755)
         with contextlib.suppress(OSError):
             self.sync()
         self.assertEqual(sorted(self.agents.glob("*.md")), [])
