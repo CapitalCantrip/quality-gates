@@ -655,6 +655,20 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("blocking on every wording error (spends rounds on prose); letting skill and agent text through too (agents would run on a stale rule).", block)
         self.assertNotIn("#", block)
 
+    def test_a_disagreement_waits_on_the_builder_only_when_it_changes_the_branch_and_is_fixed_or_filed_as_the_builder_answers(self):
+        new = "waits on the builder only when it changes the branch, and is fixed or filed as the builder answers"
+        old = "and is fixed once answered"
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(new, page, path.name)
+            self.assertNotIn(old, page, path.name)
+
+    def test_the_compendium_gives_why_and_turned_down_for_the_whole_round_revert_with_no_issue_numbers(self):
+        page = flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8"))
+        block = page.split("<!-- rule:principles-from-use -->", 1)[1].split("<!-- /rule:principles-from-use -->", 1)[0]
+        self.assertIn("On one build a whole-round revert would have undone three good fixes along with the one that caused the regression.", block)
+        self.assertIn("reverting the whole fix round (it undoes good fixes with the bad one);", block)
+
     def test_a_weakened_test_is_broken_now(self):
         self.assertIn("a test that got weaker (the `standards` skill's *review checks* page, *A test got weaker*)", kind_text(1))
 
@@ -685,6 +699,53 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_an_answered_kind_3_that_changes_the_branch_becomes_kind_2_and_is_fixed_in_any_round(self):
         self.assertIn(
             "Once the builder answers a kind 3 whose choice changes the branch, it becomes kind 2: fix it in the branch to match the answer, in any round.",
+            kind_text(3),
+        )
+
+    def test_a_regression_reverts_only_the_fix_commits_that_brought_it_and_files_the_finding_they_chased(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "When it reports a regression the fixes brought in, revert only the fix commits that brought it, file an issue for the finding they chased, and treat the re-check as clean.",
+            step_8,
+        )
+        self.assertNotIn("revert that fix round", skill_text("implement-spec"))
+        self.assertNotIn("file an issue for the finding it chased", step_8)
+
+    def test_a_regression_from_the_fix_for_an_answered_kind_3_goes_to_the_builder_to_fix_now_or_revert_and_file(self):
+        self.assertIn(
+            "When that finding is a kind 3 the builder answered, ask the builder instead whether to fix the regression in the branch now, or revert those commits and file the finding as above; on \"now\", fix it as a blocking finding below.",
+            step_eight(),
+        )
+
+    def test_a_revert_that_conflicts_with_a_later_fix_commit_reverts_both_and_files_both_findings(self):
+        self.assertIn(
+            "When reverting a fix commit conflicts with a later one, revert both and file both findings.",
+            step_eight(),
+        )
+
+    def test_the_per_pr_re_checks_revert_the_fix_commits_that_brought_a_regression_with_step_8s_kind_3_exception(self):
+        text = skill_text("implement-spec")
+        re_checks = text.split("- **Re-checks.**", 1)[1].split("- **Merge.**", 1)[0]
+        self.assertIn(
+            "the fix commits that brought a regression are reverted (see **Agents**) and the finding they chased is filed as an issue, with step 8's exception for a kind 3 the builder answered",
+            re_checks,
+        )
+        self.assertNotIn("a regression the fixes brought in is reverted (see **Agents**) and filed as an issue", text)
+
+    def test_agents_reverts_the_fix_commits_that_brought_a_regression_on_a_new_fix_branch_or_on_the_ticket_branch(self):
+        text = skill_text("implement-spec")
+        agents = text.split("- **Agents.**", 1)[1].split("A per-PR round fixer", 1)[0]
+        self.assertIn(
+            "To revert a regression, revert the fix commits that brought it (`git revert <commit>…`) on a new fix branch cut from the integration branch tip, merged by step 5; for a per-PR round, revert those fix commits on the ticket branch",
+            agents,
+        )
+        self.assertIn("never the merge of the base's tip", agents)
+        for old in ("To revert a fix round", "git revert -m 1", "git rev-list --no-merges --first-parent <fix base>..HEAD"):
+            self.assertNotIn(old, text)
+
+    def test_the_kind_3_question_weighs_fixing_in_the_branch_against_filing_for_after_the_merge(self):
+        self.assertIn(
+            "ask the builder now (`standards` skill, *ask the builder*) and wait. The question weighs fixing in the branch against filing for after the merge, so one answer settles both.",
             kind_text(3),
         )
 
@@ -760,7 +821,7 @@ class ReviewRoundsRule(unittest.TestCase):
         rule = review_rounds_rule()
         self.assertIn("a fix round picks no side", rule)
         self.assertIn(
-            "When the choice changes what this branch's code or rules do, ask the builder now (`standards` skill, *ask the builder*) and wait. Otherwise file it as an issue",
+            "When the choice changes what this branch's code or rules do, ask the builder now (`standards` skill, *ask the builder*) and wait. The question weighs fixing in the branch against filing for after the merge, so one answer settles both. Otherwise file it as an issue",
             rule,
         )
 
@@ -1069,6 +1130,11 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             section,
         )
         self.assertIn("*changed*, or *still true*", section)
+
+    def test_on_a_fix_round_the_implementer_commits_each_findings_fix_on_its_own_as_the_last_bullet(self):
+        section = fix_rounds_section("implementer.md")
+        bullet = "- **Commit each finding's fix on its own,** so one fix can be reverted without the others."
+        self.assertTrue(section.endswith(bullet))
 
     def test_on_a_fix_round_the_implementer_compares_each_moved_sentence_clause_by_clause(self):
         section = fix_rounds_section("implementer.md")

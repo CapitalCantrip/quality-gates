@@ -49,6 +49,7 @@ When a brief hands you review findings, do both checks after step 4 and before s
 
 - **Search every term a finding names.** Search the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog. Decide each hit: *changed*, or *still true* with the reason.
 - **Compare each sentence you move or restructure, clause by clause.** Set the old and new side by side and confirm each clause still covers the same cases; a half-changed sentence or a narrowed one is what the next round finds.
+- **Commit each finding's fix on its own,** so one fix can be reverted without the others.
 
 ## Report (under 350 words, not counting the fix-round lists)
 
