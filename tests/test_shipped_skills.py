@@ -1169,8 +1169,17 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_implementers_report_lists_the_search_hits_and_the_clause_comparison(self):
         report = agent_report("implementer.md")
-        self.assertIn("each searched term with its hits marked *changed* or *still true*", report)
+        self.assertIn("each searched term with its hits marked *changed* or *still true*", report.lower())
         self.assertIn("the clause-by-clause comparison", report)
+
+    def test_the_implementers_report_lists_the_search_hits_on_a_fix_round_and_on_a_ticket_that_changes_a_rule_or_a_definition(self):
+        report = agent_report("implementer.md")
+        self.assertIn(
+            "- Each searched term with its hits marked *changed* or *still true*, on a fix round and on a ticket that changes a rule or a definition. "
+            "On a fix round also, for each moved or restructured sentence, the clause-by-clause comparison.",
+            report,
+        )
+        self.assertNotIn("- On a fix round: each searched term", report)
 
     def test_the_implementers_first_step_points_a_brief_with_findings_to_the_fix_rounds_section(self):
         self.assertIn("**Fix rounds** below", agent_steps("implementer.md")[0])

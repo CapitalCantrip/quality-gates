@@ -63,4 +63,4 @@ Fix the problem each finding names, using any wording the brief suggests only as
 - Design choices the brief did not settle, and any deviation with its reason.
 - Suggested CHANGELOG text, including what a consumer does on bumping the pin.
 - Anything you could not verify.
-- On a fix round: each searched term with its hits marked *changed* or *still true*, and for each moved or restructured sentence, the clause-by-clause comparison.
+- Each searched term with its hits marked *changed* or *still true*, on a fix round and on a ticket that changes a rule or a definition. On a fix round also, for each moved or restructured sentence, the clause-by-clause comparison.
