@@ -1355,6 +1355,17 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         self.assertIn("run `qg-references --check-text <file>` before the builder agrees it", boundary)
 
 
+    def test_the_shipped_boundary_check_names_the_three_steps_and_runs_the_search_before_agreement(self):
+        text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
+        boundary = flat(text.split("## Boundary check: spec agreed", 1)[1].split("\n## ", 1)[0])
+        self.assertIn("where each one sits: the page and section, and one line on what that section does", boundary)
+        self.assertIn("each section as it will read after the edit, whole and under its heading, with the new words marked", boundary)
+        self.assertIn("every clause, in that section or elsewhere in the repo, that a new sentence contradicts or leaves stale", boundary)
+        self.assertIn("walk each scenario through the whole section, untouched clauses included", boundary)
+        self.assertIn("The build starts when the builder has agreed the sentences, seen that list and says go.", boundary)
+        self.assertNotIn("Once the builder has agreed", boundary)
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
