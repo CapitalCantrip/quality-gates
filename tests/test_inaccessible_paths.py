@@ -239,6 +239,29 @@ class UnreachableFolders(unittest.TestCase):
         self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\n$")
         self.assertEqual(list(repo.rglob("*")), [claude_md])
 
+    def test_qg_agent_docs_says_an_agents_md_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        agents_md = repo / "AGENTS.md"
+        agents_md.write_bytes(b"# Repo caf\xe9\n")
+        code, err = self.run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*AGENTS\.md cannot be read as text\n$")
+        self.assertEqual(list(repo.rglob("*")), [agents_md])
+
+    def test_qg_agent_docs_says_a_claude_md_linked_to_a_file_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        target = self.root / "latin1.md"
+        target.write_bytes(b"# Repo caf\xe9\n")
+        (repo / "CLAUDE.md").symlink_to(target)
+        before = tree(repo)
+        code, err = self.run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\n$")
+        self.assertEqual(tree(repo), before)
+        self.assertEqual(target.read_bytes(), b"# Repo caf\xe9\n")
+
     def test_qg_skills_checks_the_instruction_file_beside_a_linked_skills_folder_before_writing(self):
         repo, elsewhere = self.root / "repo", self.root / "elsewhere"
         (elsewhere / "repo" / "skills").mkdir(parents=True)
