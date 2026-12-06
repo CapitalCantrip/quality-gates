@@ -857,7 +857,8 @@ line, like any other tool error.
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
   those; a project agent with a shipped agent's name, as its filename or its
   frontmatter `name:`, stops it with exit 2
-  before anything changes. `qg-skills --check` exits 1 if any copy differs from
+  before anything changes, and so does a link or a folder at
+  `.claude/hooks/stage_guard.py` or `.claude/hooks/no_background.py`. `qg-skills --check` exits 1 if any copy differs from
   the installed version, and `/setup-standards` adds a test that runs it, so CI
   catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in

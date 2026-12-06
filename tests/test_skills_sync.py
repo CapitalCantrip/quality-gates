@@ -19,6 +19,27 @@ def run(argv, source, hooks, agents):
     return code[0], out.getvalue()
 
 
+def run_apart(argv, source, hooks, agents):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self_exit() as code:
+        skills_sync.main(argv, source, hooks, agents)
+    return code[0], err.getvalue()
+
+
+def tree(root):
+    found = {}
+    for folder, folders, files in os.walk(root):
+        for name in folders + files:
+            path = Path(folder) / name
+            if path.is_symlink():
+                found[path] = ("link", os.readlink(path))
+            elif path.is_file():
+                found[path] = path.read_bytes()
+            else:
+                found[path] = "folder"
+    return found
+
+
 @contextlib.contextmanager
 def self_exit():
     code = [None]
@@ -149,6 +170,60 @@ class SkillsSync(unittest.TestCase):
     @property
     def agents(self):
         return self.repo / ".claude" / "agents"
+
+    @property
+    def hook_paths(self):
+        return self.repo / ".claude" / "hooks"
+
+    def assert_sync_refuses_and_changes_nothing(self, *in_the_way):
+        self.write(self.repo / ".claude" / "settings.json", "{}\n")
+        before = tree(self.tmp)
+        code, err = run_apart(["--dest", str(self.dest)], self.source, self.hooks, self.agents_source)
+        self.assertEqual(code, 2, err)
+        self.assertEqual(err.count("\n"), 1, err)
+        self.assertTrue(err.startswith("qg-skills: "), err)
+        self.assertNotIn("Traceback", err)
+        self.assertIn("Nothing was changed.", err)
+        for path in in_the_way:
+            self.assertIn(str(path), err)
+        self.assertEqual(tree(self.tmp), before)
+
+    def test_sync_refuses_a_link_at_a_hook_path_and_leaves_the_file_it_points_to_untouched(self):
+        outside = self.tmp / "outside" / "precious.txt"
+        self.write(outside, "outside the project\n")
+        self.hook_paths.mkdir(parents=True)
+        (self.hook_paths / "stage_guard.py").symlink_to(outside)
+        self.assert_sync_refuses_and_changes_nothing(self.hook_paths / "stage_guard.py")
+        self.assertEqual(outside.read_bytes(), b"outside the project\n")
+
+    def test_sync_refuses_a_dangling_link_at_a_hook_path_and_creates_nothing_at_its_target(self):
+        target = self.tmp / "nowhere" / "stage_guard.py"
+        target.parent.mkdir()
+        self.hook_paths.mkdir(parents=True)
+        (self.hook_paths / "stage_guard.py").symlink_to(target)
+        self.assert_sync_refuses_and_changes_nothing(self.hook_paths / "stage_guard.py")
+        self.assertFalse(os.path.lexists(target))
+
+    def test_sync_refuses_a_link_at_a_hook_path_that_points_inside_the_project(self):
+        self.hook_paths.mkdir(parents=True)
+        (self.hook_paths / "no_background.py").symlink_to(self.repo / "CLAUDE.md")
+        self.assert_sync_refuses_and_changes_nothing(self.hook_paths / "no_background.py")
+
+    def test_sync_refuses_a_folder_at_a_hook_path_with_one_plain_line(self):
+        (self.hook_paths / "stage_guard.py").mkdir(parents=True)
+        self.write(self.hook_paths / "no_background.py", "the project's copy")
+        self.assert_sync_refuses_and_changes_nothing(self.hook_paths / "stage_guard.py")
+
+    def test_sync_names_every_hook_path_in_the_way_in_one_refusal(self):
+        (self.hook_paths / "stage_guard.py").mkdir(parents=True)
+        (self.hook_paths / "no_background.py").symlink_to(self.tmp / "nowhere.py")
+        self.assert_sync_refuses_and_changes_nothing(self.hook_paths / "stage_guard.py",
+                                                     self.hook_paths / "no_background.py")
+
+    def test_sync_replaces_a_regular_file_at_a_hook_path_as_before(self):
+        self.write(self.hook_paths / "stage_guard.py", "an old guard")
+        self.assertEqual(self.sync()[0], 0)
+        self.assertEqual((self.hook_paths / "stage_guard.py").read_text(), "guard")
 
     def test_sync_copies_every_shipped_agent_into_the_agents_folder_beside_the_skills(self):
         code, out = self.sync()

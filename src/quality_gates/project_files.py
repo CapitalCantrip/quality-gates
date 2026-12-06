@@ -203,9 +203,9 @@ def stat_or_none(path, follow=True):
         raise
 
 
-def stat_of(path):
+def stat_of(path, follow=True):
     try:
-        return stat_or_none(path)
+        return stat_or_none(path, follow)
     except OSError as error:
         raise Unreadable(path, reason_of(error)) from error
 
@@ -224,6 +224,11 @@ def is_a_file(path):
 
 def is_a_folder(path):
     return kind_is(stat_of(path), stat.S_ISDIR)
+
+
+def is_a_link_or_folder(path):
+    found = stat_of(path, follow=False)
+    return kind_is(found, stat.S_ISLNK) or kind_is(found, stat.S_ISDIR)
 
 
 def hook_names(source=HOOKS_SOURCE):
@@ -367,10 +372,18 @@ def refuse_agent_clashes(dest, source=AGENTS_SOURCE):
                         f"Rename it, or remove it, then rerun qg-skills.")
 
 
-def check_before_install(claude_folder, agents_source=AGENTS_SOURCE):
+def refuse_hook_clashes(dest, source=HOOKS_SOURCE):
+    clashes = [dest / name for name in hook_names(source) if is_a_link_or_folder(dest / name)]
+    if clashes:
+        raise ToolError(f"{', '.join(str(path) for path in clashes)}: a link or a folder stands where quality-gates "
+                        f"installs a hook. Nothing was changed. Remove it, or rename it, then rerun qg-skills.")
+
+
+def check_before_install(claude_folder, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
     instruction_file(claude_folder.resolve().parent)
     stage_guard_registered(settings_file(claude_folder))
     refuse_agent_clashes(agents_dir(claude_folder), agents_source)
+    refuse_hook_clashes(hooks_dir(claude_folder), hooks_source)
 
 
 def sync_agents(dest, source=AGENTS_SOURCE):

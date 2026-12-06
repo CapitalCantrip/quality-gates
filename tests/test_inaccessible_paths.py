@@ -144,3 +144,17 @@ class UnreachableFolders(unittest.TestCase):
                                 project_files.AGENTS_SOURCE)
         self.assertFalse(project_files.claude_dir(self.root).exists())
         self.assertEqual((self.root / "AGENTS.md").read_text(encoding="utf-8"), "theirs\n")
+
+    def test_qg_skills_says_an_unreachable_hooks_folder_cannot_be_read_and_writes_nothing(self):
+        (self.root / "CLAUDE.md").write_text("# Repo\n", encoding="utf-8")
+        project_files.claude_dir(self.root).mkdir()
+        self.lock(project_files.hooks_dir(project_files.claude_dir(self.root)))
+        dest = project_files.skills_dir(self.root)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
+                self.assertRaises(SystemExit) as stop:
+            skills_sync.main(["--dest", str(dest)])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertRegex(err.getvalue(), r"^qg-skills: .*\.claude/hooks/\S+\.py: cannot be read: Permission denied\n$")
+        self.assertEqual(sorted(p.name for p in project_files.claude_dir(self.root).iterdir()), ["hooks"])
+        self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Repo\n")
