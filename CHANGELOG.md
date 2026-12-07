@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.17.3 — 2026-12-08
+
+**On bumping the pin,** do these in order; one pull request can carry them all.
+
+1. Reinstall with the new tag (the README's install line).
+2. Run `qg-agent-docs --tracker <github|gitlab|local>` (`setup-standards` runs it too) and adopt or keep the change it prints for `docs/agents/triage-labels.md`.
+3. Run `qg-skills` and commit `.claude/`. If it stops on a link or a folder at a hook path, remove or rename what it names and run it again.
+4. If a script of yours matches the `[Errno 13]` wording, switch it to "cannot be read". On Python 3.14, if an earlier `qg-agent-docs` run wrote the Agent skills block into `AGENTS.md` or created a `CLAUDE.md` because your own file sat in a folder it could not open, move or delete that block.
+
+Reviews block on a CHANGELOG, README or compendium sentence only when it would mislead you, and two hard review rounds in a row now trigger a step-back check instead of `/retro`. `qg-references --check-text` checks a draft against a rule block's refused words. `qg-skills` refuses a link or a folder where it installs a hook, and an unreadable path is reported as unreadable on every Python.
+
 - **Two hard review rounds in a row now trigger a step-back check, not `/retro` (#381).** The agent answers three questions in its round report (where each hard finding came from, whether a paragraph is being reworked again, whether a different approach would end it) and stops to ask you only when most hard findings came from earlier fixes or a spec gap, or a paragraph is reworked again. The round-4 stop is unchanged. `/implement-spec`'s closing comment suggests you run `/retro` when the build took more than two review rounds. On bumping the pin, run `qg-skills` and commit `.claude/`.
 
 - **The spec-agreed boundary check shows each new sentence in its section before the builder agrees it (#379).** The `standards` skill's *Boundary check: spec agreed* now shows, for new sentences in a rule, a skill or other agent-facing prose, where each sits, each section whole with the new words marked, and every clause it contradicts or leaves stale, with the issue's scenario table walked through the section. The repo-wide term search and its *changes* / *still true* list now come before agreement. On bumping the pin, run `qg-skills` and commit `.claude/`.
