@@ -1561,6 +1561,20 @@ class ImplementSpecResumesFromStepZero(unittest.TestCase):
         self.assertNotIn(TWO_ROUNDS, rule.lower())
 
 
+SCRATCH_PROJECTS_RULE = (
+    "### Scratch projects When a brief has the agent build a scratch project with folders it cannot read, "
+    "give the removal with the literal path: `chmod -R u+rwx /path/to/scratch && rm -rf /path/to/scratch`. "
+    "Claude Code's safety check refuses `rm -rf` on a variable."
+)
+
+
+class TriageAgentBriefScratchProjects(unittest.TestCase):
+    def test_the_agent_brief_guide_ends_its_principles_with_the_scratch_project_removal_given_as_a_literal_path(self):
+        guide = flat((SKILLS / "triage/AGENT-BRIEF.md").read_text(encoding="utf-8"))
+        principles = guide.split("## Principles", 1)[1].split(" ## Template", 1)[0]
+        self.assertTrue(principles.endswith(SCRATCH_PROJECTS_RULE))
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))

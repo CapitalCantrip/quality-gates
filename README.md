@@ -573,7 +573,7 @@ file-level record `qg-upstream` reads.
 | `codebase-design` | Pocock | Shared terms for designing parts of the code that are simple to use |
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
-| `/triage` | Pocock | Sorts issues and labels them ready for an agent or a person |
+| `/triage` | Pocock, changed | Sorts issues and labels them ready for an agent or a person |
 | `/retro` | Pocock, changed | Looks back on a session for what to change next time |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
