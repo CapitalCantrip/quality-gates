@@ -1621,6 +1621,66 @@ class ClaudeMdRunSectionShowsHowToReadTheSuiteResult(unittest.TestCase):
         self.assertTrue(flat(after).startswith(SUMMARY_NOTE))
 
 
+README_NO_BACKGROUND_SCOPE = (
+    "so the main session is not affected unless the session itself runs as one of these agents (`claude --agent implementer`). "
+    "Claude Code runs an agent's frontmatter hooks only in a project whose folder is trusted; the stage guard, registered in "
+    "`.claude/settings.json`, runs either way. It refuses a `Bash` call with `run_in_background: true` "
+    "(or the string `\"true\"` in any casing, which Claude Code reads as true),"
+)
+README_AGENTS_PARAGRAPH = (
+    "Each agent's frontmatter declares two `PreToolUse` commands for `Bash`; the first runs the installed "
+    "`.claude/hooks/no_background.py`, so a subagent cannot start a command with `run_in_background: true` "
+    "and end its turn waiting for it (details under the no-background hook below)."
+)
+README_ORIGIN_RULE = (
+    "A component's origin is the one most of its parts have, and `ours` when `ours` ties with another; "
+    "two upstream origins may not tie, and the manifest's own test fails a component where they do."
+)
+README_WORKFLOW_PARAGRAPH = (
+    "The size rule and the *Boundary check: spec agreed* (both in `workflow.md`) and the principles ship as the `standards` skill,"
+)
+README_STANDARDS_ROW = (
+    "| `standards` | ours | The size rule and the *Boundary check: spec agreed*, in `workflow.md`, and the principles, one file each; "
+    "the agent opens one when its trigger matches |"
+)
+README_RELEASE_PAGE = (
+    "Then create the release page from that version's CHANGELOG section: "
+    "`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <that section, saved to a file> --latest`. "
+    "`gh release list` must then show the new version as Latest."
+)
+README_TAG_PUSH = "Push the tag from a local session: a Claude Code cloud session's GitHub proxy refuses tag pushes and the API call that creates a tag."
+
+
+def readme_flat():
+    return flat(README.read_text(encoding="utf-8"))
+
+
+class ReadmeWording(unittest.TestCase):
+    def test_the_no_background_bullet_says_a_claude_agent_session_is_affected_and_only_a_trusted_folder_runs_the_hook(self):
+        bullet = readme_flat().split("- The no-background hook is a second script", 1)[1].split(" - `/setup-standards` adopts", 1)[0]
+        self.assertIn(README_NO_BACKGROUND_SCOPE, bullet)
+        self.assertNotIn("never affected", bullet)
+        self.assertIn("`qg-skills` copies the script with the stage guard", bullet)
+
+    def test_no_readme_line_says_the_main_session_is_never_affected(self):
+        self.assertNotIn("main session is never affected", readme_flat())
+
+    def test_the_agents_paragraph_says_each_agent_declares_two_commands_and_points_to_the_hook_details(self):
+        self.assertIn(README_AGENTS_PARAGRAPH, readme_flat())
+
+    def test_the_origin_bullet_says_two_upstream_origins_may_not_tie(self):
+        self.assertIn(README_ORIGIN_RULE, readme_flat())
+
+    def test_the_workflow_paragraph_and_the_standards_row_say_the_size_rule_and_the_check_share_workflow_md(self):
+        text = readme_flat()
+        self.assertIn(README_WORKFLOW_PARAGRAPH, text)
+        self.assertIn(README_STANDARDS_ROW, text)
+
+    def test_releasing_says_to_create_the_release_page_after_the_tag_push(self):
+        text = readme_flat()
+        self.assertIn(f"{README_TAG_PUSH} {README_RELEASE_PAGE}", text)
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
