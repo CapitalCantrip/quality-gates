@@ -215,6 +215,10 @@ class QgSkillsPreflight(ProjectCase):
         self.lock(self.claude / "settings.json", 0)
         self.assert_sync_refuses_and_changes_nothing(self.claude / "settings.json")
 
+    def test_sync_refuses_a_settings_json_that_is_a_folder_and_writes_no_hooks(self):
+        (self.claude / "settings.json").mkdir(parents=True)
+        self.assert_sync_refuses_and_changes_nothing(self.claude / "settings.json")
+
     @NEEDS_PERMISSIONS
     def test_sync_refuses_a_read_only_claude_md_that_needs_the_asking_rule_line(self):
         self.lock(self.claude_md, 0o444)

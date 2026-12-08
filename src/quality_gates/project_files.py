@@ -414,8 +414,11 @@ def hook_problems(folder, source=HOOKS_SOURCE):
 
 
 def settings_problem(path):
-    if not is_a_file(path):
+    found = stat_of(path)
+    if found is None:
         return None
+    if not kind_is(found, stat.S_ISREG):
+        return f"{path} is {kind_of(found)}, not a regular file"
     try:
         path.read_bytes()
     except OSError as error:
