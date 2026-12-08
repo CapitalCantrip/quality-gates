@@ -865,7 +865,7 @@ line, like any other tool error.
   before anything changes, and so does a link, or anything that is not a
   folder, at `.claude`, `.claude/skills`, `.claude/agents` or `.claude/hooks`;
   anything but a regular file, spelled as shipped, at a hook path; a
-  `.claude/settings.json` it cannot read; and an instruction file (`CLAUDE.md`,
+  `.claude/settings.json` that is not a regular file or that it cannot read; and an instruction file (`CLAUDE.md`,
   or `AGENTS.md` when that is the one present) that is a link leading outside
   the project or nowhere, is not a regular file, cannot be read, is not UTF-8
   text, or cannot be written when it needs the asking-rule line.
