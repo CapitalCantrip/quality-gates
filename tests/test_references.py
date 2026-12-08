@@ -523,6 +523,16 @@ class CheckText(unittest.TestCase):
         self.assertIn("--check-text FILE", help_text)
         self.assertIn("needs no ADR or skills folder", " ".join(help_text.split()))
 
+    def test_the_help_description_says_check_text_writes_nothing_runs_anywhere_and_ignores_adr_dir_and_skills(self):
+        code, help_text = self.repo.main("--help")
+        self.assertEqual(code, 0)
+        self.assertIn(
+            "Write each rule tagged <!-- rule:NAME --> in the decision pages to references/NAME.md in every skill that links it, "
+            "and remove reference files no skill links; run from the quality-gates repo root. "
+            "With --check-text FILE it writes nothing, runs anywhere and ignores --adr-dir and --skills.",
+            " ".join(help_text.split()),
+        )
+
 class Command(unittest.TestCase):
     def setUp(self):
         self.repo = Repo()
@@ -544,7 +554,7 @@ class Command(unittest.TestCase):
         self.repo.main()
         code, out = self.repo.main("--check")
         self.assertEqual(code, 0)
-        self.assertIn("match", out)
+        self.assertEqual(out.strip(), "Every reference file matches its rule block.")
 
     def test_the_module_runs_as_a_script(self):
         argv = sys.argv

@@ -256,7 +256,8 @@ def build_parser():
     parser = argparse.ArgumentParser(
         prog="qg-references",
         description="Write each rule tagged <!-- rule:NAME --> in the decision pages to references/NAME.md in every skill that "
-                    "links it, and remove reference files no skill links. Run from the quality-gates repo root.",
+                    "links it, and remove reference files no skill links; run from the quality-gates repo root. "
+                    "With --check-text FILE it writes nothing, runs anywhere and ignores --adr-dir and --skills.",
     )
     parser.add_argument("--adr-dir", type=Path, default=DEFAULT_ADR_DIR, help="default: docs/adr")
     parser.add_argument("--skills", type=Path, default=DEFAULT_SKILLS, help="default: src/quality_gates/skills")
@@ -306,7 +307,7 @@ def main(argv=None):
         report(refused_words(args.check_text), f"{args.check_text}: no word a tagged rule block refuses")
     missing_folders(args.adr_dir, args.skills)
     if args.check:
-        report(check(args.adr_dir, args.skills), "Every reference file matches its tagged ADR section.")
+        report(check(args.adr_dir, args.skills), "Every reference file matches its rule block.")
     outcome = generate(args.adr_dir, args.skills)
     report(outcome.problems, f"Wrote {outcome.written} reference file(s) to {args.skills}")
 
