@@ -270,16 +270,20 @@ class QgSkillsOnLockedSkillFolder(ProjectCase):
 
     @NEEDS_PERMISSIONS
     def test_check_stops_with_exit_2_and_names_a_skill_folder_it_cannot_open(self):
+        before = snapshot(self.tmp)
         code, out, err = run_skills(["--dest", str(self.dest), "--check"])
+        self.assertEqual(snapshot(self.tmp), before)
         self.assertEqual(code, 2, out + err)
         self.assertRegex(err, r"^qg-skills: .*skills/standards: cannot be read: Permission denied\n$")
         self.assertNotIn("missing", out)
 
     @NEEDS_PERMISSIONS
     def test_status_stops_with_exit_2_and_names_a_skill_folder_it_cannot_open(self):
+        before = snapshot(self.tmp)
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = status.main([], root=self.repo)
+        self.assertEqual(snapshot(self.tmp), before)
         self.assertEqual(code, 2, out.getvalue())
         self.assertRegex(err.getvalue(), r"^qg status: .*skills/standards: cannot be read: Permission denied\n$")
         self.assertNotIn("missing", out.getvalue())
