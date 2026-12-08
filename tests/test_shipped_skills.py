@@ -361,7 +361,16 @@ FIX_ORDER_STEPS = (
 DODGE_SIGNS = ("`_handle_rest`", "`_step_two`", "one caller", "long argument list", "read in order")
 TWO_ROUNDS = "two review rounds"
 RETRO_AFTER_THE_PR = "`/retro` is the builder's to start after the pull request, never a step in the loop."
-RETRO_USED_TO_BE_THE_CHECK = "The check used to send the agent to `/retro` instead,"
+RETRO_USED_TO_BE_THE_CHECK = (
+    "The check used to send the agent to `/retro` instead, which an agent cannot start; "
+    "on one build the loop ran on after a retro until the builder stepped in, "
+    "and two hard rounds in a row happen on most builds, so the questions are ones the agent answers from its own round reports."
+)
+RETRO_NAMES = ("/retro", "retro skill")
+STOP_AND_REPORT_ENTRY = "*Stop and report when a loop runs on*"
+GENERATED_RULE = "standards/references/principles-from-use.md"
+RULE_BLOCK_END = "did not stop a loop before)."
+TURNED_DOWN_RETRO_OPTIONS = 2
 IN_EVERY_ROUND = "in every"
 OLD_ROUND_3_TRIGGER = "round 3,"
 HARD_FINDINGS_ONLY = "hard findings only"
@@ -379,7 +388,7 @@ NO_RESET_OF_THE_COUNT = "A commit does not reset the two-rounds count"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     "standards/SKILL.md",
-    "standards/references/principles-from-use.md",
+    GENERATED_RULE,
 )
 
 
@@ -444,11 +453,24 @@ class StopAndReportTriggers(unittest.TestCase):
             self.assertIn(TWO_ROUNDS, text)
             self.assertIn(STEP_BACK_CHECK, text)
 
+    def rule_text(self, home):
+        page = skill_page(home)
+        if home != GENERATED_RULE:
+            return page.split("Turned down", 1)[0].replace(RETRO_AFTER_THE_PR, "")
+        entry = page.split(STOP_AND_REPORT_ENTRY, 1)[1]
+        self.assertTrue(entry.endswith(RULE_BLOCK_END), "the cut entry stops short of the end of the rule block")
+        rule, turned_down = entry.split("**Turned down:**", 1)
+        self.assertEqual(sum(turned_down.count(name) for name in RETRO_NAMES), TURNED_DOWN_RETRO_OPTIONS)
+        self.assertEqual(rule.count(RETRO_USED_TO_BE_THE_CHECK), 1)
+        return rule.replace(RETRO_USED_TO_BE_THE_CHECK, "").replace(RETRO_AFTER_THE_PR, "")
+
     def test_no_two_rounds_page_makes_retro_a_mid_run_trigger(self):
         for home in TWO_ROUNDS_HOMES:
-            rule = skill_page(home).split("Turned down", 1)[0].replace(RETRO_AFTER_THE_PR, "").replace(RETRO_USED_TO_BE_THE_CHECK, "")
-            self.assertNotIn("/retro", rule, home)
-        for home in ("standards/principles/stop-and-report.md", "standards/references/principles-from-use.md"):
+            rule = self.rule_text(home)
+            self.assertIn(TWO_ROUNDS, rule.lower(), home)
+            for name in RETRO_NAMES:
+                self.assertNotIn(name, rule, home)
+        for home in ("standards/principles/stop-and-report.md", GENERATED_RULE):
             self.assertIn(RETRO_AFTER_THE_PR, skill_page(home), home)
 
     def test_the_principle_asks_the_builder_only_when_the_step_back_check_shows_a_loop(self):
