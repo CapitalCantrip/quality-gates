@@ -1523,6 +1523,12 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         )
         self.assertEqual(holders, ["skills/standards/workflow.md"])
 
+    def test_each_of_the_five_boundary_checks_is_still_written_in_workflow_md(self):
+        boundary = boundary_check()
+        for check in BOUNDARY_CHECKS:
+            with self.subTest(check=check):
+                self.assertIn(check, boundary)
+
 
 RULE_REWORK_QUESTION = "whether any paragraph, or in code any function, is being reworked for the second time"
 RULE_STEP_BACK_STOP = (
