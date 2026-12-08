@@ -153,11 +153,12 @@ The rules are in the `implement-spec` section of ours.
   rounds. A ticket gets one such hand-off; the run pauses it for the builder
   when the `diagnoser` cannot confirm a cause or the fix fails again.
 
-## The spec-agreed check
+## Boundary check: spec agreed
 
-Source: quality-gates#353. The check is written once, in the `standards`
-skill's `workflow.md`, as the route's first boundary check; `implement-spec`
-(step 0) and `implement` (first step) each point to it and copy none of it.
+Source: quality-gates#353, #380 and #379. The check is written once, in the
+`standards` skill's `workflow.md`, as the workflow's first boundary check;
+`implement-spec` (step 0) and `implement` (first step) each point to it and
+copy none of it.
 
 - **The session that runs the build does the check itself:** the orchestrator
   in `implement-spec`, the session in `implement`, with no subagent. The
@@ -188,7 +189,8 @@ skill's `workflow.md`, as the route's first boundary check; `implement-spec`
   marked, and every clause the new sentences contradict or leave stale,
   walking the issue's scenario table through the section when it has one. The
   repo-wide search for each changed term runs before agreement, so its
-  *changes* / *still true* list is part of what the builder agrees.
+  *changes* / *still true* list is part of what the builder agrees. Sentences
+  agreed before the check are shown and agreed again.
   **Why:** on the step (e) build (#378), five of seven hard findings were
   agreed sentences clashing with text beside them, three of them outside the
   edited bullet; the builder had seen each sentence only on its own, and the

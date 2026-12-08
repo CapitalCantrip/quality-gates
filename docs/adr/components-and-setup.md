@@ -221,6 +221,16 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   agent with a shipped name, as its filename or its frontmatter `name:`, stops
   `qg-skills` with exit 2 before anything
   changes, and `/setup-standards` puts the choice to the builder.
+- **The shipped agents refuse a background `Bash` command.** Each declares, in
+  its own frontmatter, a `PreToolUse` hook that runs
+  `.claude/hooks/no_background.py`, which refuses a call whose
+  `run_in_background` is true; `qg-skills` copies the script beside the stage
+  guard. Claude Code runs a frontmatter hook only while that agent runs, as a
+  subagent or as the session itself (`claude --agent`), and only in a trusted
+  project folder. **Why:** a subagent that ends its turn does not wake for a
+  background command, so it never reported (#304, #340). **Turned down:** a
+  line in each agent file, which an agent can skip; a hook in
+  `.claude/settings.json`, which would refuse the main session too.
 - **`qg-skills --check` fails** on a shipped agent that is missing or differs,
   on one the release no longer ships, and on a project agent with a shipped
   name.

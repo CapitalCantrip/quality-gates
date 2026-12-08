@@ -1460,6 +1460,66 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         self.assertEqual(holders, ["skills/standards/workflow.md"])
 
 
+RULE_REWORK_QUESTION = "whether any paragraph, or in code any function, is being reworked for the second time"
+RULE_STEP_BACK_STOP = (
+    "or a paragraph or function is being reworked again, the agent stops, leaves the pull request in draft "
+    "(or the ticket paused) and asks the builder, recommending one of those approaches"
+)
+SHAPING_PAGE = ADR_DIR / "shaping-a-build.md"
+SHIPPED_AGENTS_BULLET = (
+    "**The shipped agents refuse a background `Bash` command.** Each declares, in its own frontmatter, a `PreToolUse` hook "
+    "that runs `.claude/hooks/no_background.py`, which refuses a call whose `run_in_background` is true; `qg-skills` copies the "
+    "script beside the stage guard. Claude Code runs a frontmatter hook only while that agent runs, as a subagent or as the "
+    "session itself (`claude --agent`), and only in a trusted project folder. **Why:** a subagent that ends its turn does not "
+    "wake for a background command, so it never reported (#304, #340). **Turned down:** a line in each agent file, which an "
+    "agent can skip; a hook in `.claude/settings.json`, which would refuse the main session too."
+)
+INDEX_ROW_PHRASE = "you check a spec and its tickets before a build starts, cut tickets for a build of four or more,"
+
+
+def compendium_section(page, heading):
+    text = flat((ADR_DIR / page).read_text(encoding="utf-8"))
+    return text.split(heading, 1)[1].split(" ## ", 1)[0]
+
+
+class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
+    def test_the_rule_block_and_its_shipped_copy_ask_about_a_function_reworked_and_leave_the_pull_request_in_draft_at_the_step_back_stop(self):
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(RULE_REWORK_QUESTION, page, path.name)
+            self.assertIn(RULE_STEP_BACK_STOP, page, path.name)
+
+    def test_the_shaping_page_heads_the_check_boundary_check_spec_agreed_and_cites_all_three_issues(self):
+        page = flat(SHAPING_PAGE.read_text(encoding="utf-8"))
+        self.assertIn("## Boundary check: spec agreed Source: quality-gates#353, #380 and #379.", page)
+        self.assertNotIn("The spec-agreed check", page)
+
+    def test_the_shaping_page_calls_the_check_the_workflows_first_boundary_check(self):
+        page = flat(SHAPING_PAGE.read_text(encoding="utf-8"))
+        self.assertIn("as the workflow's first boundary check", page)
+        self.assertNotIn("the route's first boundary check", page)
+
+    def test_the_new_sentences_bullet_says_sentences_agreed_before_the_check_are_shown_and_agreed_again(self):
+        section = compendium_section("shaping-a-build.md", "## Boundary check: spec agreed")
+        bullet = section.split("**New sentences are agreed in context.**", 1)[1]
+        self.assertIn("Sentences agreed before the check are shown and agreed again.", bullet)
+
+    def test_the_shipped_agents_section_says_the_agents_refuse_a_background_bash_command_after_the_copier_bullet(self):
+        section = compendium_section("components-and-setup.md", "## Shipped agents")
+        self.assertIn(SHIPPED_AGENTS_BULLET, section)
+        self.assertLess(section.index("**The copier touches only what it shipped,**"), section.index(SHIPPED_AGENTS_BULLET))
+        self.assertLess(section.index(SHIPPED_AGENTS_BULLET), section.index("**`qg-skills --check` fails**"))
+
+    def test_the_index_row_for_shaping_a_build_says_a_spec_and_its_tickets_are_checked_before_a_build_starts(self):
+        row = next(line for line in (ADR_DIR / "README.md").read_text(encoding="utf-8").splitlines() if "[Shaping a build]" in line)
+        self.assertIn(INDEX_ROW_PHRASE, flat(row))
+
+    def test_the_decision_log_has_a_line_for_each_page_changed_on_2026_12_09(self):
+        lines = [line for line in (ADR_DIR / "archive/decision-log.md").read_text(encoding="utf-8").splitlines() if line.startswith("- 2026-12-09 ")]
+        pages = sorted(re.search(r"\]\(\.\./([a-z-]+\.md)#", line).group(1) for line in lines)
+        self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "shaping-a-build.md"])
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
