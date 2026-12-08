@@ -40,6 +40,17 @@ MOVE_RULES_TRIGGER = "When step 3's output says `CODING_STANDARDS.md: created`"
 MOVE_RULES_ADVICE = "move the rules only a review checks out of `CLAUDE.md` into `CODING_STANDARDS.md`"
 EXPLAINER_RULES = ("run `qg explain <name>`, read the explainer", "Never write an explanation fresh")
 
+PROVE_THE_HOOKS = (
+    "4. The stage guard and the no-background hook came with `qg-skills` in step 2. Prove they work: pipe "
+    "`{\"tool_input\":{\"command\":\"git add -A\"}}` to `python3 .claude/hooks/stage_guard.py` and see exit code 2, "
+    "then pipe `{\"tool_input\":{\"command\":\"true\",\"run_in_background\":true}}` to "
+    "`python3 .claude/hooks/no_background.py` and see exit code 2. The second proves the script refuses; "
+    "the agents run it only in a trusted project folder."
+)
+HOOKS_DONE_WHEN = (
+    "Done when a commit runs the fast gates, the stage guard blocks `git add -A`, "
+    "the no-background script refuses a background call, and the hook path is set for local and cloud sessions."
+)
 PIN = re.compile(r"quality-gates@v(\d+\.\d+\.\d+)")
 PIN_HOMES = ("setup-standards/SKILL.md", "setup-standards/ci-typescript.md")
 PYPROJECT_VERSION = re.compile(r'^version = "([^"]+)"', re.MULTILINE)
@@ -261,6 +272,12 @@ class SetupStandards(unittest.TestCase):
                 self.assertIn(COMMENT_GATE_ONCE, step)
                 self.assertNotIn("for Rust with `no-comments-rust` chosen", step)
                 self.assertNotIn("With `no-comments-rust` chosen and no Python test file", step)
+
+    def test_the_hooks_step_proves_the_stage_guard_and_the_no_background_script_each_exit_2(self):
+        self.assertIn(PROVE_THE_HOOKS, flat(self.hooks()))
+
+    def test_the_hooks_step_is_done_only_when_the_no_background_script_refuses_a_background_call(self):
+        self.assertIn(HOOKS_DONE_WHEN, flat(self.hooks()))
 
     def test_the_baselines_step_can_finish_with_crap_reported_not_done(self):
         self.assertIn(BASELINES_CAN_FINISH, self.baselines())
