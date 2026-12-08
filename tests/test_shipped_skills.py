@@ -370,6 +370,22 @@ RETRO_NAMES = ("/retro", "retro skill")
 STOP_AND_REPORT_ENTRY = "*Stop and report when a loop runs on*"
 GENERATED_RULE = "standards/references/principles-from-use.md"
 RULE_BLOCK_END = "did not stop a loop before)."
+RULE_STEP_BACK_CHECK = (
+    "When two review rounds in a row end with hard findings, a commit or not, the agent runs the step-back check in its round report: "
+    "where each hard finding came from (the original change, a fix made in an earlier round, or a gap in the agreed spec); "
+    "whether any paragraph, or in code any function, is being reworked for the second time; "
+    "and whether a different approach would end it, such as going back to the agreed sentence, splitting off part of the change "
+    "or asking the builder about the spec. "
+    "When most hard findings came from earlier fixes or a spec gap, or a paragraph or function is being reworked again, "
+    "the agent stops, leaves the pull request in draft (or the ticket paused) and asks the builder, recommending one of those approaches; "
+    "otherwise it carries on without waiting. "
+    "A commit does not reset that count, and the round-4 stop still applies. "
+    "`/retro` is the builder's to start after the pull request, never a step in the loop."
+)
+RULE_TURNED_DOWN_RETRO_OPTIONS = (
+    "asking the builder to run `/retro` at two hard rounds and waiting (unattended runs would stall on most builds); "
+    "letting agents start `/retro` themselves (it costs usage mid-run and did not stop a loop before)."
+)
 TURNED_DOWN_RETRO_OPTIONS = 2
 IN_EVERY_ROUND = "in every"
 OLD_ROUND_3_TRIGGER = "round 3,"
@@ -485,6 +501,12 @@ class StopAndReportTriggers(unittest.TestCase):
         page = skill_page("standards/principles/stop-and-report.md")
         draft = "leave the pull request in draft (or the ticket paused) and ask the builder"
         self.assertEqual(page.lower().count(draft), 2)
+
+    def test_the_rule_block_and_its_shipped_copy_give_the_whole_step_back_check_the_round_4_stop_and_both_turned_down_retro_options(self):
+        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
+            page = flat(path.read_text(encoding="utf-8"))
+            self.assertIn(RULE_STEP_BACK_CHECK, page, path.name)
+            self.assertIn(RULE_TURNED_DOWN_RETRO_OPTIONS, page, path.name)
 
     def test_the_report_heading_names_the_three_stops_it_covers(self):
         self.assertIn(REPORT_HEADING, skill_page("standards/principles/stop-and-report.md"))
