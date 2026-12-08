@@ -82,13 +82,14 @@ Two principles come from use rather than from pstack.
   recommends. When two review rounds in a row end with hard findings, a
   commit or not, the agent runs the step-back check in its round report: where
   each hard finding came from (the original change, a fix made in an earlier
-  round, or a gap in the agreed spec); whether any paragraph is being reworked
-  for the second time; and whether a different approach would end it, such as
-  going back to the agreed sentence, splitting off part of the change or
-  asking the builder about the spec. When most hard findings came from earlier
-  fixes or a spec gap, or a paragraph is being reworked again, the agent stops
-  and asks the builder, recommending one of those approaches; otherwise it
-  carries on without waiting. A commit does not reset that count, and the
+  round, or a gap in the agreed spec); whether any paragraph, or in code any
+  function, is being reworked for the second time; and whether a different
+  approach would end it, such as going back to the agreed sentence, splitting
+  off part of the change or asking the builder about the spec. When most hard
+  findings came from earlier fixes or a spec gap, or a paragraph or function is
+  being reworked again, the agent stops, leaves the pull request in draft (or
+  the ticket paused) and asks the builder, recommending one of those
+  approaches; otherwise it carries on without waiting. A commit does not reset that count, and the
   round-4 stop still applies. `/retro` is the builder's to start after the
   pull request, never a step in the loop.
   **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an

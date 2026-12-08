@@ -163,11 +163,12 @@ material, and a personal learning record kept outside the repo
 
 `/module-map` runs when the build will be four or more tickets or will run
 tickets in parallel ([Shaping a build](docs/adr/shaping-a-build.md)).
-Every route ends with `/review-against-spec`, then the gates. The size rule, the *Boundary check: spec agreed* and
-the principles ship as the `standards` skill, and Matt Pocock's skills for the
-other steps ship beside it, so a cloud session has them too
-([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)). The full list is under
-[Skills](#skills).
+Every route ends with `/review-against-spec`, then the gates. The size rule and
+the *Boundary check: spec agreed* (both in `workflow.md`) and the principles
+ship as the `standards` skill, and Matt Pocock's skills for the other steps ship
+beside it, so a cloud session has them too
+([ADR-003](docs/adr/archive/ADR-003-vendor-pocock-skills.md)). The full list is
+under [Skills](#skills).
 
 ## Standards
 
@@ -463,9 +464,10 @@ model each runs on). They are part of the core.
   `/implement-spec` spawns it when an `implementer` stops on a failure it
   cannot explain, or a merger's CI checks fail.
 
-Each agent's frontmatter declares a `PreToolUse` hook for `Bash` that runs the
-installed `.claude/hooks/no_background.py`, so a subagent cannot start a
-command with `run_in_background: true` and end its turn waiting for it.
+Each agent's frontmatter declares two `PreToolUse` commands for `Bash`; the
+first runs the installed `.claude/hooks/no_background.py`, so a subagent cannot
+start a command with `run_in_background: true` and end its turn waiting for it
+(details under the no-background hook below).
 
 ### The component manifest
 
@@ -504,7 +506,9 @@ file-level record `qg-upstream` reads.
   "name": "<tool>"}`. A dependency's version is not repeated in its origin:
   loading fills `version` with `==` and the `minimum_version` its admission
   records. A component's origin is the
-  one most of its parts have, and `ours` when two origins tie; a part with a different one carries its own. An
+  one most of its parts have, and `ours` when `ours` ties with another; two
+  upstream origins may not tie, and the manifest's own test fails a component
+  where they do. A part with a different one carries its own. An
   `ours` part may list `"adapts": ["<repo>"]` for files it takes from an
   upstream.
 - `parts`: each has a `kind` and an `id`, unique for its kind within the
@@ -528,7 +532,7 @@ file-level record `qg-upstream` reads.
 | Skill | From | Does |
 |---|---|---|
 | `/setup-standards` | ours | Sets up or upgrades a project for all three layers and reports what it did |
-| `standards` | ours | The size rule, the *Boundary check: spec agreed* and the principles, one file each; the agent opens one when its trigger matches |
+| `standards` | ours | The size rule and the *Boundary check: spec agreed*, in `workflow.md`, and the principles, one file each; the agent opens one when its trigger matches |
 | `/setup-matt-pocock-skills` | ours | Points to `/setup-standards`, for his skills that ask for his setup |
 
 **Plan: work too big for one session, or touching several parts**
@@ -573,7 +577,7 @@ file-level record `qg-upstream` reads.
 | `codebase-design` | Pocock | Shared terms for designing parts of the code that are simple to use |
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
-| `/triage` | Pocock | Sorts issues and labels them ready for an agent or a person |
+| `/triage` | Pocock, changed | Sorts issues and labels them ready for an agent or a person |
 | `/retro` | Pocock, changed | Looks back on a session for what to change next time |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
@@ -882,13 +886,16 @@ line, like any other tool error.
   `git commit -a`.
 - The no-background hook is a second script in `.claude/hooks/`, run by the
   four shipped agents from their own frontmatter, not from `.claude/settings.json`,
-  so the main session is never affected. It refuses a `Bash` call with
-  `run_in_background: true` (or the string `"true"`, which Claude Code reads
-  as true), because a subagent that ends its turn does not wake for the
-  command. Each agent's frontmatter holds two commands under the `Bash` matcher:
+  so the main session is not affected unless the session itself runs as one of
+  these agents (`claude --agent implementer`). Claude Code runs an agent's
+  frontmatter hooks only in a project whose folder is trusted; the stage guard,
+  registered in `.claude/settings.json`, runs either way. It refuses a `Bash`
+  call with `run_in_background: true` (or the string `"true"` in any casing,
+  which Claude Code reads as true), because a subagent that ends its turn does
+  not wake for the command. Each agent's frontmatter holds two commands under the `Bash` matcher:
   the first runs the script and is the only one that can refuse; the second never
   refuses. When the script is missing, the first lets the call through and the
-  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies it with the stage guard, and
+  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies the script with the stage guard, and
   `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
   overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
@@ -919,7 +926,10 @@ grep -rhoE 'https://[^)[:space:]]+' src/quality_gates/explainers | sort -u | xar
 ```
 
 Push the tag from a local session: a Claude Code cloud session's GitHub proxy
-refuses tag pushes and the API call that creates a tag.
+refuses tag pushes and the API call that creates a tag. Then create the release
+page from that version's CHANGELOG section: `gh release create vX.Y.Z
+--verify-tag --title vX.Y.Z --notes-file <that section, saved to a file>
+--latest`. `gh release list` must then show the new version as Latest.
 
 What a consumer receives is released: code, commands, skills, templates and
 reference files. A change only this repo sees (the README, ADRs, CLAUDE.md,

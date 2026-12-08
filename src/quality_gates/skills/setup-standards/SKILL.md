@@ -295,12 +295,16 @@ running `--update`; the pull request then needs the builder's
 3. Add a `SessionStart` hook to `.claude/settings.json` that runs
    `git config core.hooksPath .githooks`, so cloud sessions get the hook too.
    Merge into the existing settings; leave other hooks alone.
-4. The stage guard came with `qg-skills` in step 2. Prove it works: pipe
-   `{"tool_input":{"command":"git add -A"}}` to
-   `python3 .claude/hooks/stage_guard.py` and see exit code 2.
+4. The stage guard and the no-background hook came with `qg-skills` in step 2.
+   Prove they work: pipe `{"tool_input":{"command":"git add -A"}}` to
+   `python3 .claude/hooks/stage_guard.py` and see exit code 2, then pipe
+   `{"tool_input":{"command":"true","run_in_background":true}}` to
+   `python3 .claude/hooks/no_background.py` and see exit code 2. The second
+   proves the script refuses; the agents run it only in a trusted project folder.
 
 Done when a commit runs the fast gates, the stage guard blocks `git add -A`,
-and the hook path is set for local and cloud sessions.
+the no-background script refuses a background call, and the hook path is set
+for local and cloud sessions.
 
 ## 5. CI
 

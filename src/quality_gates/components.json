@@ -748,7 +748,12 @@
         },
         {
           "kind": "skill",
-          "id": "triage"
+          "id": "triage",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills",
+            "changed": true
+          }
         },
         {
           "kind": "skill",
