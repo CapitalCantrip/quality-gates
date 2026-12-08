@@ -1575,6 +1575,34 @@ class TriageAgentBriefScratchProjects(unittest.TestCase):
         self.assertTrue(principles.endswith(SCRATCH_PROJECTS_RULE))
 
 
+GLOSSARY_FILE = ROOT / "GLOSSARY.md"
+BOUNDARY_CHECK_ENTRY = (
+    "**Boundary check: spec agreed**: The checks the session that runs a build makes on its spec and tickets "
+    "before the build starts, written once in the `standards` skill's `workflow.md`. "
+    "_Avoid_: readiness check, spec-agreed check"
+)
+NO_BACKGROUND_ENTRY = (
+    "**No-background hook**: The hook each shipped agent declares in its own frontmatter that refuses a `Bash` call "
+    "asking to run in the background. _Avoid_: background guard"
+)
+
+
+def glossary_terms():
+    return re.findall(r"^\*\*(.+?)\*\*:$", GLOSSARY_FILE.read_text(encoding="utf-8"), re.MULTILINE)
+
+
+class GlossaryNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
+    def test_the_boundary_check_entry_follows_the_size_rule(self):
+        self.assertIn(BOUNDARY_CHECK_ENTRY, flat(GLOSSARY_FILE.read_text(encoding="utf-8")))
+        terms = glossary_terms()
+        self.assertEqual(terms[terms.index("Size rule") + 1], "Boundary check: spec agreed")
+
+    def test_the_no_background_hook_entry_follows_the_stage_guard(self):
+        self.assertIn(NO_BACKGROUND_ENTRY, flat(GLOSSARY_FILE.read_text(encoding="utf-8")))
+        terms = glossary_terms()
+        self.assertEqual(terms[terms.index("Stage guard") + 1], "No-background hook")
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))

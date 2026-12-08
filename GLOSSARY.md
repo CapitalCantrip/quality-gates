@@ -94,6 +94,11 @@ The order of work, chosen by the size of the work.
 The table that maps the size of the work to the skill it starts at.
 _Avoid_: routing, triage
 
+**Boundary check: spec agreed**:
+The checks the session that runs a build makes on its spec and tickets before
+the build starts, written once in the `standards` skill's `workflow.md`.
+_Avoid_: readiness check, spec-agreed check
+
 **Principle**:
 A named, one-rule standard for judging a step, applied by the agent reading it.
 _Avoid_: rule, guideline, value
@@ -173,6 +178,11 @@ _Avoid_: ADR, addendum, changelog
 **Stage guard**:
 The gate that refuses an agent's bulk staging of changed files.
 _Avoid_: git guardrail, commit guard
+
+**No-background hook**:
+The hook each shipped agent declares in its own frontmatter that refuses a
+`Bash` call asking to run in the background.
+_Avoid_: background guard
 
 ## Shaping a build
 
