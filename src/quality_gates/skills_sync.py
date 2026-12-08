@@ -87,8 +87,8 @@ def build_parser():
 
 
 def install(dest, source, hooks, agents):
+    project_files.check_before_install(dest, agents, hooks)
     root = project_files.root_of_skills_folder(dest)
-    project_files.check_before_install(dest.parent, root, agents, hooks)
     project_files.sync(dest.parent, root, hooks)
     names = sync(dest, source)
     agent_files = project_files.sync_agents(agents_dest(dest), agents)

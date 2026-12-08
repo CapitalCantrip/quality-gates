@@ -262,7 +262,7 @@ class UnreachableFolders(unittest.TestCase):
         self.assertEqual(tree(repo), before)
         self.assertEqual(target.read_bytes(), b"# Repo caf\xe9\n")
 
-    def test_qg_skills_checks_the_instruction_file_beside_a_linked_skills_folder_before_writing(self):
+    def test_qg_skills_refuses_a_linked_skills_folder_before_it_looks_beside_the_folder_it_points_to(self):
         repo, elsewhere = self.root / "repo", self.root / "elsewhere"
         (elsewhere / "repo" / "skills").mkdir(parents=True)
         project_files.claude_dir(repo).mkdir(parents=True)
@@ -271,7 +271,7 @@ class UnreachableFolders(unittest.TestCase):
         self.link_into_locked_folder(elsewhere / "CLAUDE.md", "CLAUDE.md")
         before = tree(self.root)
         with contextlib.redirect_stdout(io.StringIO()), \
-                self.assertRaisesRegex(ToolError, r"elsewhere/CLAUDE\.md: cannot be read: Permission denied$"):
+                self.assertRaisesRegex(ToolError, r"repo/\.claude/skills is a link, not a folder\. Nothing was changed\."):
             skills_sync.install(dest, skills_sync.SHIPPED, project_files.HOOKS_SOURCE, project_files.AGENTS_SOURCE)
         self.assertEqual(tree(self.root), before)
 
