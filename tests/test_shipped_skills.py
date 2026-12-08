@@ -663,9 +663,10 @@ class ReviewRoundsRule(unittest.TestCase):
             kind_text(5),
         )
 
-    def test_review_rounds_ends_by_telling_the_builder_in_one_line_what_each_wording_finding_would_mislead(self):
+    def test_review_rounds_tells_the_builder_in_one_line_what_each_wording_finding_would_mislead_before_its_closing_pointer(self):
         self.assertTrue(review_rounds_rule().endswith(
-            "and the per-PR pause after three. For each wording finding, tell the builder in one line what it would mislead and whether it blocks or is filed."
+            "and the per-PR pause after three. For each wording finding, tell the builder in one line what it would mislead and whether it blocks or is filed. "
+            + STEP_BACK_POINTER
         ))
 
     def test_the_fix_briefs_bullet_ends_by_letting_the_fixer_change_the_changelog_only_when_a_consumer_sees_or_does_something_different(self):
@@ -1518,6 +1519,29 @@ class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase
         lines = [line for line in (ADR_DIR / "archive/decision-log.md").read_text(encoding="utf-8").splitlines() if line.startswith("- 2026-12-09 ")]
         pages = sorted(re.search(r"\]\(\.\./([a-z-]+\.md)#", line).group(1) for line in lines)
         self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "shaping-a-build.md"])
+
+
+RESUME_REUSES_THE_BRANCH = "Create the integration branch; on a resume from step 0, reuse the one already made."
+RECUT_RUNS_THE_CHECK_AGAIN = (
+    "then resumes from step 0 with the new tickets: the boundary check runs again on them, "
+    "and the build waits for the builder's go again."
+)
+STEP_BACK_POINTER = (
+    "The `standards` skill's *stop and report when a loop runs on* principle adds the step-back check to these rounds."
+)
+
+
+class ImplementSpecResumesFromStepZero(unittest.TestCase):
+    def test_step_3_reuses_the_integration_branch_when_the_build_resumes_from_step_0(self):
+        self.assertIn(RESUME_REUSES_THE_BRANCH, skill_text("implement-spec"))
+
+    def test_a_re_cut_after_a_map_stop_runs_the_boundary_check_again_and_waits_for_the_builders_go_again(self):
+        self.assertIn(RECUT_RUNS_THE_CHECK_AGAIN, skill_text("implement-spec"))
+
+    def test_the_review_rounds_rule_ends_by_pointing_at_the_step_back_check_without_naming_the_two_rounds_trigger(self):
+        rule = review_rounds_rule()
+        self.assertTrue(rule.endswith(STEP_BACK_POINTER))
+        self.assertNotIn(TWO_ROUNDS, rule.lower())
 
 
 class OneHomeForEachRule(unittest.TestCase):
