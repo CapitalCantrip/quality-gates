@@ -451,7 +451,7 @@ def install_problems(dest, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURC
     found += hook_problems(hooks_dir(claude), hooks_source)
     found += [settings_problem(settings_file(claude))]
     found += agent_clash_problems(agents_dir(claude), agents_source)
-    found += [instruction_file_problem(dest.absolute().parent.parent, lacks_asking_line, NEEDS_ASKING_LINE)]
+    found += [instruction_file_problem(root_of_skills_folder(dest), lacks_asking_line, NEEDS_ASKING_LINE)]
     return [problem for problem in found if problem]
 
 
@@ -897,7 +897,7 @@ def main_holding(path):
 
 
 def root_of_skills_folder(dest):
-    return dest.resolve().parent.parent
+    return Path(os.path.normpath(dest.absolute())).parent.parent
 
 
 def workflow_files(root):

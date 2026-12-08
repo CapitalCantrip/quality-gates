@@ -158,6 +158,48 @@ class QgSkillsPreflight(ProjectCase):
         self.claude_md.write_bytes(b"\xff\xfe bad\n")
         self.assert_sync_refuses_and_changes_nothing(self.claude_md)
 
+    def test_sync_with_dots_in_the_dest_still_refuses_a_dangling_claude_md_link_and_creates_nothing_at_its_target(self):
+        target = self.outside("dots-out") / "new.md"
+        self.claude_md.unlink()
+        self.claude_md.symlink_to(target)
+        before = snapshot(self.tmp)
+        code, out, err = run_skills(["--dest", str(self.dest / ".." / "skills")], self.source, self.hooks,
+                                    self.agents_source)
+        self.assert_refusal(code, err, self.claude_md)
+        self.assertEqual(snapshot(self.tmp), before)
+        self.assertFalse(os.path.lexists(target))
+
+    @NEEDS_PERMISSIONS
+    def test_sync_with_dots_in_the_dest_still_refuses_a_read_only_claude_md_before_any_write(self):
+        self.lock(self.claude_md, 0o444)
+        before = snapshot(self.tmp)
+        code, out, err = run_skills(["--dest", str(self.dest / ".." / "skills")], self.source, self.hooks,
+                                    self.agents_source)
+        self.assert_refusal(code, err, self.claude_md)
+        self.assertEqual(snapshot(self.tmp), before)
+
+    def test_sync_with_a_folder_and_dots_before_the_claude_folder_writes_the_asking_line_in_the_projects_claude_md(self):
+        (self.repo / "a").mkdir()
+        dest = self.repo / "a" / ".." / ".claude" / "skills"
+        code, out, err = run_skills(["--dest", str(dest)], self.source, self.hooks, self.agents_source)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(project_files.ASKING_LINE, self.claude_md.read_text(encoding="utf-8"))
+        self.assertTrue((self.claude / "hooks" / "stage_guard.py").is_file())
+
+    def test_sync_with_a_relative_dest_given_from_a_subfolder_writes_the_asking_line_in_the_projects_claude_md(self):
+        (self.repo / "sub").mkdir()
+        previous = os.getcwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(self.repo / "sub")
+        code, out, err = run_skills(["--dest", "../.claude/skills"], self.source, self.hooks, self.agents_source)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(project_files.ASKING_LINE, self.claude_md.read_text(encoding="utf-8"))
+
+    def test_sync_with_an_absolute_dest_writes_the_asking_line_in_the_projects_claude_md(self):
+        code, out, err = run_skills(["--dest", str(self.dest)], self.source, self.hooks, self.agents_source)
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn(project_files.ASKING_LINE, self.claude_md.read_text(encoding="utf-8"))
+
     def test_sync_refuses_a_fifo_at_a_hook_path_without_opening_it(self):
         (self.claude / "hooks").mkdir(parents=True)
         os.mkfifo(self.claude / "hooks" / "stage_guard.py")
