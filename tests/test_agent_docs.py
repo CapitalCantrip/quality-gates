@@ -567,6 +567,12 @@ class ShippedTriageLabels(unittest.TestCase):
         "(a draft marked ready, a merge or a stop) whenever that differs from where it came from"
     )
 
+    BORROWED_EXAMPLE = (
+        "(quality-gates#278: a brief borrowed `implement-spec` step 8's re-check rules for own-PR review, "
+        "where a clean round merges instead of marking a draft ready, so the regression rule became a way "
+        "to merge with a hard finding open)."
+    )
+
     SCENARIO_TABLE = (
         "A brief that changes a skill's steps, an agent's loop or a hook carries a scenario table: "
         "one row per case with its expected outcome, covering failure and partial states "
@@ -603,6 +609,11 @@ class ShippedTriageLabels(unittest.TestCase):
 
     def test_this_repos_triage_labels_doc_carries_the_same_borrowed_rule_sentence(self):
         self.assertIn(self.BORROWED_RULE, self.before_ready_for_agent(self.ROOT / "docs/agents/triage-labels.md"))
+
+    def test_the_borrowed_rule_example_names_the_issue_with_its_repo_and_the_skill_whose_step_it_borrowed(self):
+        for path in (self.TEMPLATE, self.ROOT / "docs/agents/triage-labels.md"):
+            with self.subTest(path.name):
+                self.assertIn(self.BORROWED_EXAMPLE, self.before_ready_for_agent(path))
 
     def test_the_shipped_template_tells_a_brief_that_changes_a_skill_an_agent_loop_or_a_hook_to_carry_a_scenario_table(self):
         self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.TEMPLATE))

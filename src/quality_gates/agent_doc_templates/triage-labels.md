@@ -18,9 +18,10 @@ Edit the right-hand column to match whatever vocabulary you actually use.
 
 A brief that borrows a rule from another step or skill says what the rule
 leads to here (a draft marked ready, a merge or a stop) whenever that differs
-from where it came from (#278: a brief borrowed step 8's re-check rules for
-own-PR review, where a clean round merges instead of marking a draft ready, so
-the regression rule became a way to merge with a hard finding open).
+from where it came from (quality-gates#278: a brief borrowed `implement-spec`
+step 8's re-check rules for own-PR review, where a clean round merges instead of
+marking a draft ready, so the regression rule became a way to merge with a hard
+finding open).
 
 A brief that changes a skill's steps, an agent's loop or a hook carries a
 scenario table: one row per case with its expected outcome, covering failure
