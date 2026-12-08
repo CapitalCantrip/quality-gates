@@ -1603,6 +1603,24 @@ class GlossaryNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
         self.assertEqual(terms[terms.index("Stage guard") + 1], "No-background hook")
 
 
+SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)'"
+SUMMARY_NOTE = "`unittest` prints its summary on stderr, after lines some tests print, so the result is grepped rather than tailed."
+
+
+class ClaudeMdRunSectionShowsHowToReadTheSuiteResult(unittest.TestCase):
+    def run_section(self):
+        return (ROOT / "CLAUDE.md").read_text(encoding="utf-8").split("## Run\n", 1)[1].split("\n## ", 1)[0]
+
+    def test_the_suite_line_greps_the_summary_from_stdout_and_stderr(self):
+        block = self.run_section().split("```bash\n", 1)[1].split("```", 1)[0]
+        self.assertIn(f"\n{SUITE_LINE}\n", block)
+        self.assertIn(".venv/bin/python -m unittest discover -s tests -p 'test_x.py'\n", block)
+
+    def test_a_note_after_the_block_says_why_the_result_is_grepped_rather_than_tailed(self):
+        after = self.run_section().split("\n```\n", 1)[1]
+        self.assertTrue(flat(after).startswith(SUMMARY_NOTE))
+
+
 class OneHomeForEachRule(unittest.TestCase):
     def test_no_rule_appears_in_both_this_repos_claude_md_and_coding_standards(self):
         claude = flat((ROOT / "CLAUDE.md").read_text(encoding="utf-8"))

@@ -41,10 +41,13 @@ only to learn why something old was decided; it is never a source of rules.
 
 ```bash
 uv venv && uv pip install -e .
-.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)'
 .venv/bin/python -m unittest discover -s tests -p 'test_x.py'
 .venv/bin/comment-debt
 ```
+
+`unittest` prints its summary on stderr, after lines some tests print, so the
+result is grepped rather than tailed.
 
 `-p 'test_x.py'` runs one test module; `python -m unittest tests.test_x` fails
 because some tests import their neighbours by bare name.
