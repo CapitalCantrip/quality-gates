@@ -277,12 +277,10 @@ def stored_to_write(file: Path, updating: bool, rerecording: bool, out=None) -> 
 
 
 def stored_baseline(file: Path, updating: bool, out=None) -> Optional[dict]:
-    try:
+    with project_files.unreadable_as(lambda problem: BaselineError(problem, out), file):
         if project_files.stat_or_none(file) is None:
             return absent(file, updating, out)
         data = file.read_bytes()
-    except OSError as error:
-        raise BaselineError(project_files.problem_reading(file, error), out) from None
     return baseline_from(data, file, out)
 
 

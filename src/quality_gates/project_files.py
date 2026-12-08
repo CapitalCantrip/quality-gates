@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 from collections import namedtuple
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import lru_cache, partial
 from itertools import dropwhile, takewhile
@@ -183,9 +184,7 @@ class UnreadableAgentList(Exception):
 
 
 class Unreadable(ToolError):
-    def __init__(self, path, strerror):
-        super().__init__(CANNOT_BE_READ.format(path, strerror))
-        self.strerror = strerror
+    pass
 
 
 def reason_of(error):
@@ -194,6 +193,14 @@ def reason_of(error):
 
 def problem_reading(shown, error):
     return CANNOT_BE_READ.format(shown, reason_of(error))
+
+
+@contextmanager
+def unreadable_as(raises, shown):
+    try:
+        yield
+    except OSError as error:
+        raise raises(problem_reading(shown, error)) from error
 
 
 def stat_or_none(path, follow=True):
@@ -207,10 +214,8 @@ def stat_or_none(path, follow=True):
 
 
 def stat_of(path, follow=True):
-    try:
+    with unreadable_as(Unreadable, path):
         return stat_or_none(path, follow)
-    except OSError as error:
-        raise Unreadable(path, reason_of(error)) from error
 
 
 def is_there(file) -> bool:
@@ -230,7 +235,7 @@ def is_a_folder(path):
 
 
 def raise_unreadable(error):
-    raise Unreadable(error.filename, reason_of(error)) from error
+    raise Unreadable(problem_reading(error.filename, error)) from error
 
 
 def files_under(root):
@@ -390,10 +395,8 @@ def folder_problem(path):
 
 
 def spelling_problem(folder, name):
-    try:
+    with unreadable_as(Unreadable, folder):
         spelled = spelled_on_disk(str(folder), name)
-    except OSError as error:
-        raise Unreadable(folder, reason_of(error)) from error
     return None if spelled == name else f"{folder / name} is spelled {spelled} on disk, not {name}"
 
 
@@ -703,9 +706,8 @@ def coding_standards_problem(root):
 def read_instruction_file(root):
     path = instruction_file(root)
     try:
-        return read_kept(root, path.name)
-    except OSError as error:
-        raise Unreadable(path, reason_of(error)) from error
+        with unreadable_as(Unreadable, path):
+            return read_kept(root, path.name)
     except UnicodeDecodeError as error:
         raise ToolError(f"{path} cannot be read as text") from error
 
@@ -1085,10 +1087,8 @@ def language_of_listed(root, name):
 
 
 def marker_is_there(root, marker):
-    try:
+    with unreadable_as(Unreadable, marker):
         return stat_or_none(Path(root) / marker) is not None
-    except OSError as error:
-        raise Unreadable(marker, reason_of(error)) from error
 
 
 def marker_files(root, scope):
@@ -1562,11 +1562,9 @@ def choice_from(data, where=CHOICE_FILE):
 
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
-    try:
+    with unreadable_as(BrokenFileError, path):
         if stat_or_none(path) is None:
             return None
-    except OSError as error:
-        raise BrokenFileError(problem_reading(path, error)) from error
     return choice_from(read_json(path))
 
 

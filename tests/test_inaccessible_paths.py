@@ -46,6 +46,13 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(choice), self.assertRaisesRegex(BrokenFileError, "cannot be read.*Permission denied"):
             project_files.read_choice(self.root)
 
+    def test_an_unreadable_error_carries_its_message_and_no_strerror_attribute(self):
+        blocked = self.root / "blocked.py"
+        with deny_stat(blocked), self.assertRaises(project_files.Unreadable) as raised:
+            project_files.is_there(blocked)
+        self.assertEqual(str(raised.exception), f"{blocked}: cannot be read: Permission denied")
+        self.assertFalse(hasattr(raised.exception, "strerror"))
+
     def test_status_distinguishes_inaccessible_and_missing_files(self):
         with deny_stat(self.root / "blocked.py"):
             self.assertEqual(project_files.file_state(self.root, "blocked.py"), project_files.UNREADABLE)
