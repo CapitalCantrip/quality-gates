@@ -73,12 +73,12 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
 
 class TheShippedScriptRunsOnItsOwn(unittest.TestCase):
     def test_run_as_a_script_it_exits_2_on_a_background_call_and_0_on_a_foreground_one(self):
-        for fields, code, message in (({"run_in_background": True}, 2, REFUSAL), ({}, 0, "")):
+        for fields, code, message in (({"run_in_background": True}, 2, REFUSAL + "\n"), ({}, 0, "")):
             with self.subTest(fields):
                 result = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(bash(**fields)),
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, code)
-                self.assertEqual(result.stderr.strip(), message)
+                self.assertEqual(result.stderr, message)
                 self.assertEqual(result.stdout, "")
 
 
