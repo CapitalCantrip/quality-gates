@@ -1,11 +1,11 @@
 ---
 name: standards
 description: >
-  Engineering principles, the size rule and the spec-agreed boundary check for
-  agent-written code. Use when choosing where to start a piece of work, before
-  declaring work done, before putting a question to the builder, when a
-  correction recurs, or when a principle is named (prove it works, subtract
-  before you add, ...).
+  Engineering principles, the size rule and the *Boundary check: spec agreed*
+  for agent-written code. Use when choosing where to start a piece of work,
+  before a build starts, before declaring work done, before putting a question
+  to the builder, when a correction recurs, or when a principle is named (prove
+  it works, subtract before you add, ...).
 ---
 
 # Standards
@@ -18,7 +18,8 @@ file when its trigger matches; read only the files that apply.
 
 - **Size rule** — at the start of any piece of work, to pick the step it begins
   at. [workflow.md](workflow.md)
-- **Boundary check: spec agreed** — before a build starts, to check the spec and tickets are ready. [workflow.md](workflow.md)
+- **Boundary check: spec agreed** — before a build starts, to check the spec
+  and tickets are ready. [workflow.md](workflow.md)
 
 ## Reviewing
 

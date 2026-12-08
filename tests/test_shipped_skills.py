@@ -345,6 +345,20 @@ DODGE_SIGNS = ("`_handle_rest`", "`_step_two`", "one caller", "long argument lis
 TWO_ROUNDS = "two review rounds"
 RETRO_AFTER_THE_PR = "`/retro` is the builder's to start after the pull request, never a step in the loop."
 RETRO_USED_TO_BE_THE_CHECK = "The check used to send the agent to `/retro` instead,"
+IN_EVERY_ROUND = "in every"
+OLD_ROUND_3_TRIGGER = "round 3,"
+HARD_FINDINGS_ONLY = "hard findings only"
+ROUND_4 = "round 4"
+STEP_BACK_CHECK = "step-back check"
+REWORK_QUESTION = "Is any paragraph, or in code any function, being reworked for the second time?"
+STEP_BACK_STOP = (
+    "When most hard findings came from earlier fixes or a spec gap, or a paragraph or function is being reworked again, "
+    "stop: leave the pull request in draft (or the ticket paused) and ask the builder, in the form *ask the builder* sets out, "
+    "recommending one of those approaches."
+)
+CARRY_ON_OTHERWISE = "Otherwise carry on without waiting"
+REPORT_HEADING = "**The report, for the hour stop, the round-4 stop and a step-back check that stops:**"
+NO_RESET_OF_THE_COUNT = "A commit does not reset the two-rounds count"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     "standards/SKILL.md",
@@ -406,12 +420,12 @@ class StopAndReportTriggers(unittest.TestCase):
     def test_the_principle_and_its_index_entry_name_the_every_round_and_round_4_rule_and_the_step_back_check(self):
         index = index_entries()["principles/stop-and-report.md"]
         for text in (skill_page("standards/principles/stop-and-report.md"), index):
-            self.assertIn("in every", text.lower())
-            self.assertNotIn("round 3,", text.lower())
-            self.assertIn("hard findings only", text)
-            self.assertIn("round 4", text)
+            self.assertIn(IN_EVERY_ROUND, text.lower())
+            self.assertNotIn(OLD_ROUND_3_TRIGGER, text.lower())
+            self.assertIn(HARD_FINDINGS_ONLY, text)
+            self.assertIn(ROUND_4, text)
             self.assertIn(TWO_ROUNDS, text)
-            self.assertIn("step-back check", text)
+            self.assertIn(STEP_BACK_CHECK, text)
 
     def test_no_two_rounds_page_makes_retro_a_mid_run_trigger(self):
         for home in TWO_ROUNDS_HOMES:
@@ -422,8 +436,19 @@ class StopAndReportTriggers(unittest.TestCase):
 
     def test_the_principle_asks_the_builder_only_when_the_step_back_check_shows_a_loop(self):
         page = skill_page("standards/principles/stop-and-report.md")
-        self.assertIn("When most hard findings came from earlier fixes or a spec gap, or a paragraph is being reworked again, stop and ask the builder", page)
-        self.assertIn("Otherwise carry on without waiting", page)
+        self.assertIn(STEP_BACK_STOP, page)
+        self.assertIn(CARRY_ON_OTHERWISE, page)
+
+    def test_the_step_back_check_asks_about_a_function_reworked_for_the_second_time_as_well_as_a_paragraph(self):
+        self.assertIn(REWORK_QUESTION, skill_page("standards/principles/stop-and-report.md"))
+
+    def test_the_step_back_stop_leaves_the_pull_request_in_draft_the_same_as_the_round_4_stop(self):
+        page = skill_page("standards/principles/stop-and-report.md")
+        draft = "leave the pull request in draft (or the ticket paused) and ask the builder"
+        self.assertEqual(page.lower().count(draft), 2)
+
+    def test_the_report_heading_names_the_three_stops_it_covers(self):
+        self.assertIn(REPORT_HEADING, skill_page("standards/principles/stop-and-report.md"))
 
     def test_both_implement_spec_copies_closing_comment_suggests_retro_past_two_review_rounds(self):
         for root in (ROOT / "src/quality_gates/skills", ROOT / ".claude/skills"):
@@ -439,7 +464,7 @@ class StopAndReportTriggers(unittest.TestCase):
 
     def test_a_commit_does_not_reset_the_two_rounds_count(self):
         page = skill_page("standards/principles/stop-and-report.md")
-        self.assertIn("A commit does not reset the two-rounds count", page)
+        self.assertIn(NO_RESET_OF_THE_COUNT, page)
 
     def test_only_the_principle_its_index_entry_and_the_generated_reference_state_the_two_rounds_rule(self):
         holders = sorted(
@@ -1366,26 +1391,73 @@ def bold_rules(path):
     return [flat(match.group(1)) for match in BOLD_RULE.finditer(path.read_text(encoding="utf-8"))]
 
 
-class SpecAgreedBoundaryCheck(unittest.TestCase):
-    def test_the_shipped_boundary_check_runs_each_sentence_bound_for_a_tagged_rule_block_through_check_text(self):
-        text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
-        self.assertIn("## Boundary check: spec agreed", text)
-        boundary = flat(text.split("## Boundary check: spec agreed", 1)[1].split("\n## ", 1)[0])
-        self.assertIn("When the project keeps tagged rule blocks", boundary)
-        self.assertIn("run `qg-references --check-text <file>` before the builder agrees it", boundary)
+BOUNDARY_HEADING = "## Boundary check: spec agreed"
+BOUNDARY_CHECKS = (
+    "every acceptance criterion can be checked as pass or fail",
+    "every term the work brings in is defined in `GLOSSARY.md` or in the issue",
+    "each ticket holds one concern",
+)
+CHECK_TEXT_LINE = (
+    "write each new sentence bound for one to a file outside the working tree, such as a temporary folder, "
+    "and run `qg-references --check-text <file>` before the builder agrees it"
+)
+AGREED_AGAIN_LINE = "Sentences agreed before this check are shown this way and agreed again."
+SHOW_LEAD_IN = "Before the builder agrees new sentences for a rule, a skill or other agent-facing prose, show the builder:"
+CLAUSES_STEP = "every clause, in each section or elsewhere in the repo, that a new sentence contradicts or leaves stale"
 
+
+def boundary_check():
+    text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
+    return flat(text.split(BOUNDARY_HEADING, 1)[1].split("\n## ", 1)[0])
+
+
+class SpecAgreedBoundaryCheck(unittest.TestCase):
+    def test_the_workflow_page_is_headed_workflow_the_glossary_term(self):
+        text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# Workflow\n"))
+        self.assertNotIn("# The route", text)
+
+    def test_the_shipped_boundary_check_runs_each_sentence_bound_for_a_tagged_rule_block_through_check_text(self):
+        self.assertIn(BOUNDARY_HEADING, (STANDARDS / "workflow.md").read_text(encoding="utf-8"))
+        boundary = boundary_check()
+        self.assertIn("When the project keeps tagged rule blocks", boundary)
+        self.assertIn(CHECK_TEXT_LINE, boundary)
 
     def test_the_shipped_boundary_check_names_the_three_steps_and_runs_the_search_before_agreement(self):
-        text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
-        boundary = flat(text.split("## Boundary check: spec agreed", 1)[1].split("\n## ", 1)[0])
+        boundary = boundary_check()
         self.assertIn("where each one sits: the page and section, and one line on what that section does", boundary)
         self.assertIn("each section as it will read after the edit, whole and under its heading, with the new words marked", boundary)
-        self.assertIn("every clause, in that section or elsewhere in the repo, that a new sentence contradicts or leaves stale", boundary)
+        self.assertIn(CLAUSES_STEP, boundary)
         self.assertIn("walk each scenario through the whole section, untouched clauses included", boundary)
-        self.assertIn("Before the builder agrees new sentences for a rule, a skill or other agent-facing prose, show:", boundary)
+        self.assertIn(SHOW_LEAD_IN, boundary)
         self.assertIn("For step 3's clauses elsewhere, search the repo for each term the new sentences change, and put every other place that states the same rule or uses the same term on the issue, each marked *changes* or *still true*.", boundary)
         self.assertIn("The build starts when the builder has agreed the sentences, seen that list and says go.", boundary)
         self.assertNotIn("Once the builder has agreed", boundary)
+
+    def test_sentences_agreed_before_the_check_are_shown_and_agreed_again_after_step_3(self):
+        boundary = boundary_check()
+        self.assertIn(AGREED_AGAIN_LINE, boundary)
+        self.assertLess(boundary.index(CLAUSES_STEP), boundary.index(AGREED_AGAIN_LINE))
+        self.assertLess(boundary.index(AGREED_AGAIN_LINE), boundary.index("For step 3's clauses elsewhere"))
+
+    def test_the_standards_description_names_the_boundary_check_and_the_trigger_that_matches_it(self):
+        head = flat((STANDARDS / "SKILL.md").read_text(encoding="utf-8").split("\n---\n", 1)[0])
+        self.assertIn("the size rule and the *Boundary check: spec agreed* for agent-written code. Use when choosing where to start a piece of work, before a build starts, before declaring work done,", head)
+        self.assertNotIn("spec-agreed", head)
+
+    def test_implement_spec_step_0_and_the_first_step_of_implement_point_to_the_boundary_check_in_workflow_md(self):
+        pointer = "the *Boundary check: spec agreed* in the `standards` skill's `workflow.md`"
+        steps = skill_text("implement-spec").split("## Steps", 1)[1]
+        self.assertTrue(steps.lstrip().startswith(f"0. Check the spec and tickets are ready: do {pointer} yourself, before step 1."))
+        self.assertIn(f"Before the first test, check the issue or issues you are given against {pointer}, yourself.", skill_text("implement"))
+
+    def test_the_boundary_checks_are_written_only_in_workflow_md(self):
+        holders = sorted(
+            path.relative_to(ROOT / "src/quality_gates").as_posix()
+            for path in (*SKILLS.rglob("*.md"), *AGENTS.rglob("*.md"))
+            if any(check in flat(path.read_text(encoding="utf-8")) for check in BOUNDARY_CHECKS)
+        )
+        self.assertEqual(holders, ["skills/standards/workflow.md"])
 
 
 class OneHomeForEachRule(unittest.TestCase):

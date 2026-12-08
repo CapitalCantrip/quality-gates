@@ -23,14 +23,14 @@ the step-back check in that round's report:
 
 1. Where did each hard finding come from: the original change, a fix made in an
    earlier round, or a gap in the agreed spec?
-2. Is any paragraph being reworked for the second time?
+2. Is any paragraph, or in code any function, being reworked for the second time?
 3. Would a different approach end it: going back to the agreed sentence,
    splitting off part of the change, or asking the builder about the spec?
 
 When most hard findings came from earlier fixes or a spec gap, or a paragraph
-is being reworked again, stop and ask the builder, in the form *ask the
-builder* sets out, recommending one of those approaches. Otherwise carry on
-without waiting. `/retro` is the builder's to start after the pull request,
+or function is being reworked again, stop: leave the pull request in draft (or
+the ticket paused) and ask the builder, in the form *ask the builder* sets out,
+recommending one of those approaches. Otherwise carry on without waiting. `/retro` is the builder's to start after the pull request,
 never a step in the loop.
 
 **Why:** An agent in a loop of fix, review, fix looks busy and productive from
@@ -39,7 +39,7 @@ loop rarely ends on its own. A fix round always commits, so the commit count
 alone never catches a review, fix, review loop. On one build every hard finding in
 rounds 3 to 6 came from fixing an earlier judgement call.
 
-**The report:**
+**The report, for the hour stop, the round-4 stop and a step-back check that stops:**
 - what is done;
 - what is left, and your estimate of it;
 - what you decided along the way that nobody asked for.
