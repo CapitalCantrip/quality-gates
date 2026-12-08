@@ -73,20 +73,32 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
 
 class TheShippedScriptRunsOnItsOwn(unittest.TestCase):
     def test_run_as_a_script_it_exits_2_on_a_background_call_and_0_on_a_foreground_one(self):
-        for fields, code in (({"run_in_background": True}, 2), ({}, 0)):
-            result = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(bash(**fields)),
-                                    capture_output=True, text=True)
-            self.assertEqual(result.returncode, code)
-        self.assertEqual(result.stderr, "")
+        for fields, code, message in (({"run_in_background": True}, 2, REFUSAL), ({}, 0, "")):
+            with self.subTest(fields):
+                result = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(bash(**fields)),
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, code)
+                self.assertEqual(result.stderr.strip(), message)
+                self.assertEqual(result.stdout, "")
 
 
 def frontmatter(name):
     return (AGENTS / f"{name}.md").read_text(encoding="utf-8").split("\n---\n", 1)[0]
 
 
-def hook_commands(name):
+def hooks_block(name):
     tail = (frontmatter(name) + "\n").split(HOOKS_HEAD, 1)[1]
-    entries = tail.split(COMMAND_HEAD)[1:]
+    lines = tail.split("\n")[:-1]
+    block = []
+    for line in lines:
+        if line and not line.startswith(" "):
+            break
+        block.append(line)
+    return block
+
+
+def hook_commands(name):
+    entries = ("\n".join(hooks_block(name)) + "\n").split(COMMAND_HEAD)[1:]
     return [entry.rstrip("\n").removeprefix(COMMAND_INDENT) for entry in entries]
 
 
@@ -104,8 +116,7 @@ class EveryShippedAgentCarriesTheHookInItsOwnFrontmatter(unittest.TestCase):
             with self.subTest(name):
                 text = frontmatter(name) + "\n"
                 self.assertIn(HOOKS_HEAD + COMMAND_HEAD + COMMAND_INDENT, text)
-                tail = text.split(HOOKS_HEAD, 1)[1]
-                self.assertEqual(tail.count("\n"), 6)
+                self.assertEqual(len(hooks_block(name)), 6)
                 self.assertEqual(len(hook_commands(name)), 2)
                 for command in hook_commands(name):
                     self.assertNotIn("\n", command)
