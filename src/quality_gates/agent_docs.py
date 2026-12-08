@@ -41,6 +41,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 {pull_requests}"""
 
 PULL_REQUESTS_HEADING = "### Pull requests"
+NEEDS_BLOCK = "it needs the Agent skills block or its pull requests section"
 
 PULL_REQUESTS_SECTION = """### Pull requests
 
@@ -101,8 +102,17 @@ def reconcile(root, name, template):
     return customised(have, base, template, name)
 
 
+def lines_of(text):
+    return (text.rstrip("\n") + "\n").splitlines(keepends=True) if text else []
+
+
+def lacks_block_or_pull_requests_section(text):
+    lines = lines_of(text)
+    return AGENT_SKILLS_HEADING + "\n" not in lines or PULL_REQUESTS_HEADING + "\n" not in lines
+
+
 def add_agent_skills_block(root, tracker, text):
-    lines = (text.rstrip("\n") + "\n").splitlines(keepends=True) if text else []
+    lines = lines_of(text)
     if AGENT_SKILLS_HEADING + "\n" in lines:
         return add_pull_requests_section(root, lines)
     block = AGENT_SKILLS_BLOCK.format(tracker=TRACKER_SUMMARIES[tracker], pull_requests=PULL_REQUESTS_SECTION)
@@ -158,6 +168,9 @@ def settle(root, name, template, gates, problem):
 def run(root, tracker, templates=TEMPLATES, gates=()):
     report = []
     instructions = project_files.read_instruction_file(root) or ""
+    problem = project_files.instruction_file_problem(root, lacks_block_or_pull_requests_section, NEEDS_BLOCK)
+    if problem:
+        raise project_files.refusal([problem], "qg-agent-docs")
     problems = {name: problem_with(root, name) for name in plan(tracker)}
     for name, template_name in plan(tracker).items():
         template = (templates / template_name).read_text(encoding="utf-8")

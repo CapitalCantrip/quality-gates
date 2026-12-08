@@ -25,15 +25,9 @@ def skill_names(source):
     return sorted(p.name for p in source.iterdir() if project_files.is_a_file(p / SKILL_FILE))
 
 
-def files_under(root):
-    if not project_files.is_a_folder(root):
-        return set()
-    return {p.relative_to(root) for p in root.rglob("*") if project_files.is_a_file(p)}
-
-
 def skill_differences(name, source, dest):
     want, have = source / name, dest / name
-    wanted, present = files_under(want), files_under(have)
+    wanted, present = project_files.files_under(want), project_files.files_under(have)
     found = [f"{name}/{f.as_posix()}: missing" for f in sorted(wanted - present)]
     found += [f"{name}/{f.as_posix()}: not shipped" for f in sorted(present - wanted)]
     found += [
@@ -87,8 +81,8 @@ def build_parser():
 
 
 def install(dest, source, hooks, agents):
+    project_files.check_before_install(dest, agents, hooks)
     root = project_files.root_of_skills_folder(dest)
-    project_files.check_before_install(dest.parent, root, agents, hooks)
     project_files.sync(dest.parent, root, hooks)
     names = sync(dest, source)
     agent_files = project_files.sync_agents(agents_dest(dest), agents)
@@ -102,7 +96,7 @@ def install(dest, source, hooks, agents):
 def main(argv=None, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project_files.AGENTS_SOURCE):
     args = build_parser().parse_args(argv)
     try:
-        dest = args.dest or Path(os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
+        dest = Path(os.path.normpath(args.dest or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST)))
         sys.exit(check(dest, source, hooks, agents) if args.check else install(dest, source, hooks, agents))
     except ToolError as error:
         print(f"qg-skills: {error}", file=sys.stderr)

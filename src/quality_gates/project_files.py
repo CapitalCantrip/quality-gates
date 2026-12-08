@@ -9,6 +9,7 @@ import stat
 import subprocess
 import sys
 from collections import namedtuple
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import lru_cache, partial
 from itertools import dropwhile, takewhile
@@ -169,6 +170,9 @@ CONTINUATION = "\\"
 UNSHIPPED, MISSING, DIFFERS, SAME = "unshipped", "missing", "differs", "same"
 READABLE, UNREADABLE = "readable", "unreadable"
 ABSENT = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
+KIND_NAMES = ((stat.S_ISLNK, "a link"), (stat.S_ISDIR, "a folder"), (stat.S_ISREG, "a regular file"))
+CANNOT_BE_WRITTEN = "{}: cannot be written: {}"
+NEEDS_ASKING_LINE = "it needs the asking-rule line"
 
 
 class SettingsError(Exception):
@@ -180,9 +184,7 @@ class UnreadableAgentList(Exception):
 
 
 class Unreadable(ToolError):
-    def __init__(self, path, strerror):
-        super().__init__(CANNOT_BE_READ.format(path, strerror))
-        self.strerror = strerror
+    pass
 
 
 def reason_of(error):
@@ -191,6 +193,14 @@ def reason_of(error):
 
 def problem_reading(shown, error):
     return CANNOT_BE_READ.format(shown, reason_of(error))
+
+
+@contextmanager
+def unreadable_as(raises, shown):
+    try:
+        yield
+    except OSError as error:
+        raise raises(problem_reading(shown, error)) from error
 
 
 def stat_or_none(path, follow=True):
@@ -204,10 +214,8 @@ def stat_or_none(path, follow=True):
 
 
 def stat_of(path, follow=True):
-    try:
+    with unreadable_as(Unreadable, path):
         return stat_or_none(path, follow)
-    except OSError as error:
-        raise Unreadable(path, reason_of(error)) from error
 
 
 def is_there(file) -> bool:
@@ -226,9 +234,15 @@ def is_a_folder(path):
     return kind_is(stat_of(path), stat.S_ISDIR)
 
 
-def is_a_link_or_folder(path):
-    found = stat_of(path, follow=False)
-    return kind_is(found, stat.S_ISLNK) or kind_is(found, stat.S_ISDIR)
+def raise_unreadable(error):
+    raise Unreadable(problem_reading(error.filename, error)) from error
+
+
+def files_under(root):
+    if not is_a_folder(root):
+        return set()
+    return {Path(folder, name).relative_to(root) for folder, _, names in os.walk(root, onerror=raise_unreadable)
+            for name in names if is_a_file(Path(folder, name))}
 
 
 def hook_names(source=HOOKS_SOURCE):
@@ -364,26 +378,91 @@ def agent_differences(dest, source=AGENTS_SOURCE):
     return [f"{COPIED_AGENTS}/{name}: {state}" for name, state in found]
 
 
-def refuse_agent_clashes(dest, source=AGENTS_SOURCE):
-    clashes = survey_agents(dest, source).clashing_files
-    if clashes:
-        raise ToolError(f"{', '.join(str(path) for path in clashes)}: the project's own agent, not one quality-gates "
-                        f"installed, has the name of an agent quality-gates ships. Nothing was changed. "
-                        f"Rename it, or remove it, then rerun qg-skills.")
+def agent_clash_problems(dest, source=AGENTS_SOURCE):
+    return [f"{path} is the project's own agent, with the name of an agent quality-gates ships"
+            for path in survey_agents(dest, source).clashing_files]
 
 
-def refuse_hook_clashes(dest, source=HOOKS_SOURCE):
-    clashes = [dest / name for name in hook_names(source) if is_a_link_or_folder(dest / name)]
-    if clashes:
-        raise ToolError(f"{', '.join(str(path) for path in clashes)}: a link or a folder stands where quality-gates "
-                        f"installs a hook. Nothing was changed. Remove it, or rename it, then rerun qg-skills.")
+def kind_of(found):
+    return next((name for test, name in KIND_NAMES if test(found.st_mode)), "a special file")
 
 
-def check_before_install(claude_folder, root, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
-    instruction_file(root)
-    stage_guard_registered(settings_file(claude_folder))
-    refuse_agent_clashes(agents_dir(claude_folder), agents_source)
-    refuse_hook_clashes(hooks_dir(claude_folder), hooks_source)
+def folder_problem(path):
+    found = stat_of(path, follow=False)
+    if found is None or kind_is(found, stat.S_ISDIR):
+        return None
+    return f"{path} is {kind_of(found)}, not a folder"
+
+
+def spelling_problem(folder, name):
+    with unreadable_as(Unreadable, folder):
+        spelled = spelled_on_disk(str(folder), name)
+    return None if spelled == name else f"{folder / name} is spelled {spelled} on disk, not {name}"
+
+
+def hook_problem(folder, name):
+    found = stat_of(folder / name, follow=False)
+    if found is None:
+        return None
+    if not kind_is(found, stat.S_ISREG):
+        return f"{folder / name} is {kind_of(found)}, not a regular file"
+    return spelling_problem(folder, name)
+
+
+def hook_problems(folder, source=HOOKS_SOURCE):
+    return [hook_problem(folder, name) for name in hook_names(source)]
+
+
+def settings_problem(path):
+    found = stat_of(path)
+    if found is None:
+        return None
+    if not kind_is(found, stat.S_ISREG):
+        return f"{path} is {kind_of(found)}, not a regular file"
+    try:
+        path.read_bytes()
+    except OSError as error:
+        return problem_reading(path, error)
+    return None
+
+
+def cannot_be_written(path, needs_write, because):
+    if not is_a_file(path) or os.access(path, os.W_OK) or not needs_write(path.read_text(encoding="utf-8")):
+        return None
+    return f"{CANNOT_BE_WRITTEN.format(path, os.strerror(errno.EACCES))}, and {because}"
+
+
+def instruction_file_problem(root, needs_write, because):
+    root = Path(root).absolute()
+    path = instruction_file(root)
+    return (first_problem((lambda: leads_outside(root, path), lambda: unusable_file(root, path)))
+            or cannot_be_written(path, needs_write, because))
+
+
+def lacks_asking_line(text):
+    return ASKING_LINE not in text.splitlines()
+
+
+def refusal(problems, command):
+    return ToolError(f"{'; '.join(problems)}. Nothing was changed. Remove or rename "
+                     f"each one, or fix its permissions or encoding, then rerun {command}.")
+
+
+def install_problems(dest, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
+    claude = dest.parent
+    found = [folder_problem(path) for path in (claude, dest, agents_dir(claude), hooks_dir(claude))]
+    found += hook_problems(hooks_dir(claude), hooks_source)
+    found += [settings_problem(settings_file(claude))]
+    found += agent_clash_problems(agents_dir(claude), agents_source)
+    found += [instruction_file_problem(root_of_skills_folder(dest), lacks_asking_line, NEEDS_ASKING_LINE)]
+    return [problem for problem in found if problem]
+
+
+def check_before_install(dest, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
+    problems = install_problems(dest, agents_source, hooks_source)
+    if problems:
+        raise refusal(problems, "qg-skills")
+    stage_guard_registered(settings_file(dest.parent))
 
 
 def sync_agents(dest, source=AGENTS_SOURCE):
@@ -630,9 +709,8 @@ def coding_standards_problem(root):
 def read_instruction_file(root):
     path = instruction_file(root)
     try:
-        return read_kept(root, path.name)
-    except OSError as error:
-        raise Unreadable(path, reason_of(error)) from error
+        with unreadable_as(Unreadable, path):
+            return read_kept(root, path.name)
     except UnicodeDecodeError as error:
         raise ToolError(f"{path} cannot be read as text") from error
 
@@ -822,7 +900,7 @@ def main_holding(path):
 
 
 def root_of_skills_folder(dest):
-    return dest.resolve().parent.parent
+    return Path(os.path.normpath(dest.absolute())).parent.parent
 
 
 def workflow_files(root):
@@ -1012,10 +1090,8 @@ def language_of_listed(root, name):
 
 
 def marker_is_there(root, marker):
-    try:
+    with unreadable_as(Unreadable, marker):
         return stat_or_none(Path(root) / marker) is not None
-    except OSError as error:
-        raise Unreadable(marker, reason_of(error)) from error
 
 
 def marker_files(root, scope):
@@ -1489,11 +1565,9 @@ def choice_from(data, where=CHOICE_FILE):
 
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
-    try:
+    with unreadable_as(BrokenFileError, path):
         if stat_or_none(path) is None:
             return None
-    except OSError as error:
-        raise BrokenFileError(problem_reading(path, error)) from error
     return choice_from(read_json(path))
 
 

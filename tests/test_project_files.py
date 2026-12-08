@@ -182,7 +182,6 @@ ALLOWED = {
     ("references.write", "iterdir"): "tidies the package's own skill references",
     ("references.strays", "glob"): "reads the package's own skill references",
     ("skills_sync.skill_names", "iterdir"): "lists the shipped skills",
-    ("skills_sync.files_under", "rglob"): "lists a shipped skill's files and its installed copy",
     ("quality_check.display_path", CWD_LOOKUP): "shows a path relative to where the command ran, not a root",
     ("stage_guard.main", "os.getcwd"): "the shipped hook runs alone in a project and cannot import the package",
 }

@@ -761,8 +761,8 @@ line, like any other tool error.
   `components.json` shipped inside quality-gates or the project's
   `quality-gates.json` is malformed or cannot be read, and 2 outside a git repo
   or when a file it reads to detect languages, such as `pyproject.toml`, or
-  anything inside a `.claude` folder it has no permission to open cannot be
-  read (`<path>: cannot be read: <reason>`). `qg status --json`
+  anything inside a `.claude` folder it has no permission to open, a skill
+  folder included, cannot be read (`<path>: cannot be read: <reason>`). `qg status --json`
   prints the same report for an agent, with the component list's format
   version, `languages`, `languages_from` (`choice file` or `detection`),
   `unrecorded_languages` (each with its files), and for each component its id,
@@ -862,9 +862,20 @@ line, like any other tool error.
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
   those; a project agent with a shipped agent's name, as its filename or its
   frontmatter `name:`, stops it with exit 2
-  before anything changes, and so does a link or a folder at
-  `.claude/hooks/stage_guard.py` or `.claude/hooks/no_background.py`. `qg-skills --check` exits 1 if any copy differs from
-  the installed version, and `/setup-standards` adds a test that runs it, so CI
+  before anything changes, and so does a link, or anything that is not a
+  folder, at `.claude`, `.claude/skills`, `.claude/agents` or `.claude/hooks`;
+  anything but a regular file, spelled as shipped, at a hook path; a folder or
+  special file at `.claude/settings.json` (a link to one included), or a
+  `.claude/settings.json` it has no permission to read (a link there to a
+  regular file, or one that leads nowhere or loops, is not checked yet,
+  #394); and an instruction file (`CLAUDE.md`,
+  or `AGENTS.md` when that is the one present) that is a link leading outside
+  the project or nowhere, is not a regular file, cannot be read, is not UTF-8
+  text, or cannot be written when it needs the asking-rule line.
+  `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
+  file problems, with its own block in place of the asking-rule line.
+  `qg-skills --check` exits 1 if any copy differs from
+  the installed version, and 2 when it has no permission to open a skill folder, and `/setup-standards` adds a test that runs it, so CI
   catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and

@@ -77,7 +77,7 @@ def skill_status(project, part):
     if part.id not in project.shipped_skills:
         return UNKNOWN
     dest = project_files.skills_dir(project.root)
-    if not skills_sync.files_under(dest / part.id):
+    if not project_files.files_under(dest / part.id):
         return MISSING
     return DIFFERENT if skills_sync.skill_differences(part.id, project.source, dest) else INSTALLED
 
