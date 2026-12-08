@@ -1457,7 +1457,9 @@ BOUNDARY_HEADING = "## Boundary check: spec agreed"
 BOUNDARY_CHECKS = (
     "every acceptance criterion can be checked as pass or fail",
     "every term the work brings in is defined in `GLOSSARY.md` or in the issue",
+    "a change to a rule, a skill or other agent-facing prose has its new sentences written in the issue and agreed by the builder",
     "each ticket holds one concern",
+    "a change to a standard names the page it edits: the decisions compendium when the project has one, else its ADRs",
 )
 CHECK_TEXT_LINE = (
     "write each new sentence bound for one to a file outside the working tree, such as a temporary folder, "
