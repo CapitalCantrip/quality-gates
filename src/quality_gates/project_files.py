@@ -229,6 +229,17 @@ def is_a_folder(path):
     return kind_is(stat_of(path), stat.S_ISDIR)
 
 
+def raise_unreadable(error):
+    raise Unreadable(error.filename, reason_of(error)) from error
+
+
+def files_under(root):
+    if not is_a_folder(root):
+        return set()
+    return {Path(folder, name).relative_to(root) for folder, _, names in os.walk(root, onerror=raise_unreadable)
+            for name in names if is_a_file(Path(folder, name))}
+
+
 def hook_names(source=HOOKS_SOURCE):
     return sorted(p.name for p in source.glob("*.py"))
 

@@ -761,8 +761,8 @@ line, like any other tool error.
   `components.json` shipped inside quality-gates or the project's
   `quality-gates.json` is malformed or cannot be read, and 2 outside a git repo
   or when a file it reads to detect languages, such as `pyproject.toml`, or
-  anything inside a `.claude` folder it has no permission to open cannot be
-  read (`<path>: cannot be read: <reason>`). `qg status --json`
+  anything inside a `.claude` folder it has no permission to open, a skill
+  folder included, cannot be read (`<path>: cannot be read: <reason>`). `qg status --json`
   prints the same report for an agent, with the component list's format
   version, `languages`, `languages_from` (`choice file` or `detection`),
   `unrecorded_languages` (each with its files), and for each component its id,
@@ -872,7 +872,7 @@ line, like any other tool error.
   `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
   file problems, with its own block in place of the asking-rule line.
   `qg-skills --check` exits 1 if any copy differs from
-  the installed version, and `/setup-standards` adds a test that runs it, so CI
+  the installed version, and 2 when it has no permission to open a skill folder, and `/setup-standards` adds a test that runs it, so CI
   catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and

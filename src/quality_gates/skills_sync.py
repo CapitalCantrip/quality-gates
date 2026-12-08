@@ -25,15 +25,9 @@ def skill_names(source):
     return sorted(p.name for p in source.iterdir() if project_files.is_a_file(p / SKILL_FILE))
 
 
-def files_under(root):
-    if not project_files.is_a_folder(root):
-        return set()
-    return {p.relative_to(root) for p in root.rglob("*") if project_files.is_a_file(p)}
-
-
 def skill_differences(name, source, dest):
     want, have = source / name, dest / name
-    wanted, present = files_under(want), files_under(have)
+    wanted, present = project_files.files_under(want), project_files.files_under(have)
     found = [f"{name}/{f.as_posix()}: missing" for f in sorted(wanted - present)]
     found += [f"{name}/{f.as_posix()}: not shipped" for f in sorted(present - wanted)]
     found += [

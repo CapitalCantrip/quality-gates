@@ -2,11 +2,12 @@ import contextlib
 import io
 import os
 import stat
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from quality_gates import agent_docs, project_files, skills_sync
+from quality_gates import agent_docs, project_files, skills_sync, status
 from test_skills_sync import self_exit
 
 RUNS_AS_ROOT = hasattr(os, "geteuid") and os.geteuid() == 0
@@ -210,6 +211,32 @@ class QgSkillsPreflight(ProjectCase):
         self.assertEqual(self.sync()[0], 0)
         self.assertEqual(snapshot(self.tmp), first)
         self.assertEqual(self.sync("--check")[0], 0)
+
+
+class QgSkillsOnLockedSkillFolder(ProjectCase):
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        self.dest = project_files.skills_dir(self.repo)
+        code, _, err = run_skills(["--dest", str(self.dest)])
+        self.assertEqual((code, err), (0, ""))
+        self.lock(self.dest / "standards", 0)
+
+    @NEEDS_PERMISSIONS
+    def test_check_stops_with_exit_2_and_names_a_skill_folder_it_cannot_open(self):
+        code, out, err = run_skills(["--dest", str(self.dest), "--check"])
+        self.assertEqual(code, 2, out + err)
+        self.assertRegex(err, r"^qg-skills: .*skills/standards: cannot be read: Permission denied\n$")
+        self.assertNotIn("missing", out)
+
+    @NEEDS_PERMISSIONS
+    def test_status_stops_with_exit_2_and_names_a_skill_folder_it_cannot_open(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = status.main([], root=self.repo)
+        self.assertEqual(code, 2, out.getvalue())
+        self.assertRegex(err.getvalue(), r"^qg status: .*skills/standards: cannot be read: Permission denied\n$")
+        self.assertNotIn("missing", out.getvalue())
 
 
 class QgAgentDocsPreflight(ProjectCase):
