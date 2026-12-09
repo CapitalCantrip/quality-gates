@@ -2,8 +2,8 @@
 
 This repo is the source of truth for the quality standards every
 project that pins it holds agent-written code to. The standards table is in
-`README.md`; what is decided now is in the compendium, `docs/adr/README.md`
-and its pages. Read the page your task touches. Open `docs/adr/archive/`
+`docs/gates.md` § Standards (a summary is in `README.md`); what is decided now is in
+the compendium, `docs/adr/README.md` and its pages. Read the page your task touches. Open `docs/adr/archive/`
 only to learn why something old was decided; it is never a source of rules.
 
 **Asking the builder:** ask when uncertain about anything irreversible, outward-facing or large in scope, and proceed on reversible work with a stated default. Every question gives what is at stake in plain words, two or three options with only the pros and cons the builder would notice, and a recommendation with its reason (`standards` skill, *ask the builder*).
@@ -12,13 +12,14 @@ only to learn why something old was decided; it is never a source of rules.
 
 - **A standard changes on its compendium page.** Changing a threshold, a
   counting tool or what a gate covers edits the compendium page in place, with
-  its *Why* and *Turned down* lines, then the code, the skills and the README in
-  the same PR, plus one line in `docs/adr/archive/decision-log.md`. None of
-  them may disagree with the compendium. Write no new ADR or addendum. A
+  its *Why* and *Turned down* lines, then the code, the skills, the README and
+  the `docs/` pages that state it in the same PR, plus one line in
+  `docs/adr/archive/decision-log.md`. None of them may disagree with the
+  compendium. Write no new ADR or addendum. A
   threshold or gate-order change also quotes the escape count by stage and by gate
   (`docs/agents/escape-log.md`).
-- **What a consumer receives is released, at most once a day.** `README.md`
-  § Releasing says what counts and lists the steps. The `CHANGELOG.md` entry
+- **What a consumer receives is released, at most once a day.**
+  `docs/releasing.md` says what counts and lists the steps. The `CHANGELOG.md` entry
   says what a consumer must do when they bump the pin; a change under
   `src/quality_gates/` that no consumer sees carries the `no-consumer-change`
   label instead. Consumers pin tags, so

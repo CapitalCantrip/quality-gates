@@ -19,7 +19,7 @@ SOURCES = manifest.load_sources()
 PYPROJECT = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 TESTS_WORKFLOW = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
 LIZARD_WORKFLOW = (ROOT / ".github/workflows/lizard.yml").read_text(encoding="utf-8")
-README = (ROOT / "README.md").read_text(encoding="utf-8")
+SKILLS_PAGE = (ROOT / "docs/skills.md").read_text(encoding="utf-8")
 
 HOOK_SECTION = "\n## 4. Hooks\n"
 UPSTREAM_LABELS = {"mattpocock/skills": "Pocock"}
@@ -107,8 +107,8 @@ def skill_md_is_adapted(skill):
     return any(local in source.files.values() and source.kind == "adapted" for source in SOURCES)
 
 
-def readme_from_column():
-    skills_section = README.split("\n## Skills\n", 1)[1].split("\n## ", 1)[0]
+def skills_page_from_column():
+    skills_section = SKILLS_PAGE.split("\n## Skills\n", 1)[1].split("\n## ", 1)[0]
     rows = re.findall(r"^\| `/?([\w-]+)` \| ([^|]+?) \|", skills_section, re.MULTILINE)
     return dict(rows), [name for name, _ in rows]
 
@@ -343,14 +343,14 @@ class ExactPinRule(unittest.TestCase):
         self.assertEqual(requirement_entries(listed), ["radon==6.0.1", "coverage==7.10.7"])
 
 
-class ComponentManifestAgreesWithTheReadme(unittest.TestCase):
-    def test_the_readme_from_column_agrees_with_the_manifest_for_every_skill(self):
-        from_column, _ = readme_from_column()
+class ComponentManifestAgreesWithTheSkillsPage(unittest.TestCase):
+    def test_the_skills_page_from_column_agrees_with_the_manifest_for_every_skill(self):
+        from_column, _ = skills_page_from_column()
         expected = {part.id: expected_from_label(component, part) for component, part in parts("skill")}
         self.assertEqual(from_column, expected)
 
-    def test_the_readme_lists_every_shipped_skill_once(self):
-        _, names = readme_from_column()
+    def test_the_skills_page_lists_every_shipped_skill_once(self):
+        _, names = skills_page_from_column()
         self.assertEqual(sorted(names), shipped_skills())
 
 
