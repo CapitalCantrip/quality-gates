@@ -1587,7 +1587,7 @@ class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase
     def test_the_decision_log_has_a_line_for_each_page_changed_on_2026_12_09(self):
         lines = [line for line in (ADR_DIR / "archive/decision-log.md").read_text(encoding="utf-8").splitlines() if line.startswith("- 2026-12-09 ")]
         pages = sorted(re.search(r"\]\(\.\./([a-z-]+\.md)#", line).group(1) for line in lines)
-        self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "shaping-a-build.md"])
+        self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "how-standards-are-made.md", "shaping-a-build.md"])
 
 
 RESUME_REUSES_THE_BRANCH = "Create the integration branch; on a resume from step 0, reuse the one already made."

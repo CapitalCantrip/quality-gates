@@ -19,17 +19,24 @@ LINK_TITLE = re.compile(r"""^(?:"[^"]*"|'[^']*')$""")
 WEB_ADDRESS = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 READABLE_LINK = re.compile(r"^(?:\./)?(?:\.\./)*references/([a-z0-9-]+)\.md(?:#[a-z0-9-]*)?$")
 SECTION_SEPARATOR = " › "
+ANY_WHITESPACE = r"\s+"
+
+
+def refused(pattern, flags=0):
+    return re.compile(pattern.replace(" ", ANY_WHITESPACE), flags)
+
+
 OUTSIDE_POINTERS = [
-    re.compile(r"\b(?:on|since|of|from|before|until|after) 20\d\d-\d\d-\d\d\b", re.IGNORECASE),
-    re.compile(r"\baddend(?:um|a)\b", re.IGNORECASE),
-    re.compile(r"(?<![\w`])#\d+"),
-    re.compile(r"\((?:see )?(?:below|above)\)|\bsee (?:below|above)\b|\bthe text (?:below|above)\b"),
-    re.compile(r"\b(?:see|under) Rejected\b"),
-    re.compile(r"\bADR-\d{3}\b"),
-    re.compile(r"\bGLOSSARY\.md\b|\bREADME\b|\bCHANGELOG\b|\bupstream\.json\b"),
-    re.compile(r"(?<![\w/.-])docs/"),
-    re.compile(r"\bthis (?:repo|ADR|note)\b"),
-    re.compile(r"\]\(#"),
+    refused(r"\b(?:on|since|of|from|before|until|after) 20\d\d-\d\d-\d\d\b", re.IGNORECASE),
+    refused(r"\baddend(?:um|a)\b", re.IGNORECASE),
+    refused(r"(?<![\w`])#\d+"),
+    refused(r"\((?:see )?(?:below|above)\)|\bsee (?:below|above)\b|\bthe text (?:below|above)\b"),
+    refused(r"\b(?:see|under) Rejected\b"),
+    refused(r"\bADR-\d{3}\b"),
+    refused(r"\bGLOSSARY\.md\b|\bREADME\b|\bCHANGELOG\b|\bupstream\.json\b"),
+    refused(r"(?<![\w/.-])docs/"),
+    refused(r"\bthis (?:repo|ADR|note)\b"),
+    refused(r"\]\(#"),
 ]
 
 Rule = namedtuple("Rule", "name adr section text where")
@@ -108,8 +115,12 @@ def pointer_matches(text):
     return found
 
 
+def on_one_line(match):
+    return " ".join(match.group(0).split())
+
+
 def outside_pointers(rule):
-    return [f"{rule.where}: rule:{rule.name} points outside its reference file: {match.group(0)}"
+    return [f"{rule.where}: rule:{rule.name} points outside its reference file: {on_one_line(match)}"
             for match in pointer_matches(rule.text)]
 
 
@@ -298,7 +309,7 @@ def refused_words(path):
         print(project_files.problem_reading(path, error), file=sys.stderr)
         sys.exit(2)
     matches = sorted(pointer_matches(text), key=lambda match: match.start())
-    return [f"{path}:{line_of(text, match)}: a tagged rule block refuses {match.group(0)}" for match in matches]
+    return [f"{path}:{line_of(text, match)}: a tagged rule block refuses {on_one_line(match)}" for match in matches]
 
 
 def main(argv=None):
