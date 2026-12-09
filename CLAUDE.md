@@ -2,8 +2,8 @@
 
 This repo is the source of truth for the quality standards every
 project that pins it holds agent-written code to. The standards table is in
-`README.md`; what is decided now is in the compendium, `docs/adr/README.md`
-and its pages. Read the page your task touches. Open `docs/adr/archive/`
+`docs/gates.md` § Standards (a summary is in `README.md`); what is decided now is in
+the compendium, `docs/adr/README.md` and its pages. Read the page your task touches. Open `docs/adr/archive/`
 only to learn why something old was decided; it is never a source of rules.
 
 **Asking the builder:** ask when uncertain about anything irreversible, outward-facing or large in scope, and proceed on reversible work with a stated default. Every question gives what is at stake in plain words, two or three options with only the pros and cons the builder would notice, and a recommendation with its reason (`standards` skill, *ask the builder*).
