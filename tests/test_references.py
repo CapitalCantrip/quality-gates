@@ -35,6 +35,20 @@ The skip list is `.git` and `build`.
 It applies to every language.
 """
 
+SPLITTABLE_PHRASES = [
+    "on 2026-12-07", "since 2026-12-07", "of 2026-12-07", "from 2026-12-07", "before 2026-12-07",
+    "until 2026-12-07", "after 2026-12-07",
+    "this repo", "this ADR", "this note",
+    "see below", "see above", "(see below)", "(see above)",
+    "the text below", "the text above",
+    "see Rejected", "under Rejected",
+]
+
+
+def split_at_each_space(phrase, gap):
+    positions = [index for index, character in enumerate(phrase) if character == " "]
+    return [phrase[:index] + gap + phrase[index + 1:] for index in positions]
+
 
 class Repo:
     def __init__(self):
@@ -288,6 +302,26 @@ class StandAlone(unittest.TestCase):
                 self.assertIn(f"ADR-009-example.md:7: rule:skip-list points outside its reference file: {pointer}",
                               self.tagged(sentence))
 
+    def test_a_refused_phrase_split_across_a_line_break_fails_the_check_at_each_space_position(self):
+        for phrase in SPLITTABLE_PHRASES:
+            for wrapped in split_at_each_space(phrase, "\n"):
+                with self.subTest(wrapped):
+                    self.assertIn(f"ADR-009-example.md:7: rule:skip-list points outside its reference file: {phrase}",
+                                  self.tagged(f"Read {wrapped} here."))
+
+    def test_a_refused_phrase_split_by_a_tab_fails_the_check_and_prints_with_single_spaces(self):
+        self.assertIn("ADR-009-example.md:7: rule:skip-list points outside its reference file: this repo",
+                      self.tagged("The gates live in this\trepo."))
+
+    def test_a_refused_phrase_split_by_two_spaces_fails_the_check_and_prints_with_single_spaces(self):
+        self.assertIn("ADR-009-example.md:7: rule:skip-list points outside its reference file: see below",
+                      self.tagged("The list is below, see  below."))
+
+    def test_a_match_that_holds_a_line_break_is_printed_on_one_line_with_single_spaces(self):
+        problems = self.tagged("The rule is on\n2026-12-07 and stays.")
+        self.assertEqual([problem for problem in problems if "points outside" in problem],
+                         ["ADR-009-example.md:7: rule:skip-list points outside its reference file: on 2026-12-07"])
+
     def test_a_qualified_issue_number_a_name_suffix_and_a_dated_citation_stand_alone(self):
         problems = self.tagged("Filed as quality-gates#89; keys run `#2`, `#3` (Robert C. Martin, interviewed 2026-09-06).")
         self.assertEqual([problem for problem in problems if "points outside" in problem], [])
@@ -475,6 +509,38 @@ class CheckText(unittest.TestCase):
                                             f"{draft}:3: a tagged rule block refuses #12",
                                             f"{draft}:3: a tagged rule block refuses on 2026-12-07",
                                             f"{draft}:3: a tagged rule block refuses this repo"])
+
+    def test_a_refused_phrase_split_across_a_line_break_is_refused_by_check_text(self):
+        draft = self.repo.root / "draft.md"
+        self.repo.write("draft.md", "since this\nrepo, see\nbelow\n")
+        code, out = self.repo.main("--check-text", str(draft))
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), [f"{draft}:1: a tagged rule block refuses this repo",
+                                            f"{draft}:2: a tagged rule block refuses see below"])
+
+    def test_a_refused_phrase_split_across_a_line_break_at_each_space_position_is_refused_at_the_line_it_starts(self):
+        draft = self.repo.root / "draft.md"
+        for phrase in SPLITTABLE_PHRASES:
+            for wrapped in split_at_each_space(phrase, "\n"):
+                with self.subTest(wrapped):
+                    code, out = self.check_text(f"A clean line.\nRead {wrapped} here.\n")
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out.splitlines(), [f"{draft}:2: a tagged rule block refuses {phrase}"])
+
+    def test_a_refused_phrase_split_by_a_tab_is_refused_and_printed_with_single_spaces(self):
+        code, out = self.check_text("The gates live in this\trepo.\n")
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:1: a tagged rule block refuses this repo"])
+
+    def test_a_refused_phrase_split_by_two_spaces_is_refused_and_printed_with_single_spaces(self):
+        code, out = self.check_text("The list is below, see  below.\n")
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:1: a tagged rule block refuses see below"])
+
+    def test_a_match_that_holds_a_line_break_is_printed_on_one_line_with_single_spaces(self):
+        code, out = self.check_text("It was filed on\n2026-12-07.\n")
+        self.assertEqual(code, 1)
+        self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:1: a tagged rule block refuses on 2026-12-07"])
 
     def test_a_draft_file_that_does_not_exist_stops_with_exit_2_on_stderr(self):
         err = io.StringIO()

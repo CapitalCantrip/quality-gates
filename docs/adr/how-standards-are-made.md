@@ -224,8 +224,20 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   depends on is tagged on its page, and `qg-references` writes it into each
   skill that links it, so a consumer gets the rule with the skill.
   ([ADR-012](archive/ADR-012-decisions-compendium.md),
-  [ADR-004](archive/ADR-004-reference-files.md) for the tagging and
-  link checks, which are unchanged)
+  [ADR-004](archive/ADR-004-reference-files.md) for the tagging, the
+  refused words and link checks, which are unchanged except where the next
+  rule says)
+- **A refused phrase is refused whatever whitespace splits it.**
+  `qg-references` and `qg-references --check-text` read each space in a
+  refused phrase as any run of spaces, tabs or line breaks, and print the
+  phrase with single spaces; `--check-text` gives the line where the phrase
+  starts, and `qg-references` the line where its rule block opens. **Why:** a
+  refused phrase split across two lines passed both, so a sentence that passed
+  `--check-text` on one line could carry that phrase once wrapped in a tagged
+  rule block (quality-gates#383). **Turned down:** checking each sentence as
+  one unwrapped line, since the generator would still pass a wrapped phrase;
+  refusing a line break but not a run of spaces, since a double space hides a
+  phrase the same way.
 - **The README links reference files instead of restating rules.** A test
   fails when a README paragraph shares eight words in a row with a tagged rule
   block.
