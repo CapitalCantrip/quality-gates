@@ -230,8 +230,9 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
 - **A refused phrase is refused whatever whitespace splits it.**
   `qg-references` and `qg-references --check-text` read each space in a
   refused phrase as any run of spaces, tabs or line breaks, and print the
-  phrase with single spaces at the line where it starts. **Why:** a refused
-  phrase split across two lines passed both, so a sentence that passed
+  phrase with single spaces; `--check-text` gives the line where the phrase
+  starts, and `qg-references` the line where its rule block opens. **Why:** a
+  refused phrase split across two lines passed both, so a sentence that passed
   `--check-text` on one line could carry that phrase once wrapped in a tagged
   rule block (quality-gates#383). **Turned down:** checking each sentence as
   one unwrapped line, since the generator would still pass a wrapped phrase;
