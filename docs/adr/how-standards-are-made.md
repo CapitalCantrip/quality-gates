@@ -238,9 +238,10 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   one unwrapped line, since the generator would still pass a wrapped phrase;
   refusing a line break but not a run of spaces, since a double space hides a
   phrase the same way.
-- **The README links reference files instead of restating rules.** A test
-  fails when a README paragraph shares eight words in a row with a tagged rule
-  block.
+- **The README and the pages it links link reference files instead of
+  restating rules.** A test fails when a paragraph of the README,
+  `docs/gates.md`, `docs/skills.md`, `docs/setup.md` or `docs/releasing.md`
+  shares eight words in a row with a tagged rule block.
 
 ## How a decision is recorded
 
