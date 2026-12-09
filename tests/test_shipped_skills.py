@@ -211,10 +211,10 @@ class ReadmeLinksRules(unittest.TestCase):
             self.assertTrue((ROOT / link).is_file(), link)
 
     def test_the_gate_reference_page_links_the_naming_rules_instead_of_restating_them(self):
-        text = text_of(GATES)
-        self.assertIn("references/function-names.md)", text)
-        for example in ("path::outer.inner", "path::K.Inner.deep", "path::(anonymous)#2"):
-            self.assertNotIn(example, text)
+        self.assertIn("references/function-names.md)", text_of(GATES))
+        for path in FRONT_AND_PAGES:
+            for example in ("path::outer.inner", "path::K.Inner.deep", "path::(anonymous)#2"):
+                self.assertNotIn(example, text_of(path), path.name)
 
 
 STANDARDS = SKILLS / "standards"
