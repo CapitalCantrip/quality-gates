@@ -64,7 +64,7 @@ permission. The knowledge goes where it shows when it stops being true: a test,
 a named constant, an ADR or an issue.
 
 **The ratchet** lets a repo with old debt adopt the gates today. `--baseline`
-records current debt once; after that a function may only get better.
+with `--update` records current debt once; after that a function may only get better.
 
 ```bash
 cc-check src --baseline cc-baseline.json --update   # record today's debt once
