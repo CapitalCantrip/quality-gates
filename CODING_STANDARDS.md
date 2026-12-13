@@ -7,15 +7,14 @@ file.
 
 ## Releasing
 
-1. **Every change a consumer receives has its own CHANGELOG line.**
+1. **Every change a consumer receives has its own CHANGELOG line.** An entry
+   says what a consumer sees now and what to do on bumping the pin. It names
+   old behaviour only inside a step that needs it: old message text a script
+   may match, or a leftover to move or delete.
    Reason: the `changelog` workflow only checks that `CHANGELOG.md` moved, so
    a release can ship a change no line tells the consumer about (PR #219 had
    to add lines PR #211 missed).
    Source: sprint 3 retro, finding 6 (#207, 2026-11-24).
-
-   An entry says what a consumer sees now and what to do on bumping the pin.
-   It names old behaviour only inside a step that needs it: old message text a
-   script may match, or a leftover to move or delete.
 
 11. **A step that tells a consumer to rename, move or split a file, or to
     change a workflow, has been run end to end through every gate that reads
@@ -30,16 +29,17 @@ file.
 
 2. **Code that writes, overwrites or deletes in a consumer's project checks
    every input it trusts before its first write, and has a test for each odd
-   form:** a name that differs only in case, a path containing a folder
-   separator or `..`, unreadable bytes, a file with valid syntax but the wrong
-   layout, every other way the tool names the same thing (for example an
-   agent's header `name:`), a link (one leading outside the project, one
-   leading nowhere, one that loops), a folder or special file where a file is
-   expected, and a file or folder the process has no permission to read or
-   write. A fix for a review finding gets the same tests.
+   form.** A fix for a review finding gets the same tests. The odd forms:
+   - **the name:** one that differs only in case, and every other way the tool
+     names the same thing (for example an agent's header `name:`);
+   - **the path:** one containing a folder separator or `..`, and a link
+     leading outside the project, leading nowhere or looping;
+   - **what is there:** a folder or special file where a file is expected, or
+     a file or folder the process cannot read or write;
+   - **the content:** unreadable bytes, or valid syntax with the wrong layout.
+
    Reason: PR #238 needed two review rounds and 15 fixes, two of them data
-   loss, and most round-2 findings were in round-1 fixes. #343, #356, #370 to
-   #372 and #394 each found a link, folder or permission form that no test
+   loss; #343, #356, #370 to #372 and #394 each then found a form no test
    covered.
    Source: #101 retro (2026-11-25); #393 retro (2026-12-08).
 
@@ -59,10 +59,11 @@ file.
    Source: AgenticOS coding standards, rule 3.
 
 9. **A command found in a consumer's file counts only as the command word of
-   a command segment, never as a substring, and code that places something
-   by such a find writes nothing unless exactly one place qualifies.** It
-   prints a note saying where to put it by hand. Each reader has a test for a
+   a command segment, never as a substring.** Each reader has a test for a
    file name, an argument and a trailing comment that name the command.
+   **Code that places something by such a find writes only when exactly one
+   place qualifies;** otherwise it prints a note saying where to put it by
+   hand.
    Reason: two of #234's hard review findings came from deciding "this job
    runs a gate" by a substring of the workflow text, the second in the fix
    for the first; `qg setup` now only checks for its CI step by command
@@ -86,11 +87,14 @@ file.
    (2026-11-25).
 
 10. **A new way to write a baseline goes through every existing baseline
-    rule, and its tests run those rules through it:** unmeasured entries
-    kept, entries outside what the gate checks kept, an unreadable baseline
-    stops it, for every gate and every baseline a gate writes, a merged
-    sibling's included. The tests loop over the ways to write, so a new way
-    joins the list rather than getting hand-picked cases.
+    rule, and its tests run those rules through it.** The rules hold for
+    every gate and every baseline a gate writes, a merged sibling's included:
+    - an unmeasured entry is kept;
+    - an entry outside what the gate checks is kept;
+    - an unreadable baseline stops the write.
+
+    The tests loop over the ways to write, so a new way joins the loop and
+    gets every case.
     Reason: #192 needed three review rounds with hard findings; each fix
     added a path (`--rerecord`, the refusal before `settle`) that skipped a
     rule the old path kept, and its ADR sentence described the intent, not
