@@ -1758,5 +1758,36 @@ class OneHomeForEachRule(unittest.TestCase):
             self.assertNotIn(rule, standards, "a CLAUDE.md rule is copied into CODING_STANDARDS.md")
 
 
+class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
+    def test_a_criterion_only_invented_input_could_meet_is_a_question_for_the_builder(self):
+        self.assertIn("A criterion that only invented input could meet, such as upgrading an older format version before any release has written one, is a question for the builder, not a criterion.", skill_text("to-tickets"))
+
+    def test_to_tickets_tags_a_criterion_only_a_real_device_shows_and_asks_the_builder_about_the_tags(self):
+        text = skill_text("to-tickets")
+        self.assertIn("End a criterion that only a real device shows, such as a finger dragging on a phone, with `(real device)`.", text)
+        self.assertIn("Is each `(real device)` criterion one that only a real device shows, and is any missing?", text)
+
+    def test_the_implementer_stops_on_a_criterion_only_invention_could_meet(self):
+        self.assertIn("When a criterion can be met only by inventing what the spec and the code do not have (a format version, data or a case nothing produces), stop and report the criterion and what meeting it would invent; build none of it.", agent_page("implementer.md"))
+
+    def test_the_implementer_marks_each_criterion_met_not_met_partly_met_or_awaiting_the_device_check(self):
+        self.assertIn("Mark each criterion *met*, *not met* or *partly met*; for a `(real device)` criterion, *awaiting the device check*", agent_page("implementer.md"))
+
+    def test_implement_spec_holds_a_merge_on_a_criterion_not_met_partly_met_or_without_evidence(self):
+        bullet = skill_text("implement-spec").split("- **Criteria before a merge.**", 1)[1].split("- **Device checks.**", 1)[0]
+        self.assertIn("Before step 5 merges an implementer's work", bullet)
+        self.assertIn("A criterion marked *not met* or *partly met*, or with no evidence, or a gap the report names against one (a case \"not handled\"), holds the merge.", bullet)
+
+    def test_implement_spec_asks_for_the_device_check_when_tagged_work_merges_and_step_9_waits_for_the_pass(self):
+        bullet = skill_text("implement-spec").split("- **Device checks.**", 1)[1].split("- **The map.**", 1)[0]
+        self.assertIn("When work with a `(real device)` criterion merges", bullet)
+        self.assertIn("Keep working the frontier meanwhile", bullet)
+        self.assertIn("step 9 waits until every `(real device)` criterion has the builder's pass", bullet)
+
+    def test_a_real_device_criterion_awaiting_its_check_is_not_an_unmet_criterion_in_review(self):
+        self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet)", skill_text("implement-spec"))
+        self.assertIn("A `(real device)` criterion's verdict is *awaiting the device check* until the builder's pass is recorded", agent_page("reviewer.md"))
+
+
 if __name__ == "__main__":
     unittest.main()
