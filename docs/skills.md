@@ -44,7 +44,8 @@ material, and a personal learning record kept outside the repo
 
 ## Workflow: size decides where to start
 
-The routes by size are in the [README](../README.md#from-idea-to-release-and-back).
+The routes by size are in the
+[size rule](../src/quality_gates/skills/standards/workflow.md#size-rule).
 
 `/module-map` runs when the build will be four or more tickets or will run
 tickets in parallel ([Shaping a build](adr/shaping-a-build.md)).

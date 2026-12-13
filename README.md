@@ -28,8 +28,8 @@ Review rounds on a change used to run to seven. Recent ones take two to four.
 
 | Stage | What happens | Start with |
 |---|---|---|
-| Ideate | Is it worth building, and what is it? *(Dedicated ideation tooling is in progress)* | your own thinking |
-| Design | Questions sharpen the idea into decisions. Work too big for one session starts by mapping the open decisions | `/wayfinder`, `/grill-with-docs` |
+| Ideate | Is it worth building, and what is it? *(Dedicated ideation tooling is planned)* | your own thinking |
+| Design | Questions sharpen the idea into decisions. Work too big or too uncertain to settle in one go starts by mapping the open decisions | `/wayfinder`, `/grill-with-docs` |
 | Plan | Decisions become a written spec, a module map you agree on (for builds of four or more tickets), and tickets. With a map, ticket one is a walking skeleton: every module in place but empty, plus one end-to-end test | `/to-spec`, `/module-map`, `/to-tickets` |
 | Build | Agents build test first, one ticket at a time | `/implement-spec`, `/implement`, `/tdd` |
 | Check | A fresh reviewer checks the change for spec compliance, coding standards, and bugs. Then the automated gates run. | `/review-against-spec`, `/code-review` |
@@ -42,16 +42,17 @@ walking skeleton that only large builds need.
 
 `/triage` runs alongside the loop whenever there is something to sort: a new
 issue, a bug report, an escaped defect, or an outside pull request. It labels
-each ticket as 'needs info', 'ready for an agent', 'ready for a person', or
-'won't fix', and each item that comes out starts its own small loop.
+each ticket `needs-info`, `ready-for-agent`, `ready-for-human` or `wontfix` (new
+ones start as `needs-triage`), and each item that comes out starts its own small
+loop.
 
 ## If you don't write code
 
 You don't need to read Python, Swift, or TypeScript to keep an agent on the
 rails. You steer at the decision points in plain language, the gates act as an
 automated building inspector that catches silent structural rot before it
-compounds, and a new explanation layer is currently in development to help you
-inspect what was built without opening a source file.
+compounds, and a new explanation layer is planned to help you inspect what was
+built without opening a source file.
 
 Together, the workflow and the gates let you delegate at full speed without
 trusting the agent blindly.
@@ -78,26 +79,26 @@ A project can tighten these limits, never loosen them.
 
 **Comments.** Comments go stale. When the code changes, the comment stays and
 quietly becomes wrong. Agents also copy the comments they find as permission to
-write more. So the gate blocks any new ones. What a comment would have said goes
-where it fails loudly when it stops being true: a test, a named constant, a
-decision record or an issue. The rule follows Lauren Tan's talk "All Code Is
-Slop (Except Mine)".
+write more. So a file's comment count can only go down. What a comment would
+have said goes to a test, a named constant, a decision record or an issue, where
+it fails loudly when it stops being true. The rule follows Lauren Tan's talk
+"All Code Is Slop (Except Mine)".
 
 **Cyclomatic complexity** counts the separate paths through a function. Agents
 keep exact short-term memory, so they can handle more branching than a person.
-The limit is 8, against the 5 a person is held to. Rust uses Clippy's cognitive
-complexity limit of 10 and a 25-line cap instead.
+The limit is 8, against the 5 that human-maintained code aims for. Rust uses
+Clippy's cognitive complexity limit of 10 and a 25-line cap instead.
 
 **CRAP** scores a function on how tangled it is and how little of it is tested.
 The more tangled it gets, the more of it must be covered, and a function at the
 limit of 8 needs full coverage. Both limits follow Robert C. Martin's interview
 with Matt Pocock.
 
-A project with old code can adopt the gates today. The first run records the
-debt that exists across comments, complexity and coverage, and after that
-nothing it recorded can get worse. A check that cannot tell whether a file
-passes fails and says why. It never guesses in the code's favour. Full rules,
-flags and exit codes: [Gate reference](docs/gates.md).
+A project with old code can adopt the gates today. Setting up with
+`/setup-standards` records the debt that exists in comments, complexity and CRAP
+scores, and after that nothing it recorded can get worse. A check that cannot
+tell whether a file passes fails and says why. It never guesses in the code's
+favour. Full rules, flags and exit codes: [Gate reference](docs/gates.md).
 
 ## Get started
 
