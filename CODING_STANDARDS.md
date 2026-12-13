@@ -32,11 +32,16 @@ file.
    every input it trusts before its first write, and has a test for each odd
    form:** a name that differs only in case, a path containing a folder
    separator or `..`, unreadable bytes, a file with valid syntax but the wrong
-   layout, and every other way the tool names the same thing (for example an
-   agent's header `name:`). A fix for a review finding gets the same tests.
+   layout, every other way the tool names the same thing (for example an
+   agent's header `name:`), a link (one leading outside the project, one
+   leading nowhere, one that loops), a folder or special file where a file is
+   expected, and a file or folder the process has no permission to read or
+   write. A fix for a review finding gets the same tests.
    Reason: PR #238 needed two review rounds and 15 fixes, two of them data
-   loss, and most round-2 findings were in round-1 fixes.
-   Source: #101 retro (2026-11-25).
+   loss, and most round-2 findings were in round-1 fixes. #343, #356, #370 to
+   #372 and #394 each found a link, folder or permission form that no test
+   covered.
+   Source: #101 retro (2026-11-25); #393 retro (2026-12-08).
 
 3. **Parse the shape, then judge the value.** A reader matches its input's
    structure as broadly as the format allows, and reports a value it does not
@@ -109,6 +114,13 @@ file.
     Reason: #196's and #243's second rounds found hard findings in sentences
     a first-round fix had made false.
     Source: sprint 3a retro (2026-11-27).
+
+14. **A CHANGELOG or docs-page sentence about what a command refuses names
+    only the cases a test covers, and lists each known untested case as `not
+    checked yet` with its issue number.** The README names no refusal cases.
+    Reason: in #393, review rounds 2 to 4 each reworked one `settings.json`
+    sentence because it claimed more cases than the tests covered.
+    Source: #393 retro (2026-12-08).
 
 ## Tests
 

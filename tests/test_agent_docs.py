@@ -113,6 +113,17 @@ class AgentDocs(unittest.TestCase):
         body = skill.split("```markdown\n", 1)[1].split("```\n", 1)[0]
         self.assertTrue(shipped.endswith(body))
 
+    def test_a_first_run_with_the_shipped_templates_asks_briefs_for_a_scenario_row_per_odd_form(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+            agent_docs.main(["--tracker", "github", "--root", str(self.repo)], agent_docs.TEMPLATES)
+        self.assertEqual(stop.exception.code, 0)
+        written = " ".join((self.docs / "triage-labels.md").read_text().split())
+        self.assertIn(
+            "A brief for code that writes into a project carries one scenario row for each odd form in the project's rule on writing into a project, giving the exit code and what is on disk afterwards.",
+            written,
+        )
+
     def test_a_second_run_reports_everything_in_place_and_changes_nothing(self):
         self.run_tool()
         before = {p: p.read_bytes() for p in self.repo.rglob("*") if p.is_file()}

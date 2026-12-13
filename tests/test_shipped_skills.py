@@ -1291,6 +1291,33 @@ def fix_briefs_rule():
 
 
 class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
+        rule = fix_briefs_rule()
+        self.assertIn(
+            "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
+            "(`CODING_STANDARDS.md` rule 13). The fixer lists any other doc change it thinks is needed in its report "
+            "as a proposed change, and the orchestrator files it as an issue. "
+            "A re-check reports a doc edit outside these as kind 1.",
+            rule,
+        )
+
+    def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn(
+            "- **Edit a doc sentence only where a finding names it, or where your fix made it false.** "
+            "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
+            section,
+        )
+        self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_the_reviewer_feeds_links_folders_special_files_and_unreadable_paths_to_a_change_that_writes_into_a_project(self):
+        step_5 = agent_steps("reviewer.md")[4]
+        self.assertIn(
+            "a link leading outside the project, one leading nowhere and one that loops; "
+            "a folder or special file where a file is expected; a file or folder the process cannot read or write;",
+            step_5,
+        )
+
     def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
@@ -1405,8 +1432,9 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round.**", 1)[1].split(" - **One implementer", 1)[0]
-        self.assertIn("gives it to the re-check. A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn("gives it to the re-check.", bullet)
+        self.assertIn("A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
         self.assertIn(
             "#312's two round-1 hard findings were sentences that still stated the changed rule and held its term (#346).",
             bullet,
@@ -1429,9 +1457,11 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             cells[0],
             "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
             "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
+            "and limits the fixer's doc edits to sentences a finding names or its fix made false, "
             "in a *Fix briefs* bullet of ours",
         )
-        self.assertTrue(cells[2].endswith("On #312 suggested wording pasted as the fix missed a second filing exception (#346)."))
+        self.assertIn("On #312 suggested wording pasted as the fix missed a second filing exception (#346).", cells[2])
+        self.assertTrue(cells[2].endswith("On #393 round 2's only hard finding came from a doc rewrite no finding asked for (#397)."))
 
 
 RULES_TO_WATCH = "**Rules to watch"
