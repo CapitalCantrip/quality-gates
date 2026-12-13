@@ -30,8 +30,8 @@ Review rounds on a change used to run to seven. Recent ones take two to four.
 |---|---|---|
 | Ideate | Is it worth building, and what is it? *(Dedicated ideation tooling is planned)* | your own thinking |
 | Design | Questions sharpen the idea into decisions. Work too big or too uncertain to settle in one go starts by mapping the open decisions | `/wayfinder`, `/grill-with-docs` |
-| Plan | Decisions become a written spec, a module map you agree on (for builds of four or more tickets), and tickets. With a map, ticket one is a walking skeleton: every module in place but empty, plus one end-to-end test | `/to-spec`, `/module-map`, `/to-tickets` |
-| Build | Agents build test first, one ticket at a time | `/implement-spec`, `/implement`, `/tdd` |
+| Plan | Decisions become a written spec, a module map you agree on (for builds of four or more tickets, or tickets that run in parallel), and tickets. With a map, ticket one is a walking skeleton: every module in place but empty, plus one end-to-end test | `/to-spec`, `/module-map`, `/to-tickets` |
+| Build | Agents build test first, one ticket at a time, or in parallel once a module map allows it | `/implement-spec`, `/implement`, `/tdd` |
 | Check | A fresh reviewer checks the change for spec compliance, coding standards, and bugs. Then the automated gates run. | `/review-against-spec`, `/code-review` |
 | Release | A version, and a changelog entry that says what to do | [Releasing](docs/releasing.md) |
 | Learn | Escapes are logged; a lesson becomes a check or a rule | `/retro` |
