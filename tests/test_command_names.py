@@ -2,6 +2,7 @@ import re
 import unittest
 from pathlib import Path
 
+from doc_pages import FRONT_AND_PAGES, text_of
 from quality_gates import qg
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +25,7 @@ def unreleased(changelog):
 
 
 def prose_files():
-    files = [(ROOT / "README.md", (ROOT / "README.md").read_text(encoding="utf-8"))]
+    files = [(path, text_of(path)) for path in FRONT_AND_PAGES]
     files.append((ROOT / "CHANGELOG.md", unreleased((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))))
     for folder in PROSE_FOLDERS:
         files += [(path, path.read_text(encoding="utf-8")) for path in sorted((ROOT / folder).rglob("*.md"))]
@@ -36,7 +37,7 @@ def unknown_commands(text, known):
 
 
 class CommandNames(unittest.TestCase):
-    def test_every_command_the_readme_skills_agents_and_unreleased_changelog_name_exists(self):
+    def test_every_command_the_readme_pages_skills_agents_and_unreleased_changelog_name_exists(self):
         known = real_commands()
         for path, text in prose_files():
             with self.subTest(path=str(path.relative_to(ROOT))):

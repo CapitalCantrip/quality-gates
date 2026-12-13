@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from doc_pages import FRONT_AND_PAGES
 from quality_gates import agent_docs, languages, setup_choices, skills_sync, status, tolerated
 from quality_gates import project_files as pf
 from quality_gates.errors import ToolError
@@ -138,7 +139,7 @@ class ProjectFiles(unittest.TestCase):
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "src/quality_gates/skills"
-DOCUMENTS = [ROOT / "README.md", *sorted((ROOT / "docs/adr").glob("*.md")), *sorted(SKILLS.rglob("*.md"))]
+DOCUMENTS = [*FRONT_AND_PAGES, *sorted((ROOT / "docs/adr").glob("*.md")), *sorted(SKILLS.rglob("*.md"))]
 TYPESCRIPT_SUFFIXES = languages.LANGUAGES["typescript"].suffixes
 
 
