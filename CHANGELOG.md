@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.18.0 — 2026-12-14
+
+**On bumping the pin,** do these in order; one pull request can carry them all.
+
+1. Reinstall with the new tag (the README's install line).
+2. Run `qg-skills` and commit `.claude/`. If it stops on a path it names, remove or rename it, or fix its permissions or encoding, and run it again.
+3. Run `qg-agent-docs --tracker <github|gitlab|local>` (`setup-standards` runs it too) and adopt or keep the change it prints for `docs/agents/triage-labels.md`.
+4. If a script of yours matches `Every reference file matches its tagged ADR section.`, or the `qg-skills` lines about a link or a folder at a hook path or a project agent with a shipped agent's name, switch it to the new wording its entry gives.
+5. Run `qg-references --check-text` again on any draft you keep, and reword what it now flags.
+
+`qg-skills` and `qg-agent-docs` check every path they will write before the first write and stop with exit 2 on an unsafe one. `qg-references --check-text` refuses a pointer phrase whatever whitespace splits it. The no-background hook also runs in a `claude --agent` session, and only in a trusted folder. Several skill and template sentences are reworded.
+
 - **`qg-references --check-text` refuses a pointer phrase split by a line break, a tab or several spaces (#383).** `this repo`, `this ADR`, `this note`, `see below`, `see above`, `(see below)`, `the text above`, `see Rejected`, `under Rejected` and a date after `on`, `since` and the like are refused whatever whitespace sits between their words. Each match prints on one line with single spaces, at the line where the phrase starts. On bumping the pin, reword any draft it now flags; there is nothing else to do.
 
 - **`qg status` and `qg-skills --check` stop with exit 2 on a skill folder they cannot open (#371).** With `.claude/skills/<name>` unreadable, both print `<path>: cannot be read: Permission denied` (`qg status: ` or `qg-skills: ` in front) and exit 2. Fix the folder's permissions and rerun; there is nothing to do on bumping the pin.
