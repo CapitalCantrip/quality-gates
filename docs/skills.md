@@ -1,6 +1,6 @@
 # Skills and commands
 
-This page lists every skill, agent and support command that ships with quality-gates, and how the working method is built from them. The [README](../README.md#the-working-method) shows where to start.
+This page lists every skill, agent and support command that ships with quality-gates, and how the working method is built from them. The [README](../README.md#from-idea-to-release-and-back) shows where to start.
 
 ## From idea to release
 
@@ -35,7 +35,7 @@ someone reading the code:
 
 ## The three layers
 
-The table of layers is in the [README](../README.md#the-working-method). Why it is shaped this way: [ADR-002](adr/archive/ADR-002-engineering-standards.md).
+The table of layers is in [three layers](../src/quality_gates/skills/standards/references/three-layers.md). Why it is shaped this way: [ADR-002](adr/archive/ADR-002-engineering-standards.md).
 
 A fourth layer, **Understanding**, is planned: a project map of the outcome and
 the key forks, a plain-words checkpoint at each stage boundary, fixed teaching
@@ -44,7 +44,7 @@ material, and a personal learning record kept outside the repo
 
 ## Workflow: size decides where to start
 
-The routes by size are in the [README](../README.md#the-working-method).
+The routes by size are in the [README](../README.md#from-idea-to-release-and-back).
 
 `/module-map` runs when the build will be four or more tickets or will run
 tickets in parallel ([Shaping a build](adr/shaping-a-build.md)).
