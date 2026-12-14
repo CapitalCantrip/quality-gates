@@ -87,8 +87,9 @@ file.
    (2026-11-25).
 
 10. **A new way to write a baseline goes through every existing baseline
-    rule, and its tests run those rules through it.** The rules hold for
-    every gate and every baseline a gate writes, a merged sibling's included:
+    rule, and its tests run those rules through it.** The rules hold, and its
+    tests run them, for every gate and every baseline a gate writes, a merged
+    sibling's included:
     - an unmeasured entry is kept;
     - an entry outside what the gate checks is kept;
     - an unreadable baseline stops the write.

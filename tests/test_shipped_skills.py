@@ -776,6 +776,13 @@ class ReviewRoundsRule(unittest.TestCase):
         self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
         self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
 
+    def test_coding_standards_rule_10_binds_its_tests_to_every_gate_and_every_baseline_a_gate_writes(self):
+        rule_10 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n10. ", 1)[1].split("\n12. ", 1)[0])
+        self.assertIn(
+            "The rules hold, and its tests run them, for every gate and every baseline a gate writes, a merged sibling's included:",
+            rule_10,
+        )
+
     def test_the_compendium_and_its_shipped_copy_block_a_changelog_readme_or_compendium_sentence_only_when_wrong_about_one_of_four_things(self):
         new = (
             "a changelog, readme or compendium sentence the branch adds or changes blocks only when it is wrong about an exit code, "
