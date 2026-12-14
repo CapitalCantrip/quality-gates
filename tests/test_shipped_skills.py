@@ -1314,7 +1314,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         step_8 = step_eight()
         self.assertIn(
             "The args also carry the doc-edit check below with **Fix briefs**' limit written out "
-            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does), since `code-review` reads only its args.",
+            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does).",
             step_8,
         )
         self.assertIn(
