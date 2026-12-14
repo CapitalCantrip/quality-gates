@@ -645,6 +645,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
+    "a doc edit a fix made outside the **Fix briefs** limit",
     "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
     "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
@@ -1309,6 +1310,14 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             section,
         )
         self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
+        step_7 = flat(agent_steps("reviewer.md")[6])
+        self.assertIn(
+            "Check each doc edit in the fix commits against the limit in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
+            "report as kind 1 any edit that no finding named and that no fix made false, apart from a CHANGELOG line *Fix briefs* calls for.",
+            step_7,
+        )
 
     def test_the_reviewer_feeds_links_folders_special_files_and_unreadable_paths_to_a_change_that_writes_into_a_project(self):
         step_5 = agent_steps("reviewer.md")[4]
