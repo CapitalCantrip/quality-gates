@@ -1305,7 +1305,8 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
             "(`CODING_STANDARDS.md` rule 13). The fixer lists any other doc change it thinks is needed in its report "
             "as a proposed change, and the orchestrator files it as an issue. "
-            "A re-check reports a doc edit outside these as kind 1.",
+            "A re-check reports any other doc edit as kind 1, except a CHANGELOG line the last sentence calls for. "
+            "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does.",
             rule,
         )
 
@@ -1313,6 +1314,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         section = fix_rounds_section("implementer.md")
         self.assertIn(
             "- **Edit a doc sentence only where a finding names it, or where your fix made it false.** "
+            "The one exception is a changelog line, which a fix that changes what a consumer sees or does needs. "
             "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
             section,
         )
@@ -1445,6 +1447,16 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         first, rest = rule.split(" The re-check", 1)
         self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
         self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+
+    def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_beside_the_doc_edit_limit(self):
+        text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn(
+            "It changes a doc sentence only where a finding names it or its fix made the sentence false, "
+            "apart from a CHANGELOG line that a fix changing what a consumer sees or does needs, "
+            "and lists any other doc change as a proposed change, which the orchestrator files.",
+            bullet,
+        )
 
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))

@@ -207,9 +207,10 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   and compares each sentence it moves clause by clause, and reports both;
   `/implement-spec`'s fix brief asks for that report and gives it to the
   re-check. It changes a doc sentence only where a finding names it or its fix
-  made the sentence false, and lists any other doc change as a proposed change,
-  which the orchestrator files. A ticket that changes a rule or a definition
-  runs the same term search. **Why:** on #278 two round-2 hard findings came
+  made the sentence false, apart from a CHANGELOG line that a fix changing what
+  a consumer sees or does needs, and lists any other doc change as a proposed
+  change, which the orchestrator files. A ticket that changes a rule or a
+  definition runs the same term search. **Why:** on #278 two round-2 hard findings came
   from round-1 fixes that changed half a sentence or narrowed a moved one;
   #312's two round-1 hard findings were sentences that still stated the changed
   rule and held its term (#346). On #393, round 2's only hard finding came from
