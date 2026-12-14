@@ -645,6 +645,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
+    "a doc edit a fix made outside the **Fix briefs** limit",
     "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
     "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
@@ -774,6 +775,13 @@ class ReviewRoundsRule(unittest.TestCase):
         rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
         self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
         self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
+
+    def test_coding_standards_rule_10_binds_its_tests_to_every_gate_and_every_baseline_a_gate_writes(self):
+        rule_10 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n10. ", 1)[1].split("\n12. ", 1)[0])
+        self.assertIn(
+            "The rules hold, and its tests run them, for every gate and every baseline a gate writes, a merged sibling's included:",
+            rule_10,
+        )
 
     def test_the_compendium_and_its_shipped_copy_block_a_changelog_readme_or_compendium_sentence_only_when_wrong_about_one_of_four_things(self):
         new = (
@@ -1291,6 +1299,56 @@ def fix_briefs_rule():
 
 
 class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
+        rule = fix_briefs_rule()
+        self.assertIn(
+            "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
+            "(`CODING_STANDARDS.md` rule 13). The fixer lists any other doc change it thinks is needed in its report "
+            "as a proposed change, and the orchestrator files it as an issue. "
+            "A re-check reports any other doc edit as kind 1, except a CHANGELOG line the last sentence calls for. "
+            "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does.",
+            rule,
+        )
+
+    def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "The args also carry the doc-edit check below with **Fix briefs**' limit written out "
+            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does).",
+            step_8,
+        )
+        self.assertIn(
+            "that each doc edit in the fix commits is one a finding named, one a fix made false, "
+            "or a CHANGELOG line **Fix briefs** calls for, and that the fixes brought in no new issue.",
+            step_8,
+        )
+
+    def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn(
+            "- **Edit a doc sentence only where a finding names it, or where your fix made it false.** "
+            "The one exception is a changelog line, which a fix that changes what a consumer sees or does needs. "
+            "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
+            section,
+        )
+        self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
+        step_7 = flat(agent_steps("reviewer.md")[6])
+        self.assertIn(
+            "Check each doc edit in the fix commits against the limit in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
+            "report as kind 1 any edit that no finding named and that no fix made false, apart from a CHANGELOG line *Fix briefs* calls for.",
+            step_7,
+        )
+
+    def test_the_reviewer_feeds_links_folders_special_files_and_unreadable_paths_to_a_change_that_writes_into_a_project(self):
+        step_5 = agent_steps("reviewer.md")[4]
+        self.assertIn(
+            "a link leading outside the project, one leading nowhere and one that loops; "
+            "a folder or special file where a file is expected; a file or folder the process cannot read or write;",
+            step_5,
+        )
+
     def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
@@ -1403,10 +1461,21 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
         self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
 
+    def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_beside_the_doc_edit_limit(self):
+        text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn(
+            "It changes a doc sentence only where a finding names it or its fix made the sentence false, "
+            "apart from a CHANGELOG line that a fix changing what a consumer sees or does needs, "
+            "and lists any other doc change as a proposed change, which the orchestrator files.",
+            bullet,
+        )
+
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round.**", 1)[1].split(" - **One implementer", 1)[0]
-        self.assertIn("gives it to the re-check. A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn("gives it to the re-check.", bullet)
+        self.assertIn("A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
         self.assertIn(
             "#312's two round-1 hard findings were sentences that still stated the changed rule and held its term (#346).",
             bullet,
@@ -1429,9 +1498,11 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             cells[0],
             "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
             "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
+            "and limits the fixer's doc edits to sentences a finding names or its fix made false, "
             "in a *Fix briefs* bullet of ours",
         )
-        self.assertTrue(cells[2].endswith("On #312 suggested wording pasted as the fix missed a second filing exception (#346)."))
+        self.assertIn("On #312 suggested wording pasted as the fix missed a second filing exception (#346).", cells[2])
+        self.assertTrue(cells[2].endswith("On #393 round 2's only hard finding came from a doc rewrite no finding asked for (#397)."))
 
 
 RULES_TO_WATCH = "**Rules to watch"
