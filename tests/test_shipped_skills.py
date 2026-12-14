@@ -1310,6 +1310,19 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             rule,
         )
 
+    def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
+        step_8 = step_eight()
+        self.assertIn(
+            "The args also carry the doc-edit check below with **Fix briefs**' limit written out "
+            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does), since `code-review` reads only its args.",
+            step_8,
+        )
+        self.assertIn(
+            "that each doc edit in the fix commits is one a finding named, one a fix made false, "
+            "or a CHANGELOG line **Fix briefs** calls for, and that the fixes brought in no new issue.",
+            step_8,
+        )
+
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn(
