@@ -238,12 +238,12 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   one unwrapped line, since the generator would still pass a wrapped phrase;
   refusing a line break but not a run of spaces, since a double space hides a
   phrase the same way.
-- **A shipped skill states a rule once and links to it elsewhere.** A rule
-  needed in several skills is tagged on its compendium page and linked from
-  each, and `qg-references` writes the block. An agent that needs a rule points
-  at the skill's sentence by path, as the reviewer does for *Review rounds*;
-  an agent that must hold the rule in its own file carries the skill's
-  sentence word for word, and a test names the files that hold it. **Why:** a
+- **A rule needed in several shipped files has one home.** A rule needed in
+  several skills is tagged on its compendium page and linked from each, and
+  `qg-references` writes the block. An agent points at the skill's sentence by
+  path, as the reviewer does for *Review rounds*; an agent that must hold the
+  rule in its own file carries the sentence word for word, and a test names
+  the files that hold it. **Why:** a
   limit stated in four places had a missing or stale sibling in three of four
   review rounds on #412 (#413). **Turned down:** inline markers around copies,
   which agents would read on every load; a second copy checker; extending

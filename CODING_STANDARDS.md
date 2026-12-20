@@ -127,10 +127,11 @@ file.
     sentence because it claimed more cases than the tests covered.
     Source: #393 retro (2026-12-08).
 
-15. **A sentence that says what another sentence already says is a link to
-    it, a word-for-word copy that a test names, or a new fact.** Search for
-    the existing sentence before you write one in a skill, an agent, a
-    compendium page or a doc. A reworded copy is not one of the three.
+15. **One home per sentence.** Before you write a sentence in a skill, an
+    agent, a compendium page or a doc, search for one that already says it.
+    Link to it; where the reader cannot follow a link, copy it word for word
+    and name the files that hold it in a test; write new prose only for a fact
+    no sentence holds.
     Reason: #412's review rounds each found a sentence that stated the
     doc-edit limit in other words, left stale beside the one that changed.
     Source: #412 retro (2026-12-20).
