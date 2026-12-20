@@ -133,7 +133,7 @@ file.
     and name the files that hold it in a test; write new prose only for a fact
     no sentence holds.
     Reason: #412's review rounds each found a sentence that stated the
-    doc-edit limit in other words, left stale beside the one that changed.
+    doc scope in other words, left stale beside the one that changed.
     Source: #412 retro (2026-12-20).
 
 ## Tests

@@ -51,7 +51,7 @@ Fix the problem each finding names, using any wording the brief suggests only as
 
 - **Search every term a finding names.** Search the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog. Decide each hit: *changed*, or *still true* with the reason. For a finding about an absolute claim ("must", "only", "blocks until"), also search the claim's action words (merge, file, fix), since a sentence can state the same rule without the term.
 - **Compare each sentence you move or restructure, clause by clause.** Set the old and new side by side and confirm each clause still covers the same cases; a half-changed sentence or a narrowed one is what the next round finds.
-- **Doc edits.** A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false (the `CODING_STANDARDS.md` rule that a fix makes every sentence about its behaviour true). The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does. List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.
+- **Doc edits.** A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false, and the fixer edits within it. A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does. List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.
 - **Commit each finding's fix on its own,** so one fix can be reverted without the others.
 
 ## Report (under 350 words, not counting the term-search and fix-round lists)

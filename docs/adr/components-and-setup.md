@@ -218,7 +218,7 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   it to review alone, which found these only a round later (#308); letting the
   fixer improve nearby docs while it is there, which is how that #393 finding
   got in. `implementer.md` carries the two sentences of `implement-spec`'s
-  *Fix briefs* that state the limit word for word, and a test fails when either
+  *Fix briefs* that state the doc scope word for word, and a test fails when either
   sentence differs between the two files.
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
