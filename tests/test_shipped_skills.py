@@ -1306,36 +1306,40 @@ def fix_briefs_rule():
     return flat(text.split("- **Fix briefs.** ", 1)[1].split("- **Hard failures.**", 1)[0])
 
 
+DOC_EDIT_LIMIT = (
+    "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
+    "(the `CODING_STANDARDS.md` rule that a fix makes every sentence about its behaviour true)."
+)
+DOC_EDIT_CHANGELOG = "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."
+
+
 class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_each_sentence_of_the_doc_edit_limit_is_held_word_for_word_by_the_fix_briefs_and_the_implementer_and_by_no_other_shipped_file(self):
+        shipped = [*SKILLS.rglob("*.md"), *AGENTS.glob("*.md")]
+        for sentence in (DOC_EDIT_LIMIT, DOC_EDIT_CHANGELOG):
+            holders = sorted(path.name for path in shipped if sentence in flat(path.read_text(encoding="utf-8")))
+            self.assertEqual(holders, ["SKILL.md", "implementer.md"], sentence)
+
     def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
         rule = fix_briefs_rule()
         self.assertIn(
             "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
             "(the `CODING_STANDARDS.md` rule that a fix makes every sentence about its behaviour true). The fixer lists any other doc change it thinks is needed in its report "
             "as a proposed change, and the orchestrator files it as an issue. "
-            "A re-check reports any other doc edit as kind 1, except a CHANGELOG line the last sentence calls for. "
+            "A re-check reports as kind 1 any doc edit these sentences do not allow. "
             "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does.",
             rule,
         )
 
     def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
         step_8 = step_eight()
-        self.assertIn(
-            "The args also carry the doc-edit check below with **Fix briefs**' limit written out "
-            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does).",
-            step_8,
-        )
-        self.assertIn(
-            "that each doc edit in the fix commits is one a finding named, one a fix made false, "
-            "or a CHANGELOG line **Fix briefs** calls for, and that the fixes brought in no new issue.",
-            step_8,
-        )
+        self.assertIn("The args also carry the doc-edit check below with **Fix briefs**' limit written out.", step_8)
+        self.assertIn("that each doc edit in the fix commits is one **Fix briefs** allows, and that the fixes brought in no new issue.", step_8)
 
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn(
-            "- **Edit a doc sentence only where a finding names it, or where your fix made it false.** "
-            "The one exception is a changelog line, which a fix that changes what a consumer sees or does needs. "
+            "- **Doc edits.** " + DOC_EDIT_LIMIT + " " + DOC_EDIT_CHANGELOG + " "
             "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
             section,
         )
@@ -1345,7 +1349,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         step_7 = flat(agent_steps("reviewer.md")[6])
         self.assertIn(
             "Check each doc edit in the fix commits against the limit in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
-            "report as kind 1 any edit that no finding named and that no fix made false, apart from a CHANGELOG line *Fix briefs* calls for.",
+            "report as kind 1 any edit it does not allow.",
             step_7,
         )
 
@@ -1428,7 +1432,8 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
-        self.assertNotIn("CHANGELOG", section)
+        search = section.split("- **Search every term a finding names.**", 1)[1].split("- **Compare each sentence", 1)[0]
+        self.assertNotIn("CHANGELOG", search)
 
     def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
         page = agent_page("implementer.md")
