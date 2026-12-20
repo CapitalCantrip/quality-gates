@@ -653,7 +653,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
-    "a doc edit a fix made outside the **Fix briefs** limit",
+    "a doc edit a fix made outside the **Fix briefs** doc scope",
     "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
     "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
@@ -752,7 +752,7 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_the_fix_briefs_bullet_ends_by_letting_the_fixer_change_the_changelog_only_when_a_consumer_sees_or_does_something_different(self):
         text = skill_text("implement-spec")
         fix_briefs = text.split("- **Fix briefs.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
-        self.assertTrue(fix_briefs.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+        self.assertTrue(fix_briefs.endswith("A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."))
 
     def test_the_reviewer_makes_a_sentence_with_no_such_line_hard_only_for_skill_agent_standards_glossary_or_the_four_things(self):
         step_6 = agent_steps("reviewer.md")[5]
@@ -1306,36 +1306,35 @@ def fix_briefs_rule():
     return flat(text.split("- **Fix briefs.** ", 1)[1].split("- **Hard failures.**", 1)[0])
 
 
+DOC_SCOPE = "A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false, and the fixer edits within it."
+DOC_SCOPE_CHANGELOG = "A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."
+
+
 class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_each_sentence_of_the_doc_scope_is_held_word_for_word_by_the_fix_briefs_and_the_implementer_and_by_no_other_shipped_file(self):
+        shipped = [*SKILLS.rglob("*.md"), *AGENTS.glob("*.md")]
+        for sentence in (DOC_SCOPE, DOC_SCOPE_CHANGELOG):
+            holders = sorted(path.name for path in shipped if sentence in flat(path.read_text(encoding="utf-8")))
+            self.assertEqual(holders, ["SKILL.md", "implementer.md"], sentence)
+
     def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
         rule = fix_briefs_rule()
         self.assertIn(
-            "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
-            "(the `CODING_STANDARDS.md` rule that a fix makes every sentence about its behaviour true). The fixer lists any other doc change it thinks is needed in its report "
+            DOC_SCOPE + " The fixer lists any other doc change it thinks is needed in its report "
             "as a proposed change, and the orchestrator files it as an issue. "
-            "A re-check reports any other doc edit as kind 1, except a CHANGELOG line the last sentence calls for. "
-            "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does.",
+            "A re-check reports as kind 1 any doc edit outside the doc scope. " + DOC_SCOPE_CHANGELOG,
             rule,
         )
 
     def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
         step_8 = step_eight()
-        self.assertIn(
-            "The args also carry the doc-edit check below with **Fix briefs**' limit written out "
-            "(a CHANGELOG line counts only when a fix changes what a consumer sees or does).",
-            step_8,
-        )
-        self.assertIn(
-            "that each doc edit in the fix commits is one a finding named, one a fix made false, "
-            "or a CHANGELOG line **Fix briefs** calls for, and that the fixes brought in no new issue.",
-            step_8,
-        )
+        self.assertIn("The args also carry the doc-edit check below with the **Fix briefs** doc scope written out.", step_8)
+        self.assertIn("that each doc edit in the fix commits is one inside the **Fix briefs** doc scope, and that the fixes brought in no new issue.", step_8)
 
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn(
-            "- **Edit a doc sentence only where a finding names it, or where your fix made it false.** "
-            "The one exception is a changelog line, which a fix that changes what a consumer sees or does needs. "
+            "- **Doc edits.** " + DOC_SCOPE + " " + DOC_SCOPE_CHANGELOG + " "
             "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
             section,
         )
@@ -1344,8 +1343,8 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
         step_7 = flat(agent_steps("reviewer.md")[6])
         self.assertIn(
-            "Check each doc edit in the fix commits against the limit in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
-            "report as kind 1 any edit that no finding named and that no fix made false, apart from a CHANGELOG line *Fix briefs* calls for.",
+            "Check each doc edit in the fix commits against the doc scope in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
+            "report as kind 1 any edit outside it.",
             step_7,
         )
 
@@ -1428,7 +1427,8 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
-        self.assertNotIn("CHANGELOG", section)
+        search = section.split("- **Search every term a finding names.**", 1)[1].split("- **Compare each sentence", 1)[0]
+        self.assertNotIn("CHANGELOG", search)
 
     def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
         page = agent_page("implementer.md")
@@ -1467,7 +1467,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         )
         first, rest = rule.split(" The re-check", 1)
         self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
-        self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+        self.assertTrue(rest.endswith("A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."))
 
     def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_beside_the_doc_edit_limit(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
