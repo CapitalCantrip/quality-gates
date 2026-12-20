@@ -241,9 +241,9 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
 - **A rule needed in several shipped files has one home.** A rule needed in
   several skills is tagged on its compendium page and linked from each, and
   `qg-references` writes the block. An agent points at the skill's sentence by
-  path, as the reviewer does for *Review rounds*; an agent that must hold the
-  rule in its own file carries the sentence word for word, and a test names
-  the files that hold it. **Why:** a
+  path, as the reviewer does for *Review rounds*. A skill or agent that must
+  hold the rule in its own file, and the compendium page that records it,
+  carry the sentence word for word, and a test names every holder. **Why:** a
   limit stated in four places had a missing or stale sibling in three of four
   review rounds on #412 (#413). **Turned down:** inline markers around copies,
   which agents would read on every load; a second copy checker; extending

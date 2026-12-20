@@ -227,10 +227,7 @@ keeps its own count.
 _Avoid_: pass, iteration, cycle
 
 **Doc scope**:
-The doc sentences a fix may change: those a finding names and those the fix
-made false, plus a CHANGELOG line when the fix changes what a consumer sees or
-does. `implement-spec` *Fix briefs* states it; the fixer lists any other doc
-change in its report, and a re-check reports an edit outside it as kind 1.
+The doc sentences a fix may change. `implement-spec` *Fix briefs* defines it.
 _Avoid_: doc-edit limit
 
 **Hard finding**:
