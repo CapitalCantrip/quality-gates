@@ -84,6 +84,7 @@ BARE_PIP3_INSTALL = "pip3 install"
 ADR_DIR = ROOT / "docs/adr"
 ADR_MENTION = re.compile(r"\bADR-\d{3}\b")
 ADR_FILE = re.compile(r"ADR-\d{3}-[a-z]")
+CITED_BY_NUMBER = re.compile(r'(?<!")\b[Rr]ules? \d+')
 CITED_BY_DATE = re.compile(r"ADR-001's 20\d\d-\d\d-\d\d addendum")
 
 
@@ -120,6 +121,13 @@ class ScanSkillsLinkTheirRules(unittest.TestCase):
     def test_the_readme_and_its_pages_cite_no_adr_addendum_by_its_date(self):
         for path in FRONT_AND_PAGES:
             self.assertIsNone(CITED_BY_DATE.search(flat(text_of(path))), path.name)
+
+
+class ShippedFilesCiteNoRuleByNumber(unittest.TestCase):
+    def test_no_shipped_skill_or_agent_cites_a_coding_standards_rule_by_its_number_outside_a_quoted_example(self):
+        shipped = list(SKILLS.rglob("*.md")) + list((SKILLS.parent / "agents").glob("*.md"))
+        for path in shipped:
+            self.assertIsNone(CITED_BY_NUMBER.search(flat(path.read_text(encoding="utf-8"))), path.name)
 
 
 class TheCrapSkillInstallsThePinnedCoverage(unittest.TestCase):
@@ -1303,7 +1311,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         rule = fix_briefs_rule()
         self.assertIn(
             "A fix changes a doc sentence only where a finding names it, or where the fix made the sentence false "
-            "(`CODING_STANDARDS.md` rule 13). The fixer lists any other doc change it thinks is needed in its report "
+            "(the `CODING_STANDARDS.md` rule that a fix makes every sentence about its behaviour true). The fixer lists any other doc change it thinks is needed in its report "
             "as a proposed change, and the orchestrator files it as an issue. "
             "A re-check reports any other doc edit as kind 1, except a CHANGELOG line the last sentence calls for. "
             "The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does.",
