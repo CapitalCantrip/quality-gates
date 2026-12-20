@@ -127,6 +127,14 @@ file.
     sentence because it claimed more cases than the tests covered.
     Source: #393 retro (2026-12-08).
 
+15. **A sentence that says what another sentence already says is a link to
+    it, a word-for-word copy that a test names, or a new fact.** Search for
+    the existing sentence before you write one in a skill, an agent, a
+    compendium page or a doc. A reworded copy is not one of the three.
+    Reason: #412's review rounds each found a sentence that stated the
+    doc-edit limit in other words, left stale beside the one that changed.
+    Source: #412 retro (2026-12-20).
+
 ## Tests
 
 7. **A derived view is tested against its source by ID.**
