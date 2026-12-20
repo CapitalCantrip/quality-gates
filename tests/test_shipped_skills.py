@@ -1310,7 +1310,7 @@ def fix_briefs_rule():
     return flat(text.split("- **Fix briefs.** ", 1)[1].split("- **Hard failures.**", 1)[0])
 
 
-DOC_SCOPE = "A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false, and the fixer edits within it."
+DOC_SCOPE = "A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false."
 DOC_SCOPE_CHANGELOG = "A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."
 
 
@@ -1472,15 +1472,12 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
         self.assertTrue(rest.endswith("A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."))
 
-    def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_beside_the_doc_edit_limit(self):
+    def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_to_the_doc_scope(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
         bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
-        self.assertIn(
-            "It changes a doc sentence only where a finding names it or its fix made the sentence false, "
-            "apart from a CHANGELOG line that a fix changing what a consumer sees or does needs, "
-            "and lists any other doc change as a proposed change, which the orchestrator files.",
-            bullet,
-        )
+        self.assertIn(DOC_SCOPE, bullet)
+        self.assertIn(DOC_SCOPE_CHANGELOG, bullet)
+        self.assertIn("The implementer lists any other doc change as a proposed change, which the orchestrator files.", bullet)
 
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))

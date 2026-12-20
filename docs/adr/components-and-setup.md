@@ -206,20 +206,22 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   docs a finding or its fix touches.** It searches every term a finding names
   and compares each sentence it moves clause by clause, and reports both;
   `/implement-spec`'s fix brief asks for that report and gives it to the
-  re-check. It changes a doc sentence only where a finding names it or its fix
-  made the sentence false, apart from a CHANGELOG line that a fix changing what
-  a consumer sees or does needs, and lists any other doc change as a proposed
-  change, which the orchestrator files. A ticket that changes a rule or a
+  re-check. A fix's **doc scope** is the doc sentences a finding names and the
+  ones the fix made false. A CHANGELOG line
+  joins the doc scope only when a fix changes what a consumer sees or does. The
+  implementer lists any other doc change as a proposed change, which the
+  orchestrator files. A ticket that changes a rule or a
   definition runs the same term search. **Why:** on #278 two round-2 hard findings came
   from round-1 fixes that changed half a sentence or narrowed a moved one;
   #312's two round-1 hard findings were sentences that still stated the changed
   rule and held its term (#346). On #393, round 2's only hard finding came from
-  a doc rewrite no finding asked for (commit c9be231). **Turned down:** leaving
+  a doc rewrite no finding asked for (commit c9be231). The two doc scope
+  sentences sit word for word here, in `implement-spec`'s *Fix briefs* and in
+  `implementer.md`, and a test fails when any copy differs, because a shipped
+  agent follows no link into this page (#413). **Turned down:** leaving
   it to review alone, which found these only a round later (#308); letting the
   fixer improve nearby docs while it is there, which is how that #393 finding
-  got in. `implementer.md` carries the two sentences of `implement-spec`'s
-  *Fix briefs* that state the doc scope word for word, and a test fails when either
-  sentence differs between the two files.
+  got in.
 - **One implementer, model passed per spawn.** It runs on Sonnet 5.5 at high
   effort; the orchestrator passes Opus 5.5 at medium effort for a skeleton
   ticket and for a ticket that changes an interface or the wiring. The

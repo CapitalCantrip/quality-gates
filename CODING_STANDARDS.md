@@ -127,11 +127,13 @@ file.
     sentence because it claimed more cases than the tests covered.
     Source: #393 retro (2026-12-08).
 
-15. **One home per sentence.** Before you write a sentence in a skill, an
-    agent, a compendium page or a doc, search for one that already says it.
-    Link to it; where the reader cannot follow a link, copy it word for word
+15. **One home per sentence.** Before you write a sentence that states a
+    current rule in a skill, an agent, `CODING_STANDARDS.md`, GLOSSARY or a
+    compendium or docs page, search for one that already says it. Link to it;
+    where an agent must hold the rule in its own file, copy it word for word
     and name the files that hold it in a test; write new prose only for a fact
-    no sentence holds.
+    no sentence holds. A CHANGELOG entry or decision-log line records a
+    change, and rule 13 keeps an unreleased one true.
     Reason: three of #412's four review rounds found a statement of the doc
     scope missing, or left stale beside the one that changed.
     Source: #412 retro (2026-12-20).
