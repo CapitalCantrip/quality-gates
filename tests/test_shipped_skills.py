@@ -84,7 +84,8 @@ BARE_PIP3_INSTALL = "pip3 install"
 ADR_DIR = ROOT / "docs/adr"
 ADR_MENTION = re.compile(r"\bADR-\d{3}\b")
 ADR_FILE = re.compile(r"ADR-\d{3}-[a-z]")
-CITED_BY_NUMBER = re.compile(r'(?<!")\b[Rr]ules? \d+')
+CITED_BY_NUMBER = re.compile(r"\b[Rr]ules? \d+")
+QUOTED_NUMBER_EXAMPLES = ('"rule 12"', '"rules 2, 3 and 13"')
 CITED_BY_DATE = re.compile(r"ADR-001's 20\d\d-\d\d-\d\d addendum")
 
 
@@ -127,7 +128,10 @@ class ShippedFilesCiteNoRuleByNumber(unittest.TestCase):
     def test_no_shipped_skill_or_agent_cites_a_coding_standards_rule_by_its_number_outside_a_quoted_example(self):
         shipped = list(SKILLS.rglob("*.md")) + list((SKILLS.parent / "agents").glob("*.md"))
         for path in shipped:
-            self.assertIsNone(CITED_BY_NUMBER.search(flat(path.read_text(encoding="utf-8"))), path.name)
+            text = flat(path.read_text(encoding="utf-8"))
+            for example in QUOTED_NUMBER_EXAMPLES:
+                text = text.replace(example, "")
+            self.assertIsNone(CITED_BY_NUMBER.search(text), path.name)
 
 
 class TheCrapSkillInstallsThePinnedCoverage(unittest.TestCase):
@@ -1314,8 +1318,8 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_each_sentence_of_the_doc_scope_is_held_word_for_word_by_the_fix_briefs_and_the_implementer_and_by_no_other_shipped_file(self):
         shipped = [*SKILLS.rglob("*.md"), *AGENTS.glob("*.md")]
         for sentence in (DOC_SCOPE, DOC_SCOPE_CHANGELOG):
-            holders = sorted(path.name for path in shipped if sentence in flat(path.read_text(encoding="utf-8")))
-            self.assertEqual(holders, ["SKILL.md", "implementer.md"], sentence)
+            holders = sorted(path.relative_to(SKILLS.parent).as_posix() for path in shipped if sentence in flat(path.read_text(encoding="utf-8")))
+            self.assertEqual(holders, ["agents/implementer.md", "skills/implement-spec/SKILL.md"], sentence)
 
     def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
         rule = fix_briefs_rule()
@@ -1328,13 +1332,13 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
         step_8 = step_eight()
-        self.assertIn("The args also carry the doc-edit check below with the **Fix briefs** doc scope written out.", step_8)
+        self.assertIn("The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.", step_8)
         self.assertIn("that each doc edit in the fix commits is one inside the **Fix briefs** doc scope, and that the fixes brought in no new issue.", step_8)
 
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn(
-            "- **Doc edits.** " + DOC_SCOPE + " " + DOC_SCOPE_CHANGELOG + " "
+            "- **Edit docs only inside the doc scope.** " + DOC_SCOPE + " " + DOC_SCOPE_CHANGELOG + " "
             "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
             section,
         )
@@ -1427,8 +1431,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
-        search = section.split("- **Search every term a finding names.**", 1)[1].split("- **Compare each sentence", 1)[0]
-        self.assertNotIn("CHANGELOG", search)
+        self.assertNotIn("CHANGELOG", section.replace(DOC_SCOPE_CHANGELOG, ""))
 
     def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
         page = agent_page("implementer.md")
