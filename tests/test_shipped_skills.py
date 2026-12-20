@@ -85,7 +85,11 @@ ADR_DIR = ROOT / "docs/adr"
 ADR_MENTION = re.compile(r"\bADR-\d{3}\b")
 ADR_FILE = re.compile(r"ADR-\d{3}-[a-z]")
 CITED_BY_NUMBER = re.compile(r"\b[Rr]ules? \d+")
-QUOTED_NUMBER_EXAMPLES = ('"rule 12"', '"rules 2, 3 and 13"')
+QUOTED_NUMBER_EXAMPLES = {
+    "agents/reviewer.md": '"rule 12"',
+    "skills/standards/review-checks.md": '"rule 12"',
+    "skills/to-tickets/SKILL.md": '"rules 2, 3 and 13"',
+}
 CITED_BY_DATE = re.compile(r"ADR-001's 20\d\d-\d\d-\d\d addendum")
 
 
@@ -129,7 +133,8 @@ class ShippedFilesCiteNoRuleByNumber(unittest.TestCase):
         shipped = list(SKILLS.rglob("*.md")) + list((SKILLS.parent / "agents").glob("*.md"))
         for path in shipped:
             text = flat(path.read_text(encoding="utf-8"))
-            for example in QUOTED_NUMBER_EXAMPLES:
+            example = QUOTED_NUMBER_EXAMPLES.get(path.relative_to(SKILLS.parent).as_posix())
+            if example:
                 text = text.replace(example, "")
             self.assertIsNone(CITED_BY_NUMBER.search(text), path.name)
 
@@ -1312,20 +1317,27 @@ def fix_briefs_rule():
 
 DOC_SCOPE = "A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false."
 DOC_SCOPE_CHANGELOG = "A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."
+DOC_SCOPE_PROPOSED = "The fixer lists any other doc change it thinks is needed in its report as a proposed change, and the orchestrator files it as an issue."
+FIX_BRIEFS = "src/quality_gates/skills/implement-spec/SKILL.md"
+IMPLEMENTER = "src/quality_gates/agents/implementer.md"
+COMPENDIUM_PAGE = "docs/adr/components-and-setup.md"
+
+
+def files_holding(sentence):
+    paths = [*(ROOT / "src").rglob("*.md"), *ADR_DIR.glob("*.md"), *ROOT.glob("*.md")]
+    return sorted(path.relative_to(ROOT).as_posix() for path in paths if sentence in flat(path.read_text(encoding="utf-8")))
 
 
 class TheImplementerChecksItsFixes(unittest.TestCase):
-    def test_each_sentence_of_the_doc_scope_is_held_word_for_word_by_the_fix_briefs_and_the_implementer_and_by_no_other_shipped_file(self):
-        shipped = [*SKILLS.rglob("*.md"), *AGENTS.glob("*.md")]
-        for sentence in (DOC_SCOPE, DOC_SCOPE_CHANGELOG):
-            holders = sorted(path.relative_to(SKILLS.parent).as_posix() for path in shipped if sentence in flat(path.read_text(encoding="utf-8")))
-            self.assertEqual(holders, ["agents/implementer.md", "skills/implement-spec/SKILL.md"], sentence)
+    def test_each_doc_scope_sentence_is_held_word_for_word_by_exactly_its_named_files_in_the_repo(self):
+        self.assertEqual(files_holding(DOC_SCOPE), sorted([COMPENDIUM_PAGE, IMPLEMENTER, FIX_BRIEFS]))
+        self.assertEqual(files_holding(DOC_SCOPE_CHANGELOG), sorted([COMPENDIUM_PAGE, IMPLEMENTER, FIX_BRIEFS]))
+        self.assertEqual(files_holding(DOC_SCOPE_PROPOSED), sorted([COMPENDIUM_PAGE, FIX_BRIEFS]))
 
     def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
         rule = fix_briefs_rule()
         self.assertIn(
-            DOC_SCOPE + " The fixer lists any other doc change it thinks is needed in its report "
-            "as a proposed change, and the orchestrator files it as an issue. "
+            DOC_SCOPE + " " + DOC_SCOPE_PROPOSED + " "
             "A re-check reports as kind 1 any doc edit outside the doc scope. " + DOC_SCOPE_CHANGELOG,
             rule,
         )
@@ -1431,7 +1443,13 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
-        self.assertNotIn("CHANGELOG", section.replace(DOC_SCOPE_CHANGELOG, ""))
+
+    def test_the_fix_rounds_name_a_changelog_only_in_the_search_bullet_and_the_doc_scope_sentence(self):
+        section = fix_rounds_section("implementer.md").replace(DOC_SCOPE_CHANGELOG, "")
+        bullets = section.split(" - **")
+        outside_the_search = [bullet for bullet in bullets if not bullet.startswith("Search every term")]
+        self.assertEqual(len(outside_the_search), len(bullets) - 1)
+        self.assertNotIn("changelog", " ".join(outside_the_search).lower())
 
     def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
         page = agent_page("implementer.md")
@@ -1477,7 +1495,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
         self.assertIn(DOC_SCOPE, bullet)
         self.assertIn(DOC_SCOPE_CHANGELOG, bullet)
-        self.assertIn("The implementer lists any other doc change as a proposed change, which the orchestrator files.", bullet)
+        self.assertIn(DOC_SCOPE_PROPOSED, bullet)
 
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))

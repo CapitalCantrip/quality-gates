@@ -207,17 +207,18 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   and compares each sentence it moves clause by clause, and reports both;
   `/implement-spec`'s fix brief asks for that report and gives it to the
   re-check. A fix's **doc scope** is the doc sentences a finding names and the
-  ones the fix made false. A CHANGELOG line
-  joins the doc scope only when a fix changes what a consumer sees or does. The
-  implementer lists any other doc change as a proposed change, which the
-  orchestrator files. A ticket that changes a rule or a
+  ones the fix made false. The fixer lists any other doc change it thinks is
+  needed in its report as a proposed change, and the orchestrator files it as an
+  issue. A CHANGELOG line
+  joins the doc scope only when a fix changes what a consumer sees or does. A ticket that changes a rule or a
   definition runs the same term search. **Why:** on #278 two round-2 hard findings came
   from round-1 fixes that changed half a sentence or narrowed a moved one;
   #312's two round-1 hard findings were sentences that still stated the changed
   rule and held its term (#346). On #393, round 2's only hard finding came from
   a doc rewrite no finding asked for (commit c9be231). The two doc scope
   sentences sit word for word here, in `implement-spec`'s *Fix briefs* and in
-  `implementer.md`, and a test fails when any copy differs, because a shipped
+  `implementer.md`, and the proposed-change sentence sits word for word here
+  and in *Fix briefs*; a test fails when any copy differs, because a shipped
   agent follows no link into this page (#413). **Turned down:** leaving
   it to review alone, which found these only a round later (#308); letting the
   fixer improve nearby docs while it is there, which is how that #393 finding
