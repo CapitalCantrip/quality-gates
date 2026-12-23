@@ -47,6 +47,7 @@ class Sources:
         self.templates = root / "templates"
         self.write(self.skills / "crap" / "SKILL.md", "crap v1\n")
         self.write(self.skills / "crap" / "references" / "list.md", "list v1\n")
+        self.write(self.skills / "tidy" / "SKILL.md", "tidy v1\n")
         for name in ("stage_guard.py", "no_background.py"):
             self.write(self.hooks / name, f"{name} v1\n")
         self.write(self.agents / "reviewer.md", "reviewer v1\n")
@@ -123,6 +124,30 @@ def link_to_the_same_outside(path, outside):
 def dangling_link_outside(path, outside):
     remove(path)
     path.symlink_to(outside / "new")
+
+
+def link_into_a_locked_folder(path, outside):
+    (outside / "locked").mkdir()
+    path.rename(outside / "locked" / "theirs")
+    path.symlink_to(outside / "locked" / "theirs")
+    (outside / "locked").chmod(0)
+
+
+def link_to_a_locked_folder(path, outside):
+    remove(path)
+    (outside / "locked").mkdir()
+    path.symlink_to(outside / "locked")
+    (outside / "locked").chmod(0)
+
+
+def link_to_a_folder_holding_a_locked_one(path, outside):
+    link_to_the_same_outside(path, outside)
+    (outside / "theirs" / "locked").mkdir()
+    (outside / "theirs" / "locked").chmod(0)
+
+
+def names_only(path, outside):
+    path.chmod(0o444)
 
 
 def dangling_link_inside(path, outside):
@@ -579,6 +604,32 @@ class QgSkillsOddForms(OddFormCase):
                 code, out, err = self.run_command(SKILLS, "--check")
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn(f"{path}: cannot be read: Permission denied", err)
+
+    @NEEDS_PERMISSIONS
+    def test_check_gives_the_line_a_sync_gives_for_each_path_a_permission_keeps_it_from(self):
+        both = {"no permissions": no_permissions, "link into a locked folder": link_into_a_locked_folder,
+                "link to a locked folder": link_to_a_locked_folder}
+        folders = {**both, "names only": names_only,
+                   "link to a folder holding a locked one": link_to_a_folder_holding_a_locked_one}
+        for forms, paths in ((both, SKILLS.files), (folders, SKILLS.folders)):
+            for label, form in forms.items():
+                for path in paths:
+                    with self.subTest(form=label, path=path):
+                        self.installed(SKILLS)
+                        form(self.repo / path, self.outside)
+                        checked = self.run_command(SKILLS, "--check")
+                        self.assertEqual(checked, self.run_command(SKILLS))
+                        self.assertEqual(checked[:2], (2, ""))
+
+    @NEEDS_PERMISSIONS
+    def test_a_shipped_agent_that_links_into_a_locked_folder_is_named_once_when_the_shipped_list_is_missing(self):
+        for flags in ((), ("--check",)):
+            with self.subTest(flags):
+                self.installed(SKILLS)
+                (self.repo / ".claude/agents/.shipped-by-quality-gates").unlink()
+                link_into_a_locked_folder(self.repo / ".claude/agents/reviewer.md", self.outside)
+                err = self.run_command(SKILLS, *flags)[2]
+                self.assertEqual(err.count("reviewer.md"), 1, err)
 
     @NEEDS_PERMISSIONS
     def test_check_passes_on_an_installed_project_that_cannot_be_written(self):

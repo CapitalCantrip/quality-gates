@@ -434,16 +434,17 @@ def claims_shipped_name(path, name, source):
     return path.name != agent_file(Path(), name).name or not same_bytes(path, agent_file(source, name))
 
 
-def clashes_in(dest, source, listed, names):
+def clashes_in(dest, source, passed_over, names):
     found = []
-    for path in agent_files_in(dest, besides={agent_file(Path(), name).name for name in listed}):
+    for path in agent_files_in(dest, besides={agent_file(Path(), name).name for name in passed_over}):
         claimed = sorted({path.stem.lower(), declared_name(path)} & names)
         found += [(path, name) for name in claimed if claims_shipped_name(path, name, source)]
     return found
 
 
-def clashing_files(dest, source):
-    return sorted({path for path, _ in clashes_in(dest, source, shipped_agents(dest), set(agent_names(source)))})
+def clashing_files(dest, source, already_named=frozenset()):
+    passed_over = shipped_agents(dest) | already_named
+    return sorted({path for path, _ in clashes_in(dest, source, passed_over, set(agent_names(source)))})
 
 
 @dataclass(frozen=True)
@@ -602,9 +603,15 @@ def read_or_problem(reads, *args):
         return (), Problem(str(error), PERMISSIONS_OR_ENCODING)
 
 
-def agent_clash_problems(preflight, folder, source=AGENTS_SOURCE):
-    clashing, problem = read_or_problem(clashing_files, preflight.root / folder, source)
-    return [problem, *(Problem(f"{preflight.shown(folder / path.name)} is the project's own agent, with the name of an agent "
+def clashing_agents(preflight, installed, blocked):
+    already_named = {name for name in agent_names(installed.agents_source)
+                     if blocked[agent_file(installed.agents, name)]}
+    return read_or_problem(clashing_files, preflight.root / installed.agents, installed.agents_source, already_named)
+
+
+def agent_clash_problems(preflight, installed, blocked):
+    clashing, problem = clashing_agents(preflight, installed, blocked)
+    return [problem, *(Problem(f"{preflight.shown(installed.agents / path.name)} is the project's own agent, with the name of an agent "
                     "quality-gates ships") for path in clashing)]
 
 
@@ -714,27 +721,31 @@ def agents_to_remove(preflight, installed):
             for name in agents_no_longer_shipped(preflight.root / installed.agents, installed.agents_source)]
 
 
-def agent_problems(preflight, installed):
+def agent_problems(preflight, installed, blocked):
     leaving = agents_to_remove(preflight, installed)
-    return [*agent_clash_problems(preflight, installed.agents, installed.agents_source),
+    return [*agent_clash_problems(preflight, installed, blocked),
             *(removal_problem(preflight, name) for name in leaving),
             folder_write_problem(preflight, installed.agents) if leaving else None]
+
+
+def skill_read_problems(preflight, installed, blocked):
+    already_named = {name.parts[0] for name in installed.skill_files if blocked[installed.skills / name]}
+    return [read_or_problem(files_under, preflight.root / installed.skills / skill)[1]
+            for skill in sorted({name.parts[0] for name in installed.skill_files} - already_named)]
 
 
 def content_problems(preflight, installed, blocked):
     found = [] if blocked[installed.settings] else [settings_content_problem(preflight, installed.settings)]
     if not blocked[installed.shipped_list]:
         found += [removal_problem(preflight, name) for name in agents_to_remove(preflight, installed)]
-        found.append(read_or_problem(clashing_files, preflight.root / installed.agents, installed.agents_source)[1])
-    found += [read_or_problem(files_under, preflight.root / installed.skills / skill)[1]
-              for skill in sorted({name.parts[0] for name in installed.skill_files})]
-    return found + skill_folder_problems(preflight, installed, writes=False)
+        found.append(clashing_agents(preflight, installed, blocked)[1])
+    return found + skill_read_problems(preflight, installed, blocked) + skill_folder_problems(preflight, installed, writes=False)
 
 
 def write_problems(preflight, installed, blocked):
     found = [write_problem(preflight, name) for name in installed.rewritten if not blocked[name]]
     found += [] if blocked[installed.settings] else [settings_problem(preflight, installed.settings)]
-    found += [] if blocked[installed.shipped_list] else agent_problems(preflight, installed)
+    found += [] if blocked[installed.shipped_list] else agent_problems(preflight, installed, blocked)
     return found + skill_folder_problems(preflight, installed)
 
 
