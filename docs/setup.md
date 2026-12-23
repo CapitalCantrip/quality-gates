@@ -371,21 +371,32 @@ line, like any other tool error.
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
   those; a project agent with a shipped agent's name, as its filename or its
   frontmatter `name:`, stops it with exit 2
-  before anything changes, and so does a link, or anything that is not a
-  folder, at `.claude`, `.claude/skills`, `.claude/agents` or `.claude/hooks`;
-  anything but a regular file, spelled as shipped, at a hook path; a folder or
-  special file at `.claude/settings.json` (a link to one included), or a
-  `.claude/settings.json` it has no permission to read (a link there to a
-  regular file, or one that leads nowhere or loops, is not checked yet,
-  #394); and an instruction file (`CLAUDE.md`,
-  or `AGENTS.md` when that is the one present) that is a link leading outside
-  the project or nowhere, is not a regular file, cannot be read, is not UTF-8
-  text, or cannot be written when it needs the asking-rule line.
+  before anything changes. So does each of these, all named in one line on
+  stderr:
+  - at `.claude`, `.claude/skills`, `.claude/agents`, `.claude/hooks` or a
+    shipped skill's folder: a link, or anything that is not a folder;
+  - at a hook, a shipped agent, `.claude/settings.json` or
+    `.claude/agents/.shipped-by-quality-gates`: a link, wherever it leads, or
+    anything that is not a regular file;
+  - one of those names spelled in another case on disk;
+  - a file or folder there it cannot read, or cannot write when the run would
+    change it;
+  - a `.claude/settings.json` that is not UTF-8, not valid JSON, or has the
+    wrong layout;
+  - an instruction file (`CLAUDE.md`, or `AGENTS.md` when that is the one
+    present) that is a link leading outside the project, nowhere or in a loop,
+    is not a regular file, cannot be read, is not UTF-8 text, or cannot be
+    written when it needs the asking-rule line. A link to a file inside the
+    project is written through.
+
   `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
-  file problems, with its own block in place of the asking-rule line.
-  `qg-skills --check` exits 1 if any copy differs from
-  the installed version, and 2 when it has no permission to open a skill folder, and `/setup-standards` adds a test that runs it, so CI
-  catches a stale copy.
+  file problems, with its own block in place of the asking-rule line. For a doc
+  file with one of these problems it prints `not written; <problem>`, writes
+  the other files and exits 0.
+  `qg-skills --check` exits 1 if any copy differs from the installed version,
+  and 2 on a path it cannot read or that is a link, a folder or a special
+  file where `qg-skills` would refuse one; it does not check write permission.
+  `/setup-standards` adds a test that runs it, so CI catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and
   `git commit -a`.

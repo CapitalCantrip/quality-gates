@@ -32,8 +32,9 @@ file.
    form.** A fix for a review finding gets the same tests. The odd forms:
    - **the name:** one that differs only in case, and every other way the tool
      names the same thing (for example an agent's header `name:`);
-   - **the path:** one containing a folder separator or `..`, and a link
-     leading outside the project, leading nowhere or looping;
+   - **the path:** one containing a folder separator or `..`, a link leading
+     outside the project, leading nowhere or looping, and every other spelling
+     of the same path;
    - **what is there:** a folder or special file where a file is expected, or
      a file or folder the process cannot read or write;
    - **the content:** unreadable bytes, or valid syntax with the wrong layout.

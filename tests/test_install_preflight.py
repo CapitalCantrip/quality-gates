@@ -217,7 +217,8 @@ class QgSkillsPreflight(ProjectCase):
 
     def test_sync_refuses_a_settings_json_that_is_a_folder_and_writes_no_hooks(self):
         (self.claude / "settings.json").mkdir(parents=True)
-        self.assert_sync_refuses_and_changes_nothing(self.claude / "settings.json")
+        self.assert_sync_refuses_and_changes_nothing(
+            f"{self.claude / 'settings.json'} is a folder, not a regular file")
 
     @NEEDS_PERMISSIONS
     def test_sync_refuses_a_read_only_claude_md_that_needs_the_asking_rule_line(self):
@@ -274,7 +275,7 @@ class QgSkillsOnLockedSkillFolder(ProjectCase):
         code, out, err = run_skills(["--dest", str(self.dest), "--check"])
         self.assertEqual(snapshot(self.tmp), before)
         self.assertEqual(code, 2, out + err)
-        self.assertRegex(err, r"^qg-skills: .*skills/standards: cannot be read: Permission denied\n$")
+        self.assertRegex(err, r"^qg-skills: .*skills/standards: cannot be read: Permission denied\. Nothing was changed\..*\n$")
         self.assertNotIn("missing", out)
 
     @NEEDS_PERMISSIONS
@@ -307,7 +308,7 @@ class QgAgentDocsPreflight(ProjectCase):
     def assert_docs_refuses_and_changes_nothing(self, *paths):
         before = snapshot(self.tmp)
         code, out, err = self.run_docs()
-        self.assert_refusal(code, err, *paths)
+        self.assert_refusal(code, err, *(path.relative_to(self.repo) for path in paths))
         self.assertTrue(err.startswith("qg-agent-docs: "), err)
         self.assertEqual(out, "")
         self.assertEqual(snapshot(self.tmp), before)

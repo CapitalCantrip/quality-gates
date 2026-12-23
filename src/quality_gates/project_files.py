@@ -14,6 +14,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache, partial
 from itertools import dropwhile, takewhile
 from pathlib import Path, PurePosixPath
+from typing import Optional
 
 from quality_gates import languages
 from quality_gates.errors import CANNOT_BE_READ, ToolError
@@ -169,10 +170,17 @@ CRLF, LF = "\r\n", "\n"
 CONTINUATION = "\\"
 UNSHIPPED, MISSING, DIFFERS, SAME = "unshipped", "missing", "differs", "same"
 READABLE, UNREADABLE = "readable", "unreadable"
-ABSENT = (errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP)
-KIND_NAMES = ((stat.S_ISLNK, "a link"), (stat.S_ISDIR, "a folder"), (stat.S_ISREG, "a regular file"))
+ABSENT = (errno.ENOENT, errno.ENOTDIR, errno.EBADF)
+REGULAR_FILE, FOLDER, SPECIAL_FILE = "a regular file", "a folder", "a special file"
+LEADS_INSIDE, LEADS_OUTSIDE, LEADS_NOWHERE, LOOPS = "inside", "outside", "nowhere", "loops"
+LINK_THAT_LOOPS = "{} is a link that loops"
+CANNOT_BE_READ_AS_TEXT = "{} cannot be read as text"
+PROJECT_FOLDER = PurePosixPath()
+PROJECT_FOLDER_SHOWN = "the project folder"
 CANNOT_BE_WRITTEN = "{}: cannot be written: {}"
 NEEDS_ASKING_LINE = "it needs the asking-rule line"
+PERMISSIONS_OR_ENCODING, JSON_CONTENT = "permissions or encoding", "JSON"
+FIX_SETTINGS = "; fix it, then run qg-skills again"
 
 
 class SettingsError(Exception):
@@ -192,6 +200,8 @@ def reason_of(error):
 
 
 def problem_reading(shown, error):
+    if getattr(error, "errno", None) == errno.ELOOP:
+        return LINK_THAT_LOOPS.format(shown)
     return CANNOT_BE_READ.format(shown, reason_of(error))
 
 
@@ -234,8 +244,95 @@ def is_a_folder(path):
     return kind_is(stat_of(path), stat.S_ISDIR)
 
 
+def loops(path):
+    try:
+        os.stat(path)
+    except OSError as error:
+        return error.errno == errno.ELOOP
+    return False
+
+
+def regular_files_in(folder):
+    return sorted(p for p in folder.iterdir() if not loops(p) and is_a_file(p))
+
+
+def identity_of(path):
+    try:
+        found = os.stat(path)
+    except OSError:
+        return None
+    return found.st_dev, found.st_ino
+
+
+def is_within(root, path):
+    top, real = identity_of(root), path.resolve()
+    return top is not None and any(identity_of(folder) == top for folder in (real, *real.parents))
+
+
+def where_a_link_leads(root, path):
+    if loops(path):
+        return LOOPS
+    if not is_within(root, path):
+        return LEADS_OUTSIDE
+    return LEADS_NOWHERE if stat_or_none(path) is None else LEADS_INSIDE
+
+
+def kind_of(found):
+    if stat.S_ISREG(found.st_mode):
+        return REGULAR_FILE
+    return FOLDER if stat.S_ISDIR(found.st_mode) else SPECIAL_FILE
+
+
+@dataclass(frozen=True)
+class AtPath:
+    kind: Optional[str] = None
+    link: Optional[str] = None
+    unreadable: Optional[OSError] = None
+    unwritable: bool = False
+
+
+def check_it_opens(path, kind):
+    if kind == REGULAR_FILE:
+        with open(path, "rb"):
+            return
+    if kind == FOLDER and not os.access(path, os.R_OK | os.X_OK):
+        raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(path))
+
+
+def behind(path, link):
+    if link in (LOOPS, LEADS_OUTSIDE, LEADS_NOWHERE):
+        return AtPath(link=link)
+    kind = kind_of(path.stat())
+    found = AtPath(kind, link, unwritable=not os.access(path, os.W_OK | (os.X_OK if kind == FOLDER else 0)))
+    try:
+        check_it_opens(path, kind)
+    except OSError as error:
+        return replace(found, unreadable=error)
+    return found
+
+
+def what_is_at(root, path):
+    try:
+        found = stat_or_none(path, follow=False)
+        if found is None:
+            return AtPath()
+        return behind(path, where_a_link_leads(root, path) if stat.S_ISLNK(found.st_mode) else None)
+    except OSError as error:
+        return AtPath(unreadable=error)
+
+
 def raise_unreadable(error):
     raise Unreadable(problem_reading(error.filename, error)) from error
+
+
+def text_or_problem(path, shown=None):
+    shown = shown or path
+    try:
+        return path.read_text(encoding="utf-8"), None
+    except UnicodeDecodeError:
+        return None, CANNOT_BE_READ_AS_TEXT.format(shown)
+    except OSError as error:
+        return None, problem_reading(shown, error)
 
 
 def files_under(root):
@@ -322,7 +419,7 @@ def declared_name(path):
 def agent_files_in(dest):
     if not is_a_folder(dest):
         return []
-    return sorted(p for p in dest.iterdir() if p.suffix.lower() == AGENT_SUFFIX and is_a_file(p))
+    return [path for path in regular_files_in(dest) if path.suffix.lower() == AGENT_SUFFIX]
 
 
 def same_bytes(a, b):
@@ -343,6 +440,10 @@ def clashes_in(dest, source, listed, names):
             claimed = sorted({path.stem.lower(), declared_name(path)} & names)
             found += [(path, name) for name in claimed if claims_shipped_name(path, name, source)]
     return found
+
+
+def clashing_files(dest, source):
+    return sorted({path for path, _ in clashes_in(dest, source, shipped_agents(dest), set(agent_names(source)))})
 
 
 @dataclass(frozen=True)
@@ -378,91 +479,246 @@ def agent_differences(dest, source=AGENTS_SOURCE):
     return [f"{COPIED_AGENTS}/{name}: {state}" for name, state in found]
 
 
-def agent_clash_problems(dest, source=AGENTS_SOURCE):
-    return [f"{path} is the project's own agent, with the name of an agent quality-gates ships"
-            for path in survey_agents(dest, source).clashing_files]
+@dataclass(frozen=True)
+class Problem:
+    text: str
+    fix: Optional[str] = None
 
 
-def kind_of(found):
-    return next((name for test, name in KIND_NAMES if test(found.st_mode)), "a special file")
+@dataclass(frozen=True)
+class Preflight:
+    root: Path
+    shown_from: Path = Path()
+    own_spelling: frozenset = frozenset()
+    checks_spelling: bool = True
+
+    def shown(self, name):
+        return PROJECT_FOLDER_SHOWN if name == PROJECT_FOLDER else (self.shown_from / name).as_posix()
+
+    def at(self, name):
+        return what_is_at(self.root, self.root / name)
+
+    def cannot_read(self, name, error):
+        return Problem(problem_reading(self.shown(name), error), PERMISSIONS_OR_ENCODING)
+
+    def cannot_write(self, name, because=""):
+        return Problem(CANNOT_BE_WRITTEN.format(self.shown(name), os.strerror(errno.EACCES)) + because,
+                       PERMISSIONS_OR_ENCODING)
 
 
-def folder_problem(path):
-    found = stat_of(path, follow=False)
-    if found is None or kind_is(found, stat.S_ISDIR):
+def link_problem(preflight, name, found, wanted, target):
+    shown = preflight.shown(name)
+    if found.link == LOOPS:
+        return Problem(LINK_THAT_LOOPS.format(shown))
+    if found.link and not wanted.links:
+        return Problem(f"{shown} is a link, not {wanted.kind}")
+    if found.link == LEADS_OUTSIDE:
+        return Problem(f"{preflight.shown(target)} leads outside the project")
+    return Problem(f"{shown} is a link that leads nowhere") if found.link == LEADS_NOWHERE else None
+
+
+def kind_problem(preflight, name, found, wanted):
+    if found.kind and found.kind != wanted.kind:
+        return Problem(f"{preflight.shown(name)} is {found.kind}, not {wanted.kind}")
+    return preflight.cannot_read(name, found.unreadable) if found.unreadable else None
+
+
+def spelling_problem(preflight, name):
+    if name == PROJECT_FOLDER or name in preflight.own_spelling or not preflight.checks_spelling:
         return None
-    return f"{path} is {kind_of(found)}, not a folder"
-
-
-def spelling_problem(folder, name):
-    with unreadable_as(Unreadable, folder):
-        spelled = spelled_on_disk(str(folder), name)
-    return None if spelled == name else f"{folder / name} is spelled {spelled} on disk, not {name}"
-
-
-def hook_problem(folder, name):
-    found = stat_of(folder / name, follow=False)
-    if found is None:
+    spelled = spelled_on_disk(str(preflight.root / name.parent), name.name)
+    if spelled == name.name:
         return None
-    if not kind_is(found, stat.S_ISREG):
-        return f"{folder / name} is {kind_of(found)}, not a regular file"
-    return spelling_problem(folder, name)
+    return Problem(f"{preflight.shown(name)} is spelled {spelled} on disk, not {name.name}")
 
 
-def hook_problems(folder, source=HOOKS_SOURCE):
-    return [hook_problem(folder, name) for name in hook_names(source)]
+@dataclass(frozen=True)
+class Wanted:
+    kind: str
+    links: bool
 
 
-def settings_problem(path):
-    found = stat_of(path)
-    if found is None:
+def step_problem(preflight, name, found, wanted, target):
+    if found == AtPath():
         return None
-    if not kind_is(found, stat.S_ISREG):
-        return f"{path} is {kind_of(found)}, not a regular file"
+    return (link_problem(preflight, name, found, wanted, target) or kind_problem(preflight, name, found, wanted)
+            or spelling_problem(preflight, name))
+
+
+def text_problem(preflight, name):
+    problem = text_or_problem(preflight.root / name, preflight.shown(name))[1]
+    return Problem(problem, PERMISSIONS_OR_ENCODING) if problem else None
+
+
+def path_problem(preflight, name, links=False, as_text=False, kind=REGULAR_FILE):
+    for step in (*reversed(name.parents), name):
+        found = preflight.at(step)
+        wanted = Wanted(kind if step == name else FOLDER, links or step == PROJECT_FOLDER)
+        problem = step_problem(preflight, step, found, wanted, name)
+        if problem or found.kind is None:
+            return problem
+    return text_problem(preflight, name) if as_text else None
+
+
+def folder_to_create_in(preflight, name):
+    return next((folder for folder in name.parents if preflight.at(folder).kind == FOLDER), None)
+
+
+def write_problem(preflight, name, because=""):
+    found = preflight.at(name)
+    if found.kind:
+        return preflight.cannot_write(name, because) if found.unwritable else None
+    folder = folder_to_create_in(preflight, name)
+    return folder_write_problem(preflight, folder) if folder is not None else None
+
+
+def folder_write_problem(preflight, folder):
+    return preflight.cannot_write(folder) if preflight.at(folder).unwritable else None
+
+
+def project_folder_problem(preflight, names):
+    creates = any(folder_to_create_in(preflight, name) == PROJECT_FOLDER for name in names
+                  if preflight.at(name).kind is None)
+    return folder_write_problem(preflight, PROJECT_FOLDER) if creates else None
+
+
+def refuse_any(problems, command):
+    found = list(dict.fromkeys(problem for problem in problems if problem))
+    if not found:
+        return
+    fixes = " or ".join(dict.fromkeys(problem.fix for problem in found if problem.fix))
+    raise ToolError(f"{'; '.join(problem.text for problem in found)}. Nothing was changed. Remove or rename each one"
+                    f"{', or fix its ' + fixes if fixes else ''}, then rerun {command}.")
+
+
+def agent_clash_problems(preflight, folder, source=AGENTS_SOURCE):
     try:
-        path.read_bytes()
-    except OSError as error:
-        return problem_reading(path, error)
-    return None
+        clashing = clashing_files(preflight.root / folder, source)
+    except Unreadable as error:
+        return [Problem(str(error), PERMISSIONS_OR_ENCODING)]
+    return [Problem(f"{preflight.shown(folder / path.name)} is the project's own agent, with the name of an agent "
+                    "quality-gates ships") for path in clashing]
 
 
-def cannot_be_written(path, needs_write, because):
-    if not is_a_file(path) or os.access(path, os.W_OK) or not needs_write(path.read_text(encoding="utf-8")):
-        return None
-    return f"{CANNOT_BE_WRITTEN.format(path, os.strerror(errno.EACCES))}, and {because}"
+def instruction_file_name(root):
+    return next((PurePosixPath(name) for name in INSTRUCTION_FILES if stat_of(root / name, follow=False)),
+                PurePosixPath(INSTRUCTION_FILES[0]))
 
 
-def instruction_file_problem(root, needs_write, because):
-    root = Path(root).absolute()
-    path = instruction_file(root)
-    return (first_problem((lambda: leads_outside(root, path), lambda: unusable_file(root, path)))
-            or cannot_be_written(path, needs_write, because))
+def instruction_file_problem(preflight, needs_write=None, because=""):
+    problem = path_problem(preflight, PROJECT_FOLDER, kind=FOLDER)
+    if problem:
+        return problem
+    name = instruction_file_name(preflight.root)
+    problem = path_problem(preflight, name, links=True, as_text=True)
+    if problem or needs_write is None or not needs_write(read_kept(preflight.root, name) or ""):
+        return problem
+    return write_problem(preflight, name, f", and {because}")
+
+
+def docs_preflight(root):
+    return Preflight(Path(root), own_spelling=frozenset({ESCAPED_TEMPLATE, CODING_STANDARDS}))
 
 
 def lacks_asking_line(text):
-    return ASKING_LINE not in text.splitlines()
+    return not holds_asking_line(text)
 
 
-def refusal(problems, command):
-    return ToolError(f"{'; '.join(problems)}. Nothing was changed. Remove or rename "
-                     f"each one, or fix its permissions or encoding, then rerun {command}.")
+@dataclass(frozen=True)
+class Installed:
+    claude: PurePosixPath
+    skills: PurePosixPath
+    agents_source: Path
+    hooks_source: Path
+    skill_files: tuple
+
+    @property
+    def settings(self):
+        return self.claude / SETTINGS
+
+    @property
+    def agents(self):
+        return self.claude / COPIED_AGENTS
+
+    @property
+    def shipped_list(self):
+        return self.agents / SHIPPED_AGENTS_LIST
+
+    @property
+    def rewritten(self):
+        return (*(self.claude / COPIED_HOOKS / name for name in hook_names(self.hooks_source)),
+                *(agent_file(self.agents, name) for name in agent_names(self.agents_source)), self.shipped_list,
+                *(self.skills / name for name in self.skill_files))
 
 
-def install_problems(dest, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
-    claude = dest.parent
-    found = [folder_problem(path) for path in (claude, dest, agents_dir(claude), hooks_dir(claude))]
-    found += hook_problems(hooks_dir(claude), hooks_source)
-    found += [settings_problem(settings_file(claude))]
-    found += agent_clash_problems(agents_dir(claude), agents_source)
-    found += [instruction_file_problem(root_of_skills_folder(dest), lacks_asking_line, NEEDS_ASKING_LINE)]
-    return [problem for problem in found if problem]
+def installed_at(dest, agents_source, hooks_source, skill_files):
+    given = PurePosixPath(os.path.normpath(dest.absolute()))
+    claude = PurePosixPath(given.parent.name)
+    return Installed(claude, claude / given.name, agents_source, hooks_source, tuple(skill_files))
 
 
-def check_before_install(dest, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
-    problems = install_problems(dest, agents_source, hooks_source)
-    if problems:
-        raise refusal(problems, "qg-skills")
-    stage_guard_registered(settings_file(dest.parent))
+def install_preflight(dest, installed, checks_spelling=True):
+    root = Path(os.path.normpath(dest / os.pardir / os.pardir))
+    ours = {PurePosixPath(CLAUDE_DIR), PurePosixPath(SKILLS_DEST)}
+    return Preflight(root, root, frozenset({installed.claude, installed.skills} - ours), checks_spelling)
+
+
+def installed_path_problems(preflight, installed):
+    text = {installed.settings, installed.shipped_list}
+    return {name: path_problem(preflight, name, as_text=name in text)
+            for name in (*installed.rewritten, installed.settings)}
+
+
+def settings_problem(preflight, name):
+    path = preflight.root / name
+    fault = settings_fault(path)
+    if fault:
+        return Problem(f"{preflight.shown(name)}{fault}", JSON_CONTENT)
+    return None if stage_guard_registered(path) else write_problem(preflight, name)
+
+
+def folders_emptied(root, skills, skill_files):
+    for skill in sorted({name.parts[0] for name in skill_files}):
+        yield skills / skill
+        for folder, folders, _ in os.walk(root / skills / skill):
+            yield from (PurePosixPath(Path(folder, name).relative_to(root).as_posix()) for name in folders
+                        if not os.path.islink(os.path.join(folder, name)))
+
+
+def skill_folder_problems(preflight, installed):
+    emptied = [installed.skills, *folders_emptied(preflight.root, installed.skills, installed.skill_files)]
+    return [path_problem(preflight, folder, kind=FOLDER) or folder_write_problem(preflight, folder)
+            for folder in emptied]
+
+
+def agent_problems(preflight, installed):
+    folder = preflight.root / installed.agents
+    stale = shipped_agents(folder) - set(agent_names(installed.agents_source))
+    leaves = any(is_a_file(agent_file(folder, name)) for name in stale)
+    return [*agent_clash_problems(preflight, installed.agents, installed.agents_source),
+            folder_write_problem(preflight, installed.agents) if leaves else None]
+
+
+def write_problems(preflight, installed, blocked):
+    found = [write_problem(preflight, name) for name in installed.rewritten if not blocked[name]]
+    found += [] if blocked[installed.settings] else [settings_problem(preflight, installed.settings)]
+    found += [] if blocked[installed.shipped_list] else agent_problems(preflight, installed)
+    return found + skill_folder_problems(preflight, installed)
+
+
+def check_before_install(dest, skill_files, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
+    installed = installed_at(dest, agents_source, hooks_source, skill_files)
+    preflight = install_preflight(dest, installed)
+    blocked = installed_path_problems(preflight, installed)
+    refuse_any([*blocked.values(), *write_problems(preflight, installed, blocked),
+                instruction_file_problem(preflight, lacks_asking_line, NEEDS_ASKING_LINE)], "qg-skills")
+
+
+def check_before_compare(dest, skill_files, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
+    installed = installed_at(dest, agents_source, hooks_source, skill_files)
+    preflight = install_preflight(dest, installed, checks_spelling=False)
+    refuse_any([*installed_path_problems(preflight, installed).values(), instruction_file_problem(preflight)],
+               "qg-skills")
 
 
 def sync_agents(dest, source=AGENTS_SOURCE):
@@ -476,19 +732,26 @@ def sync_agents(dest, source=AGENTS_SOURCE):
     return names
 
 
-def read_settings(path):
-    if not is_a_file(path):
-        return {}
+def settings_from(path):
+    return json.loads(path.read_text(encoding="utf-8")) if is_a_file(path) else {}
+
+
+def settings_fault(path):
     try:
-        settings = json.loads(path.read_text(encoding="utf-8"))
+        settings = settings_from(path)
     except ValueError as error:
-        raise SettingsError(f"{path} is not valid JSON ({error}); fix it, then run qg-skills again")
+        return f" is not valid JSON ({error})"
     if not isinstance(settings, dict):
-        raise SettingsError(f"{path} must hold a JSON object")
+        return " must hold a JSON object"
     problem = hook_shape_problem(settings)
-    if problem:
-        raise SettingsError(f"{path}: {problem}; fix it, then run qg-skills again")
-    return settings
+    return f": {problem}" if problem else None
+
+
+def read_settings(path):
+    fault = settings_fault(path)
+    if fault:
+        raise SettingsError(f"{path}{fault}{FIX_SETTINGS}")
+    return settings_from(path)
 
 
 def objects_list(value):
@@ -537,9 +800,13 @@ def instruction_file(root):
     return root / INSTRUCTION_FILES[0]
 
 
+def holds_asking_line(text):
+    return ASKING_LINE in text.splitlines()
+
+
 def has_asking_line(root):
     path = instruction_file(root)
-    return is_a_file(path) and ASKING_LINE in path.read_text(encoding="utf-8").splitlines()
+    return is_a_file(path) and holds_asking_line(path.read_text(encoding="utf-8"))
 
 
 def with_asking_line(text):
@@ -620,7 +887,7 @@ def other_escaped_template(root):
     folder = root / ISSUE_TEMPLATES
     if not is_a_folder(folder):
         return None
-    for path in sorted(p for p in folder.iterdir() if p.name != ESCAPED_TEMPLATE.name and is_a_file(p)):
+    for path in (p for p in regular_files_in(folder) if p.name != ESCAPED_TEMPLATE.name):
         shown = (ISSUE_TEMPLATES / path.name).as_posix()
         try:
             path.read_bytes()
@@ -631,88 +898,29 @@ def other_escaped_template(root):
     return None
 
 
-def resolve_problem(shown, error):
-    if isinstance(error, OSError) and error.errno != errno.ELOOP:
-        return problem_reading(shown, error)
-    return f"{shown} cannot be resolved"
-
-
-def leads_outside(root, name):
-    path = root / name
-    shown = name.as_posix()
-    try:
-        inside = path.resolve().is_relative_to(root.resolve())
-        dangling = inside and stat_or_none(path) is None and kind_is(stat_or_none(path, follow=False), stat.S_ISLNK)
-    except (OSError, RuntimeError) as error:
-        return resolve_problem(shown, error)
-    if not inside:
-        return f"{shown} leads outside the project"
-    if dangling:
-        return f"{shown} is a link that leads nowhere"
-    return None
-
-
-def planned_file_problem(root, name):
-    root = Path(root)
-    return leads_outside(root, name) or leads_outside(root, template_base(name))
-
-
-def not_a_folder(root, folder):
-    try:
-        found = stat_or_none(root / folder)
-    except OSError as error:
-        return problem_reading(folder.as_posix(), error)
-    if found is not None and not kind_is(found, stat.S_ISDIR):
-        return f"{folder.as_posix()} is not a folder"
-    return None
-
-
-def unusable_file(root, name):
-    path = root / name
-    try:
-        found = stat_or_none(path)
-        if found is not None and not kind_is(found, stat.S_ISREG):
-            return f"{name.as_posix()} is not a file"
-        if found is not None:
-            path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        return f"{name.as_posix()} cannot be read as text"
-    except OSError as error:
-        return problem_reading(name.as_posix(), error)
-    return None
-
-
-def first_problem(checks):
-    return next((problem for problem in (check() for check in checks) if problem), None)
-
-
-def escaped_template_problem(root):
-    root = Path(root)
-    return first_problem((lambda: planned_file_problem(root, ESCAPED_TEMPLATE), lambda: not_a_folder(root, GITHUB_FOLDER),
-                          lambda: not_a_folder(root, ISSUE_TEMPLATES), lambda: unusable_file(root, ESCAPED_TEMPLATE),
-                          lambda: unusable_file(root, template_base(ESCAPED_TEMPLATE)), lambda: other_escaped_template(root)))
-
-
 def other_coding_standards(root):
-    for path in sorted(p for p in root.iterdir() if p.name != CODING_STANDARDS.name and is_a_file(p)):
+    for path in (p for p in regular_files_in(root) if p.name != CODING_STANDARDS.name):
         if path.name.lower() == CODING_STANDARDS.name.lower():
             return f"{path.name} is already a coding standards file"
     return None
 
 
-def coding_standards_problem(root):
-    root = Path(root)
-    return first_problem((lambda: planned_file_problem(root, CODING_STANDARDS), lambda: unusable_file(root, CODING_STANDARDS),
-                          lambda: unusable_file(root, template_base(CODING_STANDARDS)), lambda: other_coding_standards(root)))
+def another_file_like(root, name, blocked):
+    if name == CODING_STANDARDS:
+        return other_coding_standards(root)
+    return other_escaped_template(root) if name == ESCAPED_TEMPLATE and not blocked else None
 
 
-def read_instruction_file(root):
-    path = instruction_file(root)
-    try:
-        with unreadable_as(Unreadable, path):
-            return read_kept(root, path.name)
-    except UnicodeDecodeError as error:
-        raise ToolError(f"{path} cannot be read as text") from error
+def doc_problem(preflight, name):
+    found = [path_problem(preflight, path, links=True, as_text=True) for path in (name, template_base(name))]
+    texts = [problem.text for problem in found if problem]
+    texts.append(another_file_like(preflight.root, name, blocked=bool(texts)))
+    return "; ".join(dict.fromkeys(filter(None, texts))) or None
+
+
+def holds_exactly(root, name, text):
+    path = root / name
+    return is_a_file(path) and path.read_bytes() == text.encode("utf-8")
 
 
 def write_instruction_file(root, text):

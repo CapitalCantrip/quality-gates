@@ -26,9 +26,14 @@ issue template and, from sprint 3c (quality-gates#229, #303), a scaffolded
 through one planned-changes step that setup shows before the builder's "go";
 `qg-agent-docs` writes `docs/agents/*`, the PR template, `CODING_STANDARDS.md`
 and the escaped issue template itself, each only after checking that its path
-and its record stay inside the project. `qg-skills` checks every path it will
-write before its first write (`check_before_install`), and `qg-agent-docs` its
-instruction file; `files_under`, which lists the files of a skill folder and
+and its record stay inside the project. One classifier, `what_is_at`, says what
+is at a path (absent, a regular file, a folder, a special file, a link and
+where it leads, unreadable or unwritable), and the checks both commands make
+before a write use it; a link that loops is never absent. `qg-skills` checks
+every path it will write before its first write (`check_before_install`),
+`qg-skills --check` what it will compare (`check_before_compare`), and
+`qg-agent-docs` its instruction file and each doc file (quality-gates#394);
+`files_under`, which lists the files of a skill folder and
 stops on a folder it cannot open, lives here too (quality-gates#370, #371,
 #372).
 Setup never edits a CI workflow (quality-gates#234): it checks that a workflow

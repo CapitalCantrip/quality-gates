@@ -439,6 +439,7 @@ RATCHET_CATCH = "ratchet.attempt"
 COULD_NOT_RUN = "ToolError"
 CATCHES_ALLOWED = {
     "project_files.root_of_scanned": "falls back to the root of the folder the command ran in",
+    "project_files.agent_clash_problems": "names an agent file it cannot reach in the same refusal as the other paths",
     "setup_choices.main": "a non-gate command that reports its own setup errors",
     "skills_sync.main": "a non-gate command that reports its own setup errors",
     "agent_docs.main": "a non-gate command that reports its own setup errors",

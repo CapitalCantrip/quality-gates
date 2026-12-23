@@ -8,11 +8,11 @@ import subprocess
 import tempfile
 import unittest
 from contextlib import contextmanager
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from quality_gates import agent_docs, comment_debt, project_files, setup_choices, skills_sync, status
+from quality_gates import agent_docs, comment_debt, project_files, ratchet, setup_choices, skills_sync, status
 from quality_gates.errors import ToolError
 from quality_gates.manifest import BrokenFileError
 from test_skills_sync import tree
@@ -33,6 +33,14 @@ def deny_stat(path):
 
     with patch.object(Path, "stat", stat_file):
         yield
+
+
+def run_agent_docs(repo):
+    err = io.StringIO()
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
+            unittest.TestCase().assertRaises(SystemExit) as stop:
+        agent_docs.main(["--tracker", "github", "--root", str(repo)])
+    return stop.exception.code, err.getvalue()
 
 
 class InaccessiblePaths(unittest.TestCase):
@@ -73,29 +81,31 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(blocked), self.assertRaisesRegex(ToolError, "Permission denied"):
             project_files.files_in_scope([blocked], self.root)
 
-    def test_an_inaccessible_template_file_is_reported_unreadable(self):
-        name = PurePosixPath(".github/ISSUE_TEMPLATE/escaped.md")
-        with deny_stat(self.root / name):
-            self.assertEqual(project_files.unusable_file(self.root, name), f"{name}: cannot be read: Permission denied")
+    def test_a_file_or_folder_that_cannot_be_reached_is_unreadable_not_absent(self):
+        (self.root / "file.md").write_text("x", encoding="utf-8")
+        (self.root / "folder").mkdir()
+        for name in ("file.md", "folder"):
+            with self.subTest(name), deny_stat(self.root / name):
+                found = project_files.what_is_at(self.root, self.root / name)
+                self.assertEqual((found.kind, found.unreadable.errno), (None, errno.EACCES))
 
-    def test_an_inaccessible_template_folder_is_reported_unreadable(self):
-        folder = PurePosixPath(".github/ISSUE_TEMPLATE")
-        with deny_stat(self.root / folder):
-            self.assertEqual(project_files.not_a_folder(self.root, folder), f"{folder}: cannot be read: Permission denied")
+    def test_a_link_that_loops_is_never_absent(self):
+        looping = self.root / "loop.md"
+        looping.symlink_to("loop.md")
+        self.assertEqual(project_files.what_is_at(self.root, looping), project_files.AtPath(link=project_files.LOOPS))
+        self.assertEqual(project_files.file_state(self.root, "loop.md"), project_files.UNREADABLE)
+        for asks in (project_files.is_there, project_files.is_a_file, project_files.is_a_folder):
+            with self.subTest(asks.__name__), self.assertRaisesRegex(ToolError, r"loop\.md is a link that loops$"):
+                asks(looping)
 
-    def test_an_inaccessible_planned_path_is_reported_unreadable_not_unresolvable(self):
-        name = PurePosixPath(".github/pull_request_template.md")
-        with deny_stat(self.root / name):
-            self.assertEqual(project_files.leads_outside(self.root, name), f"{name}: cannot be read: Permission denied")
-
-    def test_a_planned_path_whose_links_loop_is_reported_unresolvable(self):
-        name = PurePosixPath(".github/pull_request_template.md")
-
-        def loop(*args, **kwargs):
-            raise RuntimeError("Symlink loop")
-
-        with patch.object(Path, "resolve", loop):
-            self.assertEqual(project_files.leads_outside(self.root, name), f"{name} cannot be resolved")
+    def test_a_choice_file_or_baseline_that_loops_is_reported_not_taken_as_missing(self):
+        (self.root / project_files.CHOICE_FILE).symlink_to(project_files.CHOICE_FILE)
+        baseline = project_files.silencer_baseline(self.root)
+        baseline.symlink_to(baseline.name)
+        with self.assertRaisesRegex(BrokenFileError, "is a link that loops$"):
+            project_files.read_choice(self.root)
+        with self.assertRaisesRegex(ToolError, "is a link that loops$"):
+            ratchet.stored_baseline(baseline, updating=True)
 
     def test_no_module_asks_pathlib_whether_a_path_is_a_file_folder_or_link(self):
         found = [f"{path.name}:{number}" for path in sorted(PACKAGE.rglob("*.py"))
@@ -109,6 +119,46 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(self.root / marker), \
                 self.assertRaisesRegex(ToolError, "^pyproject.toml: cannot be read: Permission denied$"):
             project_files.marker_files(self.root, scope)
+
+
+class InstructionFilesThatAreNotUtf8(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def test_qg_agent_docs_says_a_claude_md_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        claude_md = repo / "CLAUDE.md"
+        claude_md.write_bytes(b"# Repo caf\xe9\n")
+        code, err = run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\. Nothing was changed\..*\n$")
+        self.assertEqual(list(repo.rglob("*")), [claude_md])
+
+    def test_qg_agent_docs_says_an_agents_md_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        agents_md = repo / "AGENTS.md"
+        agents_md.write_bytes(b"# Repo caf\xe9\n")
+        code, err = run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*AGENTS\.md cannot be read as text\. Nothing was changed\..*\n$")
+        self.assertEqual(list(repo.rglob("*")), [agents_md])
+
+    def test_qg_agent_docs_says_a_claude_md_linked_to_a_file_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
+        repo = self.root / "repo"
+        repo.mkdir()
+        target = repo / "latin1.md"
+        target.write_bytes(b"# Repo caf\xe9\n")
+        (repo / "CLAUDE.md").symlink_to(target)
+        before = tree(repo)
+        code, err = run_agent_docs(repo)
+        self.assertEqual(code, 2)
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\. Nothing was changed\..*\n$")
+        self.assertEqual(tree(repo), before)
+        self.assertEqual(target.read_bytes(), b"# Repo caf\xe9\n")
 
 
 @unittest.skipIf(RUNS_AS_ROOT, "root reaches a folder without permissions")
@@ -148,7 +198,7 @@ class UnreachableFolders(unittest.TestCase):
 
     def test_qg_skills_writes_nothing_when_claude_md_cannot_be_reached(self):
         self.hide_claude_md_beside_agents_md()
-        with self.assertRaisesRegex(ToolError, r"CLAUDE\.md: cannot be read: Permission denied$"):
+        with self.assertRaisesRegex(ToolError, r"CLAUDE\.md: cannot be read: Permission denied\. Nothing was changed\."):
             skills_sync.install(project_files.skills_dir(self.root), skills_sync.SHIPPED, project_files.HOOKS_SOURCE,
                                 project_files.AGENTS_SOURCE)
         self.assertFalse(project_files.claude_dir(self.root).exists())
@@ -164,30 +214,23 @@ class UnreachableFolders(unittest.TestCase):
                 self.assertRaises(SystemExit) as stop:
             skills_sync.main(["--dest", str(dest)])
         self.assertEqual(stop.exception.code, 2)
-        self.assertRegex(err.getvalue(), r"^qg-skills: .*\.claude/hooks/\S+\.py: cannot be read: Permission denied\n$")
+        self.assertRegex(err.getvalue(), r"^qg-skills: .*\.claude/hooks: cannot be read: Permission denied\. Nothing was changed\..*\n$")
         self.assertEqual(sorted(p.name for p in project_files.claude_dir(self.root).iterdir()), ["hooks"])
         self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Repo\n")
 
     def link_into_locked_folder(self, link, name):
-        hidden = self.root / "hidden"
+        hidden = link.parent / "hidden"
         hidden.mkdir(exist_ok=True)
         (hidden / name).write_text("ours\n", encoding="utf-8")
         link.symlink_to(hidden / name)
         self.lock(hidden)
-
-    def run_agent_docs(self, repo):
-        err = io.StringIO()
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err), \
-                self.assertRaises(SystemExit) as stop:
-            agent_docs.main(["--tracker", "github", "--root", str(repo)])
-        return stop.exception.code, err.getvalue()
 
     def test_qg_agent_docs_says_an_unreachable_file_at_the_root_cannot_be_read_and_writes_nothing(self):
         repo = self.root / "repo"
         repo.mkdir()
         self.link_into_locked_folder(repo / "link.md", "link.md")
         before = tree(repo)
-        code, err = self.run_agent_docs(repo)
+        code, err = run_agent_docs(repo)
         self.assertEqual(code, 2)
         self.assertRegex(err, r"^qg-agent-docs: \S*link\.md: cannot be read: Permission denied\n$")
         self.assertEqual(tree(repo), before)
@@ -198,7 +241,7 @@ class UnreachableFolders(unittest.TestCase):
         templates.mkdir(parents=True)
         self.link_into_locked_folder(templates / "bug.md", "bug.md")
         before = tree(repo)
-        code, err = self.run_agent_docs(repo)
+        code, err = run_agent_docs(repo)
         self.assertEqual(code, 2)
         self.assertRegex(err, r"^qg-agent-docs: \S*ISSUE_TEMPLATE/bug\.md: cannot be read: Permission denied\n$")
         self.assertEqual(tree(repo), before)
@@ -208,20 +251,19 @@ class UnreachableFolders(unittest.TestCase):
         repo.mkdir()
         self.link_into_locked_folder(repo / "CLAUDE.md", "CLAUDE.md")
         before = tree(repo)
-        code, err = self.run_agent_docs(repo)
+        code, err = run_agent_docs(repo)
         self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\n$")
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\. Nothing was changed\..*\n$")
         self.assertEqual(tree(repo), before)
 
-    def test_qg_agent_docs_checks_an_unreachable_claude_md_before_writing_when_another_problem_stops_the_root_scan(self):
+    def test_qg_agent_docs_checks_an_unreachable_claude_md_before_writing_when_the_coding_standards_path_is_bad_too(self):
         repo = self.root / "repo"
         (repo / project_files.CODING_STANDARDS).mkdir(parents=True)
         self.link_into_locked_folder(repo / "CLAUDE.md", "CLAUDE.md")
-        self.assertIsNotNone(project_files.coding_standards_problem(repo))
         before = tree(repo)
-        code, err = self.run_agent_docs(repo)
+        code, err = run_agent_docs(repo)
         self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\n$")
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\. Nothing was changed\..*\n$")
         self.assertEqual(tree(repo), before)
 
     def test_qg_agent_docs_says_a_claude_md_without_read_permission_cannot_be_read_and_writes_nothing(self):
@@ -231,43 +273,10 @@ class UnreachableFolders(unittest.TestCase):
         claude_md.write_text("ours\n", encoding="utf-8")
         claude_md.chmod(0)
         self.addCleanup(claude_md.chmod, 0o644)
-        code, err = self.run_agent_docs(repo)
+        code, err = run_agent_docs(repo)
         self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\n$")
+        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md: cannot be read: Permission denied\. Nothing was changed\..*\n$")
         self.assertEqual(list(repo.rglob("*")), [claude_md])
-
-    def test_qg_agent_docs_says_a_claude_md_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
-        repo = self.root / "repo"
-        repo.mkdir()
-        claude_md = repo / "CLAUDE.md"
-        claude_md.write_bytes(b"# Repo caf\xe9\n")
-        code, err = self.run_agent_docs(repo)
-        self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\n$")
-        self.assertEqual(list(repo.rglob("*")), [claude_md])
-
-    def test_qg_agent_docs_says_an_agents_md_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
-        repo = self.root / "repo"
-        repo.mkdir()
-        agents_md = repo / "AGENTS.md"
-        agents_md.write_bytes(b"# Repo caf\xe9\n")
-        code, err = self.run_agent_docs(repo)
-        self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*AGENTS\.md cannot be read as text\n$")
-        self.assertEqual(list(repo.rglob("*")), [agents_md])
-
-    def test_qg_agent_docs_says_a_claude_md_linked_to_a_file_that_is_not_utf8_cannot_be_read_as_text_and_writes_nothing(self):
-        repo = self.root / "repo"
-        repo.mkdir()
-        target = self.root / "latin1.md"
-        target.write_bytes(b"# Repo caf\xe9\n")
-        (repo / "CLAUDE.md").symlink_to(target)
-        before = tree(repo)
-        code, err = self.run_agent_docs(repo)
-        self.assertEqual(code, 2)
-        self.assertRegex(err, r"^qg-agent-docs: \S*CLAUDE\.md cannot be read as text\n$")
-        self.assertEqual(tree(repo), before)
-        self.assertEqual(target.read_bytes(), b"# Repo caf\xe9\n")
 
     def test_qg_skills_refuses_a_linked_skills_folder_before_it_looks_beside_the_folder_it_points_to(self):
         repo, elsewhere = self.root / "repo", self.root / "elsewhere"
@@ -318,6 +327,17 @@ class UnreachableFolders(unittest.TestCase):
         parts = self.status_parts()
         self.assertEqual(parts[("hook", "no_background.py")], status.UNKNOWN)
         self.assertEqual(parts[("claude_md_line", status.ASKING_RULE)], status.INSTALLED)
+
+    def test_status_reports_a_hook_without_read_permission_as_unknown_and_shows_the_rest(self):
+        self.installed_project()
+        self.lock_file(project_files.hooks_dir(project_files.claude_dir(self.root)) / "no_background.py")
+        parts = self.status_parts()
+        self.assertEqual(parts[("hook", "no_background.py")], status.UNKNOWN)
+        self.assertEqual(parts[("hook", project_files.STAGE_GUARD)], status.INSTALLED)
+
+    def lock_file(self, path):
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o644)
 
     def test_status_reports_the_stage_guard_as_unknown_when_settings_cannot_be_reached(self):
         self.installed_project()
