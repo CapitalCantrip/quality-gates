@@ -12,6 +12,7 @@ from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
 SHIPPED = Path(__file__).parent / "skills"
 SKILL_FILE = "SKILL.md"
 UNKNOWN_VERSION = "unknown"
+CURRENT_FOLDER = "the current folder"
 WRITE_FAILED = "{}: {}. Some files may already be written; fix this, then rerun qg-skills."
 
 
@@ -82,6 +83,11 @@ def named_from_its_parent(dest):
     return given if given.name not in ("", os.pardir) else Path(os.path.normpath(given.absolute()))
 
 
+def dest_of(given):
+    with project_files.unreadable_as(ToolError, CURRENT_FOLDER):
+        return named_from_its_parent(given or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="qg-skills",
@@ -108,7 +114,7 @@ def install(dest, source, hooks, agents):
 def main(argv=None, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project_files.AGENTS_SOURCE):
     args = build_parser().parse_args(argv)
     try:
-        dest = named_from_its_parent(args.dest or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
+        dest = dest_of(args.dest)
         sys.exit(check(dest, source, hooks, agents) if args.check else install(dest, source, hooks, agents))
     except ToolError as error:
         print(f"qg-skills: {error}", file=sys.stderr)

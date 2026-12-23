@@ -416,10 +416,11 @@ def declared_name(path):
     return None
 
 
-def agent_files_in(dest):
+def agent_files_in(dest, besides):
     if not is_a_folder(dest):
         return []
-    return [path for path in regular_files_in(dest) if path.suffix.lower() == AGENT_SUFFIX]
+    return [path for path in sorted(dest.iterdir())
+            if path.suffix.lower() == AGENT_SUFFIX and path.name not in besides and is_a_file(path)]
 
 
 def same_bytes(a, b):
@@ -435,10 +436,9 @@ def claims_shipped_name(path, name, source):
 
 def clashes_in(dest, source, listed, names):
     found = []
-    for path in agent_files_in(dest):
-        if path.name not in {agent_file(Path(), name).name for name in listed}:
-            claimed = sorted({path.stem.lower(), declared_name(path)} & names)
-            found += [(path, name) for name in claimed if claims_shipped_name(path, name, source)]
+    for path in agent_files_in(dest, besides={agent_file(Path(), name).name for name in listed}):
+        claimed = sorted({path.stem.lower(), declared_name(path)} & names)
+        found += [(path, name) for name in claimed if claims_shipped_name(path, name, source)]
     return found
 
 
@@ -595,13 +595,17 @@ def refuse_any(problems, command):
                     f"{', or fix its ' + fixes if fixes else ''}, then rerun {command}.")
 
 
-def agent_clash_problems(preflight, folder, source=AGENTS_SOURCE):
+def read_or_problem(reads, *args):
     try:
-        clashing = clashing_files(preflight.root / folder, source)
+        return reads(*args), None
     except Unreadable as error:
-        return [Problem(str(error), PERMISSIONS_OR_ENCODING)]
-    return [Problem(f"{preflight.shown(folder / path.name)} is the project's own agent, with the name of an agent "
-                    "quality-gates ships") for path in clashing]
+        return (), Problem(str(error), PERMISSIONS_OR_ENCODING)
+
+
+def agent_clash_problems(preflight, folder, source=AGENTS_SOURCE):
+    clashing, problem = read_or_problem(clashing_files, preflight.root / folder, source)
+    return [problem, *(Problem(f"{preflight.shown(folder / path.name)} is the project's own agent, with the name of an agent "
+                    "quality-gates ships") for path in clashing)]
 
 
 def instruction_file_name(root):
@@ -721,6 +725,9 @@ def content_problems(preflight, installed, blocked):
     found = [] if blocked[installed.settings] else [settings_content_problem(preflight, installed.settings)]
     if not blocked[installed.shipped_list]:
         found += [removal_problem(preflight, name) for name in agents_to_remove(preflight, installed)]
+        found.append(read_or_problem(clashing_files, preflight.root / installed.agents, installed.agents_source)[1])
+    found += [read_or_problem(files_under, preflight.root / installed.skills / skill)[1]
+              for skill in sorted({name.parts[0] for name in installed.skill_files})]
     return found + skill_folder_problems(preflight, installed, writes=False)
 
 

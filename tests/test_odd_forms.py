@@ -443,6 +443,51 @@ class QgSkillsOddForms(OddFormCase):
                              if path.name != "docs"}
                     self.assertEqual(found, plain)
 
+    def test_a_dest_given_from_a_folder_that_is_gone_ends_in_one_line_that_says_so(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        for flags in ((), ("--check",)):
+            for dest in (["--dest", "."], ["--dest", ".."]):
+                with self.subTest(dest=dest, flags=flags):
+                    self.installed(SKILLS)
+                    gone = self.repo / ".claude/skills/gone"
+                    gone.mkdir()
+                    os.chdir(gone)
+                    gone.rmdir()
+                    code, out, err = run_skills([*dest, *flags], self.sources.skills, self.sources.hooks,
+                                                self.sources.agents)
+                    os.chdir(self.tmp)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertEqual(err, "qg-skills: the current folder: cannot be read: No such file or directory\n")
+
+    def link_into_a_locked_folder(self, name):
+        locked = self.outside / "locked"
+        locked.mkdir()
+        (locked / "f").write_text("f\n", encoding="utf-8")
+        (self.repo / name).symlink_to(locked / "f")
+        locked.chmod(0)
+        self.addCleanup(locked.chmod, 0o755)
+
+    @NEEDS_PERMISSIONS
+    def test_check_names_a_link_into_a_locked_folder_beside_every_other_problem(self):
+        for name in (".claude/skills/crap/x.md", ".claude/agents/x.md"):
+            with self.subTest(name):
+                self.installed(SKILLS)
+                self.link_into_a_locked_folder(name)
+                (self.repo / ".claude/settings.json").write_text("{bad", encoding="utf-8")
+                code, out, err = self.run_command(SKILLS, "--check")
+                self.assertEqual((code, out, err.count("\n")), (2, "", 1))
+                self.assertIn(f"{name}: cannot be read: Permission denied", err)
+                self.assertIn("settings.json is not valid JSON", err)
+                self.assertIn(TAIL, err)
+
+    @NEEDS_PERMISSIONS
+    def test_a_link_into_a_locked_folder_where_an_agent_no_longer_shipped_was_is_removed(self):
+        self.with_an_agent_no_longer_shipped(lambda path, outside: path.unlink())
+        self.link_into_a_locked_folder(".claude/agents/old.md")
+        self.assertEqual(self.run_command(SKILLS, "--check")[0], 1)
+        self.assertEqual(self.run_command(SKILLS)[0], 0)
+        self.assertFalse(os.path.lexists(self.repo / ".claude/agents/old.md"))
+
     def test_a_link_leading_outside_is_never_written_through_when_dest_is_the_folder_it_runs_from(self):
         self.installed(SKILLS)
         mine = self.outside / "mine.py"
