@@ -418,10 +418,96 @@ class EveryCommand(OddFormCase):
                 self.assertEqual(sorted(p.name for p in self.repo.iterdir()), [CLAUDE_MD])
 
 
-SKILLS, AGENT_DOCS = COMMANDS
+BY_NAME = {command.name: command for command in COMMANDS}
+SKILLS, AGENT_DOCS = BY_NAME.get("qg-skills"), BY_NAME.get("qg-agent-docs")
 
 
 class QgSkillsOddForms(OddFormCase):
+    def test_a_dest_given_from_inside_the_claude_folder_runs_as_the_plain_one(self):
+        self.installed(SKILLS)
+        plain = {path.relative_to(self.repo): entry for path, entry in snapshot(self.repo).items()}
+        given = {".": ".claude/skills", "..": ".claude/skills/crap", "skills": ".claude", "../skills": ".claude/hooks",
+                 "../.claude/skills": "docs", "../../skills": ".claude/skills/crap"}
+        self.addCleanup(os.chdir, os.getcwd())
+        for dest, folder in given.items():
+            for flags in ((), ("--check",)):
+                with self.subTest(dest=dest, folder=folder, flags=flags):
+                    self.installed(SKILLS)
+                    (self.repo / folder).mkdir(exist_ok=True)
+                    os.chdir(self.repo / folder)
+                    code, _, err = run_skills(["--dest", dest, *flags], self.sources.skills, self.sources.hooks,
+                                              self.sources.agents)
+                    os.chdir(self.tmp)
+                    self.assertEqual((code, err), (0, ""))
+                    found = {path.relative_to(self.repo): entry for path, entry in snapshot(self.repo).items()
+                             if path.name != "docs"}
+                    self.assertEqual(found, plain)
+
+    def test_a_link_leading_outside_is_never_written_through_when_dest_is_the_folder_it_runs_from(self):
+        self.installed(SKILLS)
+        mine = self.outside / "mine.py"
+        mine.write_text("mine\n", encoding="utf-8")
+        hook = self.repo / ".claude/hooks/no_background.py"
+        hook.unlink()
+        hook.symlink_to(mine)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.repo / ".claude/skills")
+        code, _, err = run_skills(["--dest", "."], self.sources.skills, self.sources.hooks, self.sources.agents)
+        self.assertEqual(code, 2)
+        self.assertIn("no_background.py is a link, not a regular file", err)
+        self.assertEqual(mine.read_text(encoding="utf-8"), "mine\n")
+
+    def with_an_agent_no_longer_shipped(self, form):
+        self.installed(SKILLS)
+        (self.repo / ".claude/agents/.shipped-by-quality-gates").write_text("old\nreviewer\n", encoding="utf-8")
+        (self.repo / ".claude/agents/old.md").write_text("old\n", encoding="utf-8")
+        form(self.repo / ".claude/agents/old.md", self.outside)
+
+    def test_a_folder_or_special_file_where_an_agent_no_longer_shipped_was_is_refused(self):
+        for label, form, kind in (("a folder", folder_in_its_place, "a folder"), ("a pipe", pipe, "a special file")):
+            for flags in ((), ("--check",)):
+                with self.subTest(label, flags=flags):
+                    self.with_an_agent_no_longer_shipped(form)
+                    (self.repo / ".claude/settings.json").write_text("{bad", encoding="utf-8")
+                    err = self.assert_refuses(SKILLS, f".claude/agents/old.md is {kind}, not a regular file", *flags)
+                    self.assertIn("settings.json is not valid JSON", err)
+
+    def test_a_link_where_an_agent_no_longer_shipped_was_is_removed_and_what_it_leads_to_stays(self):
+        for label, form in LINK_FORMS.items():
+            with self.subTest(label):
+                self.with_an_agent_no_longer_shipped(form)
+                before = snapshot(self.outside)
+                code, out, _ = self.run_command(SKILLS, "--check")
+                self.assertEqual((code, "agents/old.md: not shipped" in out), (1, True), out)
+                self.assertEqual(self.run_command(SKILLS)[0], 0)
+                self.assertFalse(os.path.lexists(self.repo / ".claude/agents/old.md"))
+                self.assertEqual(snapshot(self.outside), before)
+
+    @NEEDS_PERMISSIONS
+    def test_a_link_where_an_agent_no_longer_shipped_was_is_refused_when_its_folder_cannot_be_written(self):
+        self.with_an_agent_no_longer_shipped(dangling_link_outside)
+        (self.repo / ".claude/agents").chmod(0o555)
+        self.assert_refuses(SKILLS, ".claude/agents: cannot be written: Permission denied")
+
+    def test_check_names_bad_settings_content_in_the_same_line_as_another_bad_path(self):
+        self.installed(SKILLS)
+        (self.repo / ".claude/settings.json").write_text("{bad", encoding="utf-8")
+        link_to_itself(self.repo / ".claude/hooks/no_background.py", self.outside)
+        err = self.assert_refuses(SKILLS, "no_background.py is a link that loops", "--check")
+        self.assertIn("settings.json is not valid JSON", err)
+
+    @NEEDS_PERMISSIONS
+    def test_check_refuses_a_folder_of_the_projects_own_inside_a_shipped_skill_it_cannot_read(self):
+        self.installed(SKILLS)
+        (self.repo / ".claude/skills/crap/ours").mkdir()
+        (self.repo / ".claude/skills/crap/ours").chmod(0)
+        self.assert_refuses(SKILLS, ".claude/skills/crap/ours: cannot be read: Permission denied", "--check")
+
+    def test_check_passes_over_a_looping_link_of_the_projects_own_inside_a_shipped_skill(self):
+        self.installed(SKILLS)
+        (self.repo / ".claude/skills/crap/x.md").symlink_to("x.md")
+        self.assertEqual(self.run_command(SKILLS, "--check")[0], 0)
+
     def test_a_link_to_the_same_file_inside_the_project_is_refused_at_every_claude_path(self):
         for path in (f for f in SKILLS.files + SKILLS.folders if f != CLAUDE_MD):
             with self.subTest(path):

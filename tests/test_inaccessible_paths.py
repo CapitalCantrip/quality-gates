@@ -93,14 +93,20 @@ class InaccessiblePaths(unittest.TestCase):
             except SystemExit as stop:
                 return stop.code
 
-    def test_status_stops_with_exit_2_on_a_claude_folder_that_is_a_link_that_loops(self):
-        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        project_files.claude_dir(self.root).symlink_to(".claude")
-        err = io.StringIO()
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-            code = self.exit_code_of(lambda: status.main([], root=self.root), [])
-        self.assertEqual(code, 2)
-        self.assertRegex(err.getvalue(), r"^qg status: .*\.claude.* is a link that loops\n$")
+    def test_status_and_setup_report_the_rest_of_the_project_when_a_link_in_it_loops(self):
+        for name in (".claude", ".claude/skills/crap", ".claude/agents/reviewer.md", "tests", ".github/workflows",
+                     "pyproject.toml"):
+            for command in (status.main, setup_choices.main):
+                with self.subTest(name, command=command.__module__), tempfile.TemporaryDirectory() as folder:
+                    looping = Path(folder) / name
+                    looping.parent.mkdir(parents=True, exist_ok=True)
+                    looping.symlink_to(looping.name)
+                    subprocess.run(["git", "init", "-q", folder], check=True)
+                    subprocess.run(["git", "-C", folder, "add", name], check=True)
+                    err = io.StringIO()
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                        code = self.exit_code_of(lambda: command([], root=Path(folder)), [])
+                    self.assertEqual((code or 0, err.getvalue()), (0, ""))
 
     def test_setup_does_not_treat_an_inaccessible_silencer_baseline_as_new(self):
         baseline = project_files.silencer_baseline(self.root)
@@ -125,9 +131,14 @@ class InaccessiblePaths(unittest.TestCase):
         looping.symlink_to("loop.md")
         self.assertEqual(project_files.what_is_at(self.root, looping), project_files.AtPath(link=project_files.LOOPS))
         self.assertEqual(project_files.file_state(self.root, "loop.md"), project_files.UNREADABLE)
-        for asks in (project_files.is_there, project_files.is_a_file, project_files.is_a_folder):
-            with self.subTest(asks.__name__), self.assertRaisesRegex(ToolError, r"loop\.md is a link that loops$"):
-                asks(looping)
+        with self.assertRaisesRegex(ToolError, r"loop\.md is a link that loops$"):
+            project_files.is_there(looping)
+
+    def test_a_link_that_loops_is_neither_a_file_nor_a_folder(self):
+        looping = self.root / "loop.md"
+        looping.symlink_to("loop.md")
+        self.assertFalse(project_files.is_a_file(looping))
+        self.assertFalse(project_files.is_a_folder(looping))
 
     def test_a_choice_file_or_baseline_that_loops_is_reported_not_taken_as_missing(self):
         (self.root / project_files.CHOICE_FILE).symlink_to(project_files.CHOICE_FILE)

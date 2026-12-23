@@ -236,14 +236,6 @@ def kind_is(found, test):
     return found is not None and test(found.st_mode)
 
 
-def is_a_file(path):
-    return kind_is(stat_of(path), stat.S_ISREG)
-
-
-def is_a_folder(path):
-    return kind_is(stat_of(path), stat.S_ISDIR)
-
-
 def loops(path):
     try:
         os.stat(path)
@@ -252,8 +244,16 @@ def loops(path):
     return False
 
 
+def is_a_file(path):
+    return not loops(path) and kind_is(stat_of(path), stat.S_ISREG)
+
+
+def is_a_folder(path):
+    return not loops(path) and kind_is(stat_of(path), stat.S_ISDIR)
+
+
 def regular_files_in(folder):
-    return sorted(p for p in folder.iterdir() if not loops(p) and is_a_file(p))
+    return sorted(p for p in folder.iterdir() if is_a_file(p))
 
 
 def identity_of(path):
@@ -457,13 +457,17 @@ class AgentSurvey:
         return sorted({path for path, _ in self.clashes})
 
 
+def agents_no_longer_shipped(dest, source=AGENTS_SOURCE):
+    return tuple(name for name in sorted(shipped_agents(dest) - set(agent_names(source)))
+                 if stat_of(agent_file(dest, name), follow=False))
+
+
 def survey_agents(dest, source=AGENTS_SOURCE):
     listed, names = shipped_agents(dest), agent_names(source)
     clashes = tuple(clashes_in(dest, source, listed, set(names)))
     claimed = {name for _, name in clashes}
     states = {name: OWN_AGENT if name in claimed else copied_agent(dest, name, source) for name in names}
-    stale = tuple(name for name in sorted(listed - set(names)) if is_a_file(agent_file(dest, name)))
-    return AgentSurvey(states, clashes, stale)
+    return AgentSurvey(states, clashes, agents_no_longer_shipped(dest, source))
 
 
 def copied_agent(dest, name, source=AGENTS_SOURCE):
@@ -669,12 +673,16 @@ def installed_path_problems(preflight, installed):
             for name in (*installed.rewritten, installed.settings)}
 
 
+def settings_content_problem(preflight, name):
+    fault = settings_fault(preflight.root / name)
+    return Problem(f"{preflight.shown(name)}{fault}", JSON_CONTENT) if fault else None
+
+
 def settings_problem(preflight, name):
-    path = preflight.root / name
-    fault = settings_fault(path)
-    if fault:
-        return Problem(f"{preflight.shown(name)}{fault}", JSON_CONTENT)
-    return None if stage_guard_registered(path) else write_problem(preflight, name)
+    problem = settings_content_problem(preflight, name)
+    if problem or stage_guard_registered(preflight.root / name):
+        return problem
+    return write_problem(preflight, name)
 
 
 def folders_emptied(root, skills, skill_files):
@@ -685,18 +693,35 @@ def folders_emptied(root, skills, skill_files):
                         if not os.path.islink(os.path.join(folder, name)))
 
 
-def skill_folder_problems(preflight, installed):
+def skill_folder_problems(preflight, installed, writes=True):
     emptied = [installed.skills, *folders_emptied(preflight.root, installed.skills, installed.skill_files)]
-    return [path_problem(preflight, folder, kind=FOLDER) or folder_write_problem(preflight, folder)
-            for folder in emptied]
+    return [path_problem(preflight, folder, kind=FOLDER)
+            or (folder_write_problem(preflight, folder) if writes else None) for folder in emptied]
+
+
+def removal_problem(preflight, name):
+    found = preflight.at(name)
+    return None if found.link else kind_problem(preflight, name, replace(found, unreadable=None),
+                                                Wanted(REGULAR_FILE, links=True))
+
+
+def agents_to_remove(preflight, installed):
+    return [agent_file(installed.agents, name)
+            for name in agents_no_longer_shipped(preflight.root / installed.agents, installed.agents_source)]
 
 
 def agent_problems(preflight, installed):
-    folder = preflight.root / installed.agents
-    stale = shipped_agents(folder) - set(agent_names(installed.agents_source))
-    leaves = any(is_a_file(agent_file(folder, name)) for name in stale)
+    leaving = agents_to_remove(preflight, installed)
     return [*agent_clash_problems(preflight, installed.agents, installed.agents_source),
-            folder_write_problem(preflight, installed.agents) if leaves else None]
+            *(removal_problem(preflight, name) for name in leaving),
+            folder_write_problem(preflight, installed.agents) if leaving else None]
+
+
+def content_problems(preflight, installed, blocked):
+    found = [] if blocked[installed.settings] else [settings_content_problem(preflight, installed.settings)]
+    if not blocked[installed.shipped_list]:
+        found += [removal_problem(preflight, name) for name in agents_to_remove(preflight, installed)]
+    return found + skill_folder_problems(preflight, installed, writes=False)
 
 
 def write_problems(preflight, installed, blocked):
@@ -717,8 +742,9 @@ def check_before_install(dest, skill_files, agents_source=AGENTS_SOURCE, hooks_s
 def check_before_compare(dest, skill_files, agents_source=AGENTS_SOURCE, hooks_source=HOOKS_SOURCE):
     installed = installed_at(dest, agents_source, hooks_source, skill_files)
     preflight = install_preflight(dest, installed, checks_spelling=False)
-    refuse_any([*installed_path_problems(preflight, installed).values(), instruction_file_problem(preflight)],
-               "qg-skills")
+    blocked = installed_path_problems(preflight, installed)
+    refuse_any([*blocked.values(), *content_problems(preflight, installed, blocked),
+                instruction_file_problem(preflight)], "qg-skills")
 
 
 def sync_agents(dest, source=AGENTS_SOURCE):
@@ -1298,8 +1324,9 @@ def language_of_listed(root, name):
 
 
 def marker_is_there(root, marker):
+    path = Path(root) / marker
     with unreadable_as(Unreadable, marker):
-        return stat_or_none(Path(root) / marker) is not None
+        return not loops(path) and stat_or_none(path) is not None
 
 
 def marker_files(root, scope):

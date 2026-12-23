@@ -77,6 +77,11 @@ def check(dest, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project
     return 0
 
 
+def named_from_its_parent(dest):
+    given = Path(os.path.normpath(dest))
+    return given if given.name not in ("", os.pardir) else Path(os.path.normpath(given.absolute()))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="qg-skills",
@@ -103,7 +108,7 @@ def install(dest, source, hooks, agents):
 def main(argv=None, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project_files.AGENTS_SOURCE):
     args = build_parser().parse_args(argv)
     try:
-        dest = Path(os.path.normpath(args.dest or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST)))
+        dest = named_from_its_parent(args.dest or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
         sys.exit(check(dest, source, hooks, agents) if args.check else install(dest, source, hooks, agents))
     except ToolError as error:
         print(f"qg-skills: {error}", file=sys.stderr)
