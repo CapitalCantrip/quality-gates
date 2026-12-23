@@ -4,7 +4,7 @@ import os
 import shutil
 import sys
 from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from quality_gates import project_files
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
@@ -12,6 +12,8 @@ from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
 SHIPPED = Path(__file__).parent / "skills"
 SKILL_FILE = "SKILL.md"
 UNKNOWN_VERSION = "unknown"
+CURRENT_FOLDER = "the current folder"
+WRITE_FAILED = "{}: {}. Some files may already be written; fix this, then rerun qg-skills."
 
 
 def installed_version():
@@ -54,11 +56,17 @@ def sync(dest, source=SHIPPED):
     return names
 
 
+def skill_files(source):
+    return [PurePosixPath(name, file.as_posix()) for name in skill_names(source)
+            for file in sorted(project_files.files_under(source / name))]
+
+
 def agents_dest(dest):
     return project_files.agents_dir(dest.parent)
 
 
 def check(dest, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project_files.AGENTS_SOURCE):
+    project_files.check_before_compare(dest, skill_files(source), agents, hooks)
     found = differences(dest, source) + project_files.agent_differences(agents_dest(dest), agents)
     found += project_files.differences(dest.parent, project_files.root_of_skills_folder(dest), hooks)
     for line in found:
@@ -68,6 +76,16 @@ def check(dest, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project
         return 1
     print(f"{dest} matches quality-gates {installed_version()}")
     return 0
+
+
+def named_from_its_parent(dest):
+    given = Path(os.path.normpath(dest))
+    return given if given.name not in ("", os.pardir) else Path(os.path.normpath(given.absolute()))
+
+
+def dest_of(given):
+    with project_files.unreadable_as(ToolError, CURRENT_FOLDER):
+        return named_from_its_parent(given or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
 
 
 def build_parser():
@@ -81,7 +99,7 @@ def build_parser():
 
 
 def install(dest, source, hooks, agents):
-    project_files.check_before_install(dest, agents, hooks)
+    project_files.check_before_install(dest, skill_files(source), agents, hooks)
     root = project_files.root_of_skills_folder(dest)
     project_files.sync(dest.parent, root, hooks)
     names = sync(dest, source)
@@ -96,10 +114,13 @@ def install(dest, source, hooks, agents):
 def main(argv=None, source=SHIPPED, hooks=project_files.HOOKS_SOURCE, agents=project_files.AGENTS_SOURCE):
     args = build_parser().parse_args(argv)
     try:
-        dest = Path(os.path.normpath(args.dest or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST)))
+        dest = dest_of(args.dest)
         sys.exit(check(dest, source, hooks, agents) if args.check else install(dest, source, hooks, agents))
     except ToolError as error:
         print(f"qg-skills: {error}", file=sys.stderr)
+        sys.exit(TOOL_ERROR_EXIT)
+    except OSError as error:
+        print(f"qg-skills: {WRITE_FAILED.format(error.filename or dest, project_files.reason_of(error))}", file=sys.stderr)
         sys.exit(TOOL_ERROR_EXIT)
     except (project_files.SettingsError, project_files.UnreadableAgentList) as error:
         print(error, file=sys.stderr)
