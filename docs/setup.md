@@ -378,7 +378,8 @@ line, like any other tool error.
   - at a hook, a shipped agent, `.claude/settings.json` or
     `.claude/agents/.shipped-by-quality-gates`: a link, wherever it leads, or
     anything that is not a regular file;
-  - one of those names spelled in another case on disk;
+  - one of those names spelled in another case, on a file system that ignores
+    case;
   - a file or folder there it cannot read, or cannot write when the run would
     change it;
   - a `.claude/settings.json` that is not UTF-8, not valid JSON, or has the

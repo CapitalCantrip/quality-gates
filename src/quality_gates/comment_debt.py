@@ -342,10 +342,14 @@ def reading_of(file, reader):
         return None
 
 
+def may_hold_comments(root, path):
+    return not project_files.loops(root / path) and project_files.file_state(root, path) != project_files.MISSING
+
+
 def measure(root, listed):
     measured = {}
     for path, reader in listed.items():
-        if project_files.file_state(root, path) != project_files.MISSING:
+        if may_hold_comments(root, path):
             measured[path] = reading_of(root / path, reader)
     return measured
 

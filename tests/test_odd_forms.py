@@ -266,7 +266,7 @@ class OddFormCase(unittest.TestCase):
 
 
 class EveryCommand(OddFormCase):
-    def test_every_command_that_writes_into_a_project_is_in_the_list_the_cases_run_against(self):
+    def test_qg_skills_and_qg_agent_docs_are_both_in_the_list_the_cases_run_against(self):
         self.assertEqual([command.name for command in COMMANDS], ["qg-skills", "qg-agent-docs"])
 
     def test_an_odd_form_at_a_file_path_stops_the_write_and_changes_nothing_there_or_outside(self):

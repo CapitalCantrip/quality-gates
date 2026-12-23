@@ -12,7 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from quality_gates import agent_docs, comment_debt, project_files, ratchet, setup_choices, skills_sync, status
+from quality_gates import (agent_docs, comment_debt, crap, project_files, quality_check, ratchet, setup_choices,
+                           skills_sync, status)
 from quality_gates.errors import ToolError
 from quality_gates.manifest import BrokenFileError
 from test_skills_sync import tree
@@ -70,6 +71,36 @@ class InaccessiblePaths(unittest.TestCase):
         with deny_stat(self.root / "blocked.py"):
             measured = comment_debt.measure(self.root, {"blocked.py": str, "deleted.py": str})
         self.assertEqual(measured, {"blocked.py": None})
+
+    def test_comment_debt_counts_no_comments_for_a_tracked_link_that_loops(self):
+        (self.root / "loop.py").symlink_to("loop.py")
+        self.assertEqual(comment_debt.measure(self.root, {"loop.py": str}), {})
+
+    def test_cc_check_and_crap_name_an_explicit_path_that_is_a_link_that_loops(self):
+        looping = self.root / "loop.py"
+        looping.symlink_to("loop.py")
+        for gate, args in ((quality_check.main, [str(looping)]), (crap.main, ["--lang", "python", str(looping)])):
+            err = io.StringIO()
+            with self.subTest(gate.__module__), contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(err):
+                self.assertEqual(self.exit_code_of(gate, args), 2)
+                self.assertIn("loop.py is a link that loops", err.getvalue())
+
+    def exit_code_of(self, gate, args):
+        with patch("sys.argv", ["gate", *args]):
+            try:
+                return gate()
+            except SystemExit as stop:
+                return stop.code
+
+    def test_status_stops_with_exit_2_on_a_claude_folder_that_is_a_link_that_loops(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        project_files.claude_dir(self.root).symlink_to(".claude")
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = self.exit_code_of(lambda: status.main([], root=self.root), [])
+        self.assertEqual(code, 2)
+        self.assertRegex(err.getvalue(), r"^qg status: .*\.claude.* is a link that loops\n$")
 
     def test_setup_does_not_treat_an_inaccessible_silencer_baseline_as_new(self):
         baseline = project_files.silencer_baseline(self.root)
