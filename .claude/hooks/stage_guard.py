@@ -23,19 +23,32 @@ MESSAGE = (
 )
 
 
-def tokens(command):
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()")
+def words(text, quotes="\"'", escape="\\"):
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()")
     lexer.whitespace_split = True
     lexer.commenters = ""
+    lexer.quotes = quotes
+    lexer.escape = escape
+    return list(lexer)
+
+
+def words_of_line(line):
     try:
-        return list(lexer)
+        return words(line)
     except ValueError:
-        return command.split()
+        return words(line, quotes="", escape="")
+
+
+def tokens(command):
+    try:
+        return words(command.replace("\n", " ; "))
+    except ValueError:
+        return [token for line in command.split("\n") for token in (*words_of_line(line), ";")]
 
 
 def segments(command):
     current = []
-    for token in tokens(command.replace("\n", " ; ")):
+    for token in tokens(command):
         if token in SEPARATORS:
             yield current
             current = []

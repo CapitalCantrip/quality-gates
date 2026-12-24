@@ -93,6 +93,56 @@ class NamedStagingIsAllowed(unittest.TestCase):
         self.assertEqual(verdict("echo 'oops")[0], 0)
 
 
+HEREDOC_BODIES = ("plain", "don't")
+AFTER_A_HEREDOC = (
+    ("git add a.py; ls .", None),
+    ('git add a.py b.py; echo "x . y"', None),
+    ("git add .; ls", "git add ."),
+    ("git add .&& ls", "git add ."),
+    ("(git add .)", "git add ."),
+    ("git add .", "git add ."),
+    ("git add -A; ls", "git add -A"),
+    ("git commit -a; ls", "git commit -a"),
+    ('git commit -m "it is a change" -a', "git commit -m it is a change -a"),
+    ("git add a.py && ls .", None),
+    ("git add a.py; git commit -m x", None),
+    ('git add a.py; echo "x; git add ."', None),
+)
+
+
+def after_heredoc(body, command):
+    return f"cat <<'EOF' > notes.txt\n{body}\nEOF\n{command}"
+
+
+def expected_verdict(blocked):
+    return (0, "") if blocked is None else (2, stage_guard.MESSAGE.format(segment=blocked) + "\n")
+
+
+class AnUnmatchedQuoteDoesNotHideASeparator(unittest.TestCase):
+    def test_a_command_after_a_heredoc_gets_the_same_verdict_with_or_without_an_apostrophe_in_the_body(self):
+        for command, blocked in AFTER_A_HEREDOC:
+            for body in HEREDOC_BODIES:
+                with self.subTest(command=command, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, command)), expected_verdict(blocked))
+
+    def test_a_separator_on_the_line_that_holds_the_unmatched_quote_still_ends_the_command(self):
+        for command, blocked in (("git add .; echo 'oops", "git add ."), ("git add a.py; ls . 'oops", None),
+                                 ("(git add -A) 'oops", "git add -A")):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command), expected_verdict(blocked))
+
+    def test_a_bulk_stage_between_two_lines_that_each_hold_an_apostrophe_is_blocked(self):
+        self.assertEqual(verdict("echo 'ok'; git add .; ls\n" + after_heredoc("don't", "ls")),
+                         expected_verdict("git add ."))
+
+    def test_a_quoted_dot_after_an_unmatched_quote_is_still_a_bulk_stage(self):
+        self.assertEqual(verdict(after_heredoc("don't", 'git add "."; ls')), expected_verdict("git add ."))
+
+    def test_a_trailing_backslash_does_not_crash_the_guard(self):
+        self.assertEqual(verdict("git add .; ls \\"), expected_verdict("git add ."))
+        self.assertEqual(verdict("git add a.py; ls . \\"), expected_verdict(None))
+
+
 class TheShippedScriptRunsOnItsOwn(unittest.TestCase):
     def test_run_as_a_script_it_exits_2_on_git_add_all(self):
         payload = json.dumps({"tool_input": {"command": "git add -A"}})
