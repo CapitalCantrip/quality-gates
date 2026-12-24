@@ -252,12 +252,16 @@ def absent(file: Path, updating: bool, out=None) -> None:
         raise BaselineError(MISSING_BASELINE.format(file), out)
 
 
-def baseline_from(data: bytes, where, out=None) -> dict:
+def baseline_or_fault(data: bytes):
     try:
         baseline = json.loads(data.decode("utf-8"))
     except (ValueError, RecursionError) as error:
-        raise BaselineError(BAD_BASELINE.format(where, error), out) from None
-    wrong = wrong_with(baseline)
+        return None, str(error)
+    return baseline, wrong_with(baseline)
+
+
+def baseline_from(data: bytes, where, out=None) -> dict:
+    baseline, wrong = baseline_or_fault(data)
     if wrong is not None:
         raise BaselineError(BAD_BASELINE.format(where, wrong), out)
     return baseline
@@ -282,6 +286,11 @@ def stored_baseline(file: Path, updating: bool, out=None) -> Optional[dict]:
             return absent(file, updating, out)
         data = file.read_bytes()
     return baseline_from(data, file, out)
+
+
+def content_problem(file: Path) -> Optional[project_files.Problem]:
+    wrong = baseline_or_fault(file.read_bytes())[1] if project_files.is_there(file) else None
+    return None if wrong is None else project_files.Problem(BAD_BASELINE.format(file, wrong), project_files.JSON_CONTENT)
 
 
 def baseline_at(root, ref, name) -> Optional[dict]:

@@ -21,6 +21,7 @@ NO_COST = "none"
 LOOSENING_ISSUE = "#115"
 BOTH_FLAGS = "--choose and --decline"
 UP_TO_DATE = f"{project_files.CHOICE_FILE} is up to date."
+PLANNING, WRITING = "qg setup", "qg setup --go"
 RUN_GO = "Run `qg setup --go` to record these choices."
 OFFER_CHOICES = ("To accept {0}: record its comments as debt with `qg setup --go --choose {0}`, "
                  "or clean first: pay down a scope you pick (the no-comments skill's Clean first), "
@@ -243,25 +244,43 @@ def silencer_names(root, proposal, names):
     return names | comment_debt.chosen_in(proposal.choice)
 
 
-def recording_changes(root, proposal):
-    names = comment_debt.languages_of(proposal.switched_on)
-    if not names:
-        return []
+def comment_debt_change(root, proposal, names):
     comments = ratchet.recorded(
         comment_debt.comment_findings(comment_debt.measured_on_choosing(root, names, proposal.choice)),
         project_files.comment_debt_baseline(root), comment_debt.written_in(root, names))
+    return project_files.comment_debt_change(ratchet.baseline_text(comments))
+
+
+def silencer_change(root, proposal, names):
     covered = silencer_names(root, proposal, names)
     silencers = ratchet.recorded(
         comment_debt.silencer_findings(comment_debt.measured_on_choosing(root, covered, proposal.choice)),
         project_files.silencer_baseline(root), comment_debt.written_in(root, covered))
-    return [project_files.comment_debt_change(ratchet.baseline_text(comments)),
-            project_files.silencer_baseline_change(ratchet.baseline_text(silencers))]
+    return project_files.silencer_baseline_change(ratchet.baseline_text(silencers))
+
+
+RECORDINGS = {project_files.COMMENT_DEBT_BASELINE: comment_debt_change, project_files.SILENCER_BASELINE: silencer_change}
+
+
+def baseline_problem(preflight, name):
+    return project_files.read_problem(preflight, name) or ratchet.content_problem(preflight.root / name)
+
+
+def safe_changes(root, proposal, writes):
+    preflight = project_files.Preflight(root)
+    names = comment_debt.languages_of(proposal.switched_on)
+    blocked = {name: baseline_problem(preflight, name) for name in RECORDINGS if names}
+    changes = [RECORDINGS[name](root, proposal, names) for name, problem in blocked.items() if not problem]
+    changes.append(project_files.choice_change(proposal.choice))
+    unsafe = [project_files.change_problem(preflight, change) for change in changes if writes]
+    project_files.refuse_any([*blocked.values(), *unsafe], WRITING if writes else PLANNING)
+    return changes
 
 
 def run(args, project, manifest):
     proposal = propose(project, manifest, args)
     notes = project_files.tolerated_step_notes(project.root)
-    changes = recording_changes(project.root, proposal) + [project_files.choice_change(proposal.choice)]
+    changes = safe_changes(project.root, proposal, writes=args.go)
     planned = [(change, project_files.planned_state(project.root, change)) for change in changes]
     written = project_files.apply_planned(project.root, changes) if args.go else []
     if args.json:

@@ -4,6 +4,7 @@ import io
 import os
 import shutil
 import signal
+import subprocess
 import tempfile
 import unittest
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import Callable
 from unittest import mock
 
-from quality_gates import agent_docs, project_files
+from quality_gates import agent_docs, comment_debt, project_files, setup_choices, status
 from test_install_preflight import (NEEDS_PERMISSIONS, TEMPLATE_NAMES, entry_of, ignores_case_in, run_skills,
                                     snapshot)
 
@@ -75,6 +76,37 @@ def qg_agent_docs(sources, root):
     return code, out.getvalue(), err.getvalue()
 
 
+COMMENT_DEBT, SILENCERS, CHOICE = "comment-debt.json", "silencer-baseline.json", "quality-gates.json"
+SETUP_FILES = (COMMENT_DEBT, SILENCERS, CHOICE)
+STALE_BASELINE = '{"gone.py": 9}\n'
+NO_COMPONENTS_YET = project_files.choice_text(project_files.Choice(("python",)))
+
+
+def qg_setup(sources, root, *flags):
+    out, err = io.StringIO(), io.StringIO()
+    here = os.getcwd()
+    os.chdir(root)
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = setup_choices.main([*(flags or ("--go", "--choose", "no-comments"))], source=sources.skills,
+                                      hooks=sources.hooks)
+    finally:
+        os.chdir(here)
+    return code, out.getvalue(), err.getvalue()
+
+
+def before_any_run(repo):
+    return None
+
+
+def before_the_comment_gate_is_chosen(repo):
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "app.py").write_text("x = 1  # noqa: E501\n# why\n", encoding="utf-8")
+    for name in (COMMENT_DEBT, SILENCERS):
+        (repo / name).write_text(STALE_BASELINE, encoding="utf-8")
+    (repo / CHOICE).write_text(NO_COMPONENTS_YET, encoding="utf-8")
+
+
 @dataclass(frozen=True)
 class Command:
     name: str
@@ -83,6 +115,14 @@ class Command:
     folders: tuple
     replaced_whole: tuple = ()
     docs: tuple = ()
+    prefix: str = ""
+    prepare: Callable = before_any_run
+    runs_first: bool = True
+    may_be_missing: tuple = (None, CLAUDE_MD)
+
+    @property
+    def starts_its_line(self):
+        return self.prefix or f"{self.name}: "
 
     def docs_at(self, path):
         def touches(name):
@@ -106,7 +146,10 @@ COMMANDS = (
             files=(CLAUDE_MD, *DOCS, *(f"docs/agents/.base/{Path(name).name}" for name in DOCS)),
             folders=("docs", "docs/agents", "docs/agents/.base", ".github", ".github/ISSUE_TEMPLATE"),
             docs=DOCS),
+    Command("qg setup --go", qg_setup, files=SETUP_FILES, folders=(), prefix="qg setup: ",
+            prepare=before_the_comment_gate_is_chosen, runs_first=False, may_be_missing=SETUP_FILES),
 )
+WRITES_THE_INSTRUCTION_FILE = [command for command in COMMANDS if CLAUDE_MD in command.files]
 
 
 def remove(path):
@@ -196,6 +239,7 @@ LINK_FORMS = {
 }
 FILE_FORMS = {**LINK_FORMS, "a folder": folder_in_its_place, "a pipe": pipe}
 FOLDER_FORMS = {**LINK_FORMS, "a file": file_in_its_place, "a pipe": pipe}
+A_CHOICE_FILE_THAT_CANNOT_BE_READ = {link_to_itself, folder_in_its_place, pipe, no_permissions, not_utf8}
 
 
 class OddFormCase(unittest.TestCase):
@@ -223,10 +267,15 @@ class OddFormCase(unittest.TestCase):
         self.outside.mkdir()
         (self.repo / CLAUDE_MD).write_text("# p\n", encoding="utf-8")
 
-    def installed(self, command, name="repo"):
+    def prepared(self, command, name="repo"):
         self.fresh(name)
-        code, _, err = command.run(self.sources, self.repo)
-        self.assertEqual((code, err), (0, ""))
+        command.prepare(self.repo)
+
+    def installed(self, command, name="repo"):
+        self.prepared(command, name)
+        if command.runs_first:
+            code, _, err = command.run(self.sources, self.repo)
+            self.assertEqual((code, err), (0, ""))
 
     def run_command(self, command, *flags):
         with stopped_when_hung():
@@ -237,7 +286,7 @@ class OddFormCase(unittest.TestCase):
         code, out, err = self.run_command(command, *flags)
         self.assertEqual((code, out), (2, ""), err)
         self.assertEqual(err.count("\n"), 1, err)
-        self.assertTrue(err.startswith(f"{command.name}: "), err)
+        self.assertTrue(err.startswith(command.starts_its_line), err)
         self.assertIn(path, err)
         self.assertIn(TAIL, err)
         self.assertEqual((snapshot(self.repo), snapshot(self.outside)), before)
@@ -252,8 +301,18 @@ class OddFormCase(unittest.TestCase):
         self.assertEqual(skipped, command.docs_at(path), out)
         self.assertEqual((entry_of(odd), snapshot(odd), snapshot(self.outside)), before)
 
-    def assert_stops(self, command, path):
-        if command.docs_at(path):
+    def assert_choice_file_cannot_be_read(self, command, *flags):
+        before = snapshot(self.repo), snapshot(self.outside)
+        code, out, err = self.run_command(command, *flags)
+        self.assertEqual((code, out, err.count("\n")), (3, "", 1), err)
+        self.assertTrue(err.startswith("qg setup: "), err)
+        self.assertIn(CHOICE, err)
+        self.assertEqual((snapshot(self.repo), snapshot(self.outside)), before)
+
+    def assert_stops(self, command, path, form):
+        if path == CHOICE and form in A_CHOICE_FILE_THAT_CANNOT_BE_READ:
+            self.assert_choice_file_cannot_be_read(command)
+        elif command.docs_at(path):
             self.assert_skips(command, path)
         else:
             self.assert_refuses(command, path)
@@ -265,12 +324,14 @@ class OddFormCase(unittest.TestCase):
                     with self.subTest(command.name, form=label, path=path):
                         self.installed(command)
                         form(self.repo / path, self.outside)
-                        check(command, path)
+                        check(command, path, form)
 
     def assert_every_case_stops(self, forms, paths_of):
         self.each_case(forms, paths_of, self.assert_stops)
 
-    def assert_names_what_it_cannot_read(self, command, path):
+    def assert_names_what_it_cannot_read(self, command, path, form):
+        if path == CHOICE:
+            return self.assert_choice_file_cannot_be_read(command)
         before = entry_of(self.repo / path)
         code, out, err = self.run_command(command)
         self.assertEqual(entry_of(self.repo / path), before)
@@ -282,7 +343,7 @@ class OddFormCase(unittest.TestCase):
             self.assertIn(f"{path}: cannot be read: Permission denied", err)
             self.assertIn(TAIL + FIX_ACCESS, err)
 
-    def assert_is_replaced(self, command, path):
+    def assert_is_replaced(self, command, path, form):
         if path.startswith(".claude/agents/"):
             (self.repo / ".claude/agents/.shipped-by-quality-gates").write_text("reviewer\n", encoding="utf-8")
         code, _, err = self.run_command(command)
@@ -291,8 +352,8 @@ class OddFormCase(unittest.TestCase):
 
 
 class EveryCommand(OddFormCase):
-    def test_qg_skills_and_qg_agent_docs_are_both_in_the_list_the_cases_run_against(self):
-        self.assertEqual([command.name for command in COMMANDS], ["qg-skills", "qg-agent-docs"])
+    def test_qg_skills_qg_agent_docs_and_setup_are_all_in_the_list_the_cases_run_against(self):
+        self.assertEqual([command.name for command in COMMANDS], ["qg-skills", "qg-agent-docs", "qg setup --go"])
 
     def test_an_odd_form_at_a_file_path_stops_the_write_and_changes_nothing_there_or_outside(self):
         self.assert_every_case_stops(FILE_FORMS, lambda command: command.files)
@@ -323,7 +384,7 @@ class EveryCommand(OddFormCase):
     def test_a_file_named_in_another_case_is_left_alone_where_the_disk_keeps_the_names_apart(self):
         if ignores_case_in(self.tmp):
             self.skipTest("this file system treats the two names as one")
-        for command in COMMANDS:
+        for command in WRITES_THE_INSTRUCTION_FILE:
             with self.subTest(command.name):
                 self.fresh()
                 (self.repo / CLAUDE_MD).rename(self.repo / "claude.md")
@@ -336,12 +397,12 @@ class EveryCommand(OddFormCase):
         (self.repo / CLAUDE_MD).symlink_to(self.repo / "AGENTS.md")
 
     def assert_runs_as_the_plain_spelling(self, command, spelled, name="repo"):
-        self.fresh(name)
+        self.prepared(command, name)
         self.link_the_instruction_file_by_its_full_path()
         self.assertEqual(command.run(self.sources, self.repo)[0], 0)
         plain = {path.relative_to(self.repo): entry for path, entry in snapshot(self.repo).items()
                  if path.name != CLAUDE_MD}
-        self.fresh(name)
+        self.prepared(command, name)
         self.link_the_instruction_file_by_its_full_path()
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.repo.parent)
@@ -384,7 +445,7 @@ class EveryCommand(OddFormCase):
                     self.assert_runs_as_the_plain_spelling(command, lambda repo: repo.with_name(given), name=on_disk)
 
     def test_a_claude_md_linked_to_the_agents_md_beside_it_is_written_through_and_stays_a_link(self):
-        for command in COMMANDS:
+        for command in WRITES_THE_INSTRUCTION_FILE:
             with self.subTest(command.name):
                 self.fresh()
                 (self.repo / CLAUDE_MD).rename(self.repo / "AGENTS.md")
@@ -395,7 +456,7 @@ class EveryCommand(OddFormCase):
                 self.assertNotEqual((self.repo / "AGENTS.md").read_text(encoding="utf-8"), "# p\n")
 
     def test_a_dangling_claude_md_is_refused_though_an_agents_md_is_beside_it(self):
-        for command in COMMANDS:
+        for command in WRITES_THE_INSTRUCTION_FILE:
             with self.subTest(command.name):
                 self.fresh()
                 (self.repo / "AGENTS.md").write_text("# a\n", encoding="utf-8")
@@ -403,7 +464,7 @@ class EveryCommand(OddFormCase):
                 self.assert_refuses(command, CLAUDE_MD)
 
     def test_an_odd_agents_md_is_refused_when_there_is_no_claude_md(self):
-        for command in COMMANDS:
+        for command in WRITES_THE_INSTRUCTION_FILE:
             for label, form in {**FILE_FORMS, "not UTF-8": not_utf8}.items():
                 with self.subTest(command.name, form=label):
                     self.fresh()
@@ -413,7 +474,7 @@ class EveryCommand(OddFormCase):
 
     @NEEDS_PERMISSIONS
     def test_a_read_only_instruction_file_that_needs_a_line_is_refused(self):
-        for command in COMMANDS:
+        for command in WRITES_THE_INSTRUCTION_FILE:
             with self.subTest(command.name):
                 self.fresh()
                 (self.repo / CLAUDE_MD).chmod(0o444)
@@ -422,11 +483,11 @@ class EveryCommand(OddFormCase):
     @NEEDS_PERMISSIONS
     def test_a_project_folder_that_cannot_be_written_is_refused_when_the_run_creates_something_in_it(self):
         for command in COMMANDS:
-            for has_claude_md in (True, False):
-                with self.subTest(command.name, has_claude_md=has_claude_md):
-                    self.fresh()
-                    if not has_claude_md:
-                        (self.repo / CLAUDE_MD).unlink()
+            for missing in command.may_be_missing:
+                with self.subTest(command.name, missing=missing):
+                    self.prepared(command)
+                    if missing:
+                        (self.repo / missing).unlink()
                     self.repo.chmod(0o555)
                     self.assert_refuses(command, "the project folder: cannot be written: Permission denied")
 
@@ -434,17 +495,134 @@ class EveryCommand(OddFormCase):
     def test_a_project_folder_that_cannot_be_listed_is_refused(self):
         for command in COMMANDS:
             with self.subTest(command.name):
-                self.fresh()
+                self.prepared(command)
+                before = snapshot(self.repo)
                 self.repo.chmod(0o311)
                 code, out, err = self.run_command(command)
                 self.repo.chmod(0o755)
                 self.assertEqual((code, out), (2, ""))
                 self.assertIn("the project folder: cannot be read: Permission denied", err)
-                self.assertEqual(sorted(p.name for p in self.repo.iterdir()), [CLAUDE_MD])
+                self.assertEqual(snapshot(self.repo), before)
 
 
 BY_NAME = {command.name: command for command in COMMANDS}
 SKILLS, AGENT_DOCS = BY_NAME.get("qg-skills"), BY_NAME.get("qg-agent-docs")
+SETUP = BY_NAME.get("qg setup --go")
+
+
+class QgSetupOddForms(OddFormCase):
+    def test_each_file_linked_inside_the_project_is_written_through_and_stays_a_link(self):
+        for path in SETUP_FILES:
+            with self.subTest(path):
+                self.installed(SETUP)
+                self.assertEqual(self.run_command(SETUP)[::2], (0, ""))
+                plain = (self.repo / path).read_bytes()
+                self.installed(SETUP)
+                (self.repo / path).rename(self.repo / "moved.json")
+                (self.repo / path).symlink_to("moved.json")
+                self.assertEqual(self.run_command(SETUP)[::2], (0, ""))
+                self.assertEqual(os.readlink(self.repo / path), "moved.json")
+                self.assertEqual((self.repo / "moved.json").read_bytes(), plain)
+
+    def test_a_file_the_run_leaves_unchanged_may_lead_outside_and_the_others_are_written(self):
+        self.installed(SETUP)
+        self.assertEqual(self.run_command(SETUP)[0], 0)
+        (self.repo / CHOICE).write_text(NO_COMPONENTS_YET, encoding="utf-8")
+        for name in (COMMENT_DEBT, SILENCERS):
+            link_to_the_same_outside(self.repo / name, self.outside)
+            (self.outside / "theirs").rename(self.outside / name)
+            (self.repo / name).unlink()
+            (self.repo / name).symlink_to(self.outside / name)
+        before = snapshot(self.outside)
+        self.assertEqual(self.run_command(SETUP)[::2], (0, ""))
+        self.assertEqual(project_files.read_choice(self.repo).chosen, ("no-comments",))
+        self.assertEqual(snapshot(self.outside), before)
+
+    @NEEDS_PERMISSIONS
+    def test_read_only_files_the_run_leaves_unchanged_do_not_stop_it(self):
+        self.installed(SETUP)
+        self.assertEqual(self.run_command(SETUP)[0], 0)
+        for name in SETUP_FILES:
+            (self.repo / name).chmod(0o444)
+        before = snapshot(self.repo)
+        self.repo.chmod(0o555)
+        self.assertEqual(self.run_command(SETUP)[::2], (0, ""))
+        self.assertEqual(snapshot(self.repo), before)
+
+    @NEEDS_PERMISSIONS
+    def test_a_read_only_file_the_run_would_change_is_refused(self):
+        for name in SETUP_FILES:
+            with self.subTest(name):
+                self.installed(SETUP)
+                (self.repo / name).chmod(0o444)
+                self.assertIn(TAIL + FIX_ACCESS, self.assert_refuses(SETUP, f"{name}: cannot be written"))
+
+    def test_every_problem_is_named_in_one_line(self):
+        self.installed(SETUP)
+        pipe(self.repo / COMMENT_DEBT, self.outside)
+        (self.repo / SILENCERS).write_text("{bad", encoding="utf-8")
+        dangling_link_outside(self.repo / CHOICE, self.outside)
+        err = self.assert_refuses(SETUP, "comment-debt.json is a special file, not a regular file")
+        self.assertIn(f"bad baseline {self.repo / SILENCERS}", err)
+        self.assertIn("quality-gates.json leads outside the project", err)
+        self.assertIn(TAIL + ", or fix its JSON, then rerun qg setup --go.", err)
+
+    def test_a_baseline_linked_to_a_pipe_outside_is_refused_without_opening_it(self):
+        for name in (COMMENT_DEBT, SILENCERS):
+            with self.subTest(name):
+                self.installed(SETUP)
+                os.mkfifo(self.outside / "pipe")
+                remove(self.repo / name)
+                (self.repo / name).symlink_to(self.outside / "pipe")
+                self.assert_refuses(SETUP, f"{name} leads outside the project")
+
+    def test_a_plan_that_cannot_read_a_baseline_ends_in_one_line_and_names_the_plan_to_rerun(self):
+        for label, form in {"a pipe": pipe, "a folder": folder_in_its_place, "a loop": link_to_itself}.items():
+            with self.subTest(label):
+                self.installed(SETUP)
+                form(self.repo / COMMENT_DEBT, self.outside)
+                err = self.assert_refuses(SETUP, COMMENT_DEBT, "--choose", "no-comments")
+                self.assertTrue(err.endswith("then rerun qg setup.\n"), err)
+
+    def test_a_plan_is_shown_when_only_the_write_would_be_refused(self):
+        self.installed(SETUP)
+        link_to_the_same_outside(self.repo / COMMENT_DEBT, self.outside)
+        before = snapshot(self.repo), snapshot(self.outside)
+        code, out, err = self.run_command(SETUP, "--choose", "no-comments")
+        self.assertEqual((code, err), (0, ""))
+        self.assertIn("comment-debt.json: will change", out)
+        self.assertEqual((snapshot(self.repo), snapshot(self.outside)), before)
+
+    def test_a_choice_file_that_cannot_be_read_ends_a_plan_as_it_ends_a_write(self):
+        for form in (link_to_itself, folder_in_its_place, pipe, not_utf8):
+            with self.subTest(form.__name__):
+                self.installed(SETUP)
+                form(self.repo / CHOICE, self.outside)
+                self.assert_choice_file_cannot_be_read(SETUP, "--json")
+
+    def test_a_choice_file_that_is_a_pipe_ends_the_comment_gate_and_status_in_one_line_too(self):
+        for name, run, expected in (("comment-debt", comment_debt.main, 2), ("qg status", status.main, 3)):
+            with self.subTest(name):
+                self.installed(SETUP)
+                pipe(self.repo / CHOICE, self.outside)
+                self.addCleanup(os.chdir, os.getcwd())
+                os.chdir(self.repo)
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), stopped_when_hung():
+                    try:
+                        code = run([])
+                    except SystemExit as stop:
+                        code = stop.code
+                said = out.getvalue() + err.getvalue()
+                self.assertEqual((code, said.count("\n")), (expected, 1), said)
+                self.assertIn("quality-gates.json is a special file, not a regular file", said)
+
+    def test_a_choice_file_that_can_be_read_but_is_not_valid_ends_in_exit_3(self):
+        for text in ("{bad", "[]", "{}"):
+            with self.subTest(text):
+                self.installed(SETUP)
+                (self.repo / CHOICE).write_text(text, encoding="utf-8")
+                self.assert_choice_file_cannot_be_read(SETUP)
 
 
 class QgSkillsOddForms(OddFormCase):
@@ -467,6 +645,64 @@ class QgSkillsOddForms(OddFormCase):
                     found = {path.relative_to(self.repo): entry for path, entry in snapshot(self.repo).items()
                              if path.name != "docs"}
                     self.assertEqual(found, plain)
+
+    def run_from(self, folder, dest, *flags):
+        here = os.getcwd()
+        os.chdir(folder)
+        try:
+            return run_skills(["--dest", str(dest), *flags], self.sources.skills, self.sources.hooks, self.sources.agents)
+        finally:
+            os.chdir(here)
+
+    def test_qg_skills_and_check_give_the_same_line_for_a_dest_outside_a_claude_folder_and_write_nothing(self):
+        dests = {
+            "the project's top": (".", ".", "{repo}", "{case}"),
+            "a folder of another name": (".", "vendor/skills", "vendor/skills", "{repo}/vendor"),
+            "the same, by its full path": (".", "{repo}/vendor/skills", "{repo}/vendor/skills", "{repo}/vendor"),
+            "skills at the project's top": (".", "skills", "skills", "{repo}"),
+            "the claude folder itself": (".claude", ".", "{repo}/.claude", "{repo}"),
+            "a link from elsewhere to the skills folder": (".", "way-in", "way-in", "{repo}"),
+        }
+        for label, (folder, dest, shown, parent) in dests.items():
+            with self.subTest(label):
+                self.installed(SKILLS)
+                (self.repo / "way-in").symlink_to(".claude/skills")
+                where = {"repo": self.repo, "case": self.repo.parent}
+                before = snapshot(self.repo.parent)
+                installs = self.run_from(self.repo / folder, dest.format(**where))
+                checks = self.run_from(self.repo / folder, dest.format(**where), "--check")
+                self.assertEqual(installs, checks)
+                self.assertEqual(installs, (2, "", f"qg-skills: {shown.format(**where)} is in the folder {parent.format(**where)}, "
+                                            "not in a .claude folder. Nothing was changed. Give --dest a path ending "
+                                            ".claude/skills, then rerun qg-skills.\n"))
+                self.assertEqual(snapshot(self.repo.parent), before)
+
+    def test_a_dest_through_a_link_to_the_claude_folder_gets_the_line_that_names_the_link(self):
+        for flags in ((), ("--check",)):
+            with self.subTest(flags=flags):
+                self.installed(SKILLS)
+                (self.repo / "dotc").symlink_to(".claude")
+                before = snapshot(self.repo)
+                code, out, err = self.run_from(self.repo, "dotc/skills", *flags)
+                self.assertEqual((code, out, err.count("\n")), (2, "", 1))
+                self.assertIn("dotc is a link, not a folder", err)
+                self.assertEqual(snapshot(self.repo), before)
+
+    def test_another_case_of_the_claude_folder_in_dest_installs_into_a_project_that_has_none_yet(self):
+        if not ignores_case_in(self.tmp):
+            self.skipTest("a case-sensitive file system keeps the two names apart")
+        self.fresh()
+        self.assertEqual(self.run_from(self.repo, ".CLAUDE/skills")[::2], (0, ""))
+        self.assertTrue((self.repo / ".claude/skills/crap/SKILL.md").is_file())
+        self.assertEqual(self.run_from(self.repo, ".CLAUDE/skills", "--check")[::2], (0, ""))
+
+    def test_another_case_of_the_claude_folder_in_dest_is_refused_where_the_disk_keeps_the_names_apart(self):
+        if ignores_case_in(self.tmp):
+            self.skipTest("this file system treats the two names as one")
+        self.fresh()
+        before = snapshot(self.repo)
+        self.assertEqual(self.run_from(self.repo, ".CLAUDE/skills")[0], 2)
+        self.assertEqual(snapshot(self.repo), before)
 
     def test_a_dest_given_from_a_folder_that_is_gone_ends_in_one_line_that_says_so(self):
         self.addCleanup(os.chdir, os.getcwd())
@@ -806,6 +1042,66 @@ class QgAgentDocsOddForms(OddFormCase):
                 self.assertEqual((code, err), (0, ""))
                 self.assertNotIn("not written", out)
                 self.assertTrue((self.repo / path).is_symlink())
+
+    def assert_an_edit_to_a_doc_that_is_its_own_record_survives_two_runs(self, name, make_them_one):
+        self.installed(AGENT_DOCS)
+        doc, record = self.repo / name, self.repo / "docs/agents/.base" / Path(name).name
+        make_them_one(doc, record)
+        doc.write_text("edited\n", encoding="utf-8")
+        before = snapshot(self.repo)
+        for _ in range(2):
+            code, out, err = self.run_command(AGENT_DOCS)
+            self.assertEqual((code, err), (0, ""))
+            self.assertIn(f"{name}: not written; {name} and its record docs/agents/.base/{doc.name} are the same file\n", out)
+            self.assertEqual(out.count("not written"), 1, out)
+            self.assertEqual(snapshot(self.repo), before)
+        self.assert_the_changelog_step_parts_them([doc], [doc, record])
+
+    def edit(self, docs):
+        for doc in docs:
+            doc.write_text("edited\n", encoding="utf-8")
+
+    def assert_the_changelog_step_parts_them(self, docs, delete):
+        for path in delete:
+            path.unlink()
+        self.assertEqual(self.run_command(AGENT_DOCS)[::2], (0, ""))
+        self.edit(docs)
+        for _ in range(2):
+            self.assertNotIn("not written", self.run_command(AGENT_DOCS)[1])
+        self.assertEqual({doc.read_text(encoding="utf-8") for doc in docs}, {"edited\n"})
+
+    def test_an_edit_to_a_doc_that_is_the_same_file_as_its_record_survives_two_runs(self):
+        def record_links_to_doc(doc, record):
+            record.unlink()
+            record.symlink_to(doc)
+
+        def doc_links_to_record(doc, record):
+            doc.unlink()
+            doc.symlink_to(record)
+
+        def hard_linked(doc, record):
+            record.unlink()
+            os.link(doc, record)
+
+        for name in DOCS:
+            for make_them_one in (record_links_to_doc, doc_links_to_record, hard_linked):
+                with self.subTest(name, form=make_them_one.__name__):
+                    self.assert_an_edit_to_a_doc_that_is_its_own_record_survives_two_runs(name, make_them_one)
+
+    def test_edits_survive_two_runs_when_the_folder_of_records_is_a_link_to_the_docs_folder(self):
+        self.installed(AGENT_DOCS)
+        records = self.repo / "docs/agents/.base"
+        shutil.rmtree(records)
+        records.symlink_to(".")
+        names = [name for name in DOCS if name.startswith("docs/agents/")]
+        docs = [self.repo / name for name in names]
+        self.edit(docs)
+        for _ in range(2):
+            code, out, err = self.run_command(AGENT_DOCS)
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual([name for name in DOCS if f"{name}: not written; " in out], names)
+            self.assertEqual({doc.read_text(encoding="utf-8") for doc in docs}, {"edited\n"})
+        self.assert_the_changelog_step_parts_them(docs, [*docs, records])
 
     def test_a_bad_coding_standards_file_and_another_in_a_different_case_are_both_reported(self):
         if ignores_case_in(self.tmp):

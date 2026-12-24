@@ -174,6 +174,7 @@ ABSENT = (errno.ENOENT, errno.ENOTDIR, errno.EBADF)
 REGULAR_FILE, FOLDER, SPECIAL_FILE = "a regular file", "a folder", "a special file"
 LEADS_INSIDE, LEADS_OUTSIDE, LEADS_NOWHERE, LOOPS = "inside", "outside", "nowhere", "loops"
 LINK_THAT_LOOPS = "{} is a link that loops"
+NOT_THAT_KIND = "{} is {}, not {}"
 CANNOT_BE_READ_AS_TEXT = "{} cannot be read as text"
 PROJECT_FOLDER = PurePosixPath()
 PROJECT_FOLDER_SHOWN = "the project folder"
@@ -181,6 +182,8 @@ CANNOT_BE_WRITTEN = "{}: cannot be written: {}"
 NEEDS_ASKING_LINE = "it needs the asking-rule line"
 PERMISSIONS_OR_ENCODING, JSON_CONTENT = "permissions or encoding", "JSON"
 FIX_SETTINGS = "; fix it, then run qg-skills again"
+NOT_IN_CLAUDE_FOLDER = ("{} is in the folder {}, not in a " + CLAUDE_DIR + " folder. Nothing was changed. Give --dest a path "
+                        "ending " + SKILLS_DEST.as_posix() + ", then rerun qg-skills.")
 
 
 class SettingsError(Exception):
@@ -262,6 +265,11 @@ def identity_of(path):
     except OSError:
         return None
     return found.st_dev, found.st_ino
+
+
+def one_file(a, b):
+    found = identity_of(a)
+    return found is not None and found == identity_of(b)
 
 
 def is_within(root, path):
@@ -524,7 +532,7 @@ def link_problem(preflight, name, found, wanted, target):
 
 def kind_problem(preflight, name, found, wanted):
     if found.kind and found.kind != wanted.kind:
-        return Problem(f"{preflight.shown(name)} is {found.kind}, not {wanted.kind}")
+        return Problem(NOT_THAT_KIND.format(preflight.shown(name), found.kind, wanted.kind))
     return preflight.cannot_read(name, found.unreadable) if found.unreadable else None
 
 
@@ -670,6 +678,24 @@ def installed_at(dest, agents_source, hooks_source, skill_files):
     given = PurePosixPath(os.path.normpath(dest.absolute()))
     claude = PurePosixPath(given.parent.name)
     return Installed(claude, claude / given.name, agents_source, hooks_source, tuple(skill_files))
+
+
+def treats_cases_as_one(folder):
+    named = next((path for path in (folder, *folder.parents) if path.name.swapcase() != path.name), None)
+    return named is not None and one_file(named, named.with_name(named.name.swapcase()))
+
+
+def is_claude_folder(folder):
+    if folder.name.lower() == CLAUDE_DIR:
+        return folder.name == CLAUDE_DIR or treats_cases_as_one(folder.parent)
+    return one_file(folder, folder.with_name(CLAUDE_DIR))
+
+
+def in_claude_folder(dest):
+    folder = Path(os.path.normpath(dest.absolute())).parent
+    if not is_claude_folder(folder):
+        raise ToolError(NOT_IN_CLAUDE_FOLDER.format(dest, folder))
+    return dest
 
 
 def install_preflight(dest, installed, checks_spelling=True):
@@ -955,8 +981,16 @@ def another_file_like(root, name, blocked):
     return other_escaped_template(root) if name == ESCAPED_TEMPLATE and not blocked else None
 
 
+def record_problem(preflight, name):
+    record = template_base(name)
+    if not one_file(preflight.root / name, preflight.root / record):
+        return None
+    return Problem(f"{preflight.shown(name)} and its record {preflight.shown(record)} are the same file")
+
+
 def doc_problem(preflight, name):
-    found = [path_problem(preflight, path, links=True, as_text=True) for path in (name, template_base(name))]
+    found = [*(path_problem(preflight, path, links=True, as_text=True) for path in (name, template_base(name))),
+             record_problem(preflight, name)]
     texts = [problem.text for problem in found if problem]
     texts.append(another_file_like(preflight.root, name, blocked=bool(texts)))
     return "; ".join(dict.fromkeys(filter(None, texts))) or None
@@ -1819,8 +1853,11 @@ def choice_from(data, where=CHOICE_FILE):
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
     with unreadable_as(BrokenFileError, path):
-        if stat_or_none(path) is None:
-            return None
+        found = stat_or_none(path)
+    if found is None:
+        return None
+    if kind_of(found) == SPECIAL_FILE:
+        raise BrokenFileError(NOT_THAT_KIND.format(path, SPECIAL_FILE, REGULAR_FILE))
     return choice_from(read_json(path))
 
 
@@ -1847,6 +1884,22 @@ def planned_state(root, change):
     if found is None:
         return WILL_CREATE
     return UNCHANGED if found == change.text else WILL_CHANGE
+
+
+def read_problem(preflight, name):
+    state = file_state(preflight.root, name)
+    if state == MISSING:
+        return None
+    if state == READABLE:
+        return text_problem(preflight, name)
+    return path_problem(preflight, PurePosixPath(name), links=True)
+
+
+def change_problem(preflight, change):
+    if planned_state(preflight.root, change) == UNCHANGED:
+        return None
+    name = PurePosixPath(change.name)
+    return path_problem(preflight, name, links=True) or write_problem(preflight, name)
 
 
 def apply_planned(root, changes):

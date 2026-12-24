@@ -85,7 +85,8 @@ def named_from_its_parent(dest):
 
 def dest_of(given):
     with project_files.unreadable_as(ToolError, CURRENT_FOLDER):
-        return named_from_its_parent(given or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
+        dest = named_from_its_parent(given or os.path.relpath(project_files.git_root() / project_files.SKILLS_DEST))
+        return project_files.in_claude_folder(dest)
 
 
 def build_parser():
