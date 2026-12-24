@@ -39,10 +39,16 @@ file.
      a file or folder the process cannot read or write;
    - **the content:** unreadable bytes, or valid syntax with the wrong layout.
 
+   When a spec says two outputs match, one test compares them for every form
+   in its scenario table.
+
    Reason: PR #238 needed two review rounds and 15 fixes, two of them data
    loss; #343, #356, #370 to #372 and #394 each then found a form no test
-   covered.
-   Source: #101 retro (2026-11-25); #393 retro (2026-12-08).
+   covered. In #427, a fix made `qg-skills --check` and `qg-skills` print
+   different lines for the same path, though the spec said they match, and no
+   test compared the two.
+   Source: #101 retro (2026-11-25); #393 retro (2026-12-08); #427 retro
+   (2026-12-25).
 
 3. **Parse the shape, then judge the value.** A reader matches its input's
    structure as broadly as the format allows, and reports a value it does not
@@ -122,11 +128,17 @@ file.
     Source: sprint 3a retro (2026-11-27).
 
 14. **A CHANGELOG or docs-page sentence about what a command refuses names
-    only the cases a test covers, and lists each known untested case as `not
-    checked yet` with its issue number.** The README names no refusal cases.
+    only the cases a test covers.** The full list of what a command refuses
+    lives only on its docs page, which lists each known untested case as `not
+    checked yet` with its issue number. The CHANGELOG entry says what changed
+    and what a consumer does, and links there. Each sentence it does hold
+    about what a command prints, writes or exits with was run before review.
+    The README names no refusal cases.
     Reason: in #393, review rounds 2 to 4 each reworked one `settings.json`
-    sentence because it claimed more cases than the tests covered.
-    Source: #393 retro (2026-12-08).
+    sentence because it claimed more cases than the tests covered; in #427, 5
+    of the 12 blocking findings were wrong or missing CHANGELOG statements,
+    all in one entry that repeated the docs page's refusal list.
+    Source: #393 retro (2026-12-08); #427 retro (2026-12-25).
 
 15. **One home per sentence.** Before you write a sentence that states a
     current rule in a skill, an agent, `CODING_STANDARDS.md`, GLOSSARY, README
