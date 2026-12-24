@@ -221,10 +221,15 @@ the *Criteria before a merge* and *Device checks* bullets of the
 - **A criterion only a real device shows is checked when its work merges.** It
   is tagged `(real device)`; it does not hold the merge, other tickets carry on
   while the builder checks it, and the build is not done until the builder has
-  passed it.
+  passed it or, asked after review round 4, says merge. The builder's pass or
+  failure is recorded on the ticket's issue. A ticket with its own pull request
+  is checked on a build of that pull request's base and stays open until the
+  pass is recorded.
   **Why:** on the same build, the real-phone check ran after the build was
   reported done, and its one bug cost two more review rounds. **Turned down:**
-  one device check at the end of the build, for that reason.
+  one device check at the end of the build, for that reason; a failed check
+  that holds the build even after the builder says merge, since the builder
+  already knows of the fault when they decide.
 
 ## The cost of not preventing
 
