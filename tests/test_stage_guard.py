@@ -149,12 +149,33 @@ class AnUnmatchedQuoteDoesNotHideASeparator(unittest.TestCase):
     def test_separators_written_together_end_the_command_with_or_without_an_unmatched_quote(self):
         for command, blocked in (("V=$(git describe); git add .", "git add ."),
                                  ("(git status); git commit -am x", "git commit -am x"),
+                                 ("(git status); git add .", "git add ."),
                                  ("(git status)&& git add .", "git add ."),
+                                 ("git status;(git add .)", "git add ."),
                                  ("(git add .); ls", "git add ."),
                                  ("(git add a.py); ls .", None)):
             for body in HEREDOC_BODIES:
                 with self.subTest(command=command, body=body):
                     self.assertEqual(verdict(after_heredoc(body, command)), expected_verdict(blocked))
+
+    def test_an_argument_that_holds_brackets_does_not_hide_a_later_bulk_argument(self):
+        for command in ("git commit -m v$((n+1)) -a", "git add part$((n+1)).py .",
+                        'git commit -m "$(printf "%s" "fix foo() now")" -a',
+                        'git commit -m "$(printf "%s" "fix foo(); now")" -a'):
+            for body in HEREDOC_BODIES:
+                with self.subTest(command=command, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, command))[0], 2)
+
+    def test_a_commit_message_from_a_heredoc_that_quotes_a_call_does_not_hide_a_commit_all(self):
+        command = 'git commit -m "$(cat <<\'EOF\'\nfix: call "foo()" now\nEOF\n)" -a'
+        self.assertEqual(verdict(command)[0], 2)
+
+    def test_an_escaped_apostrophe_in_a_dollar_quoted_string_does_not_end_the_string(self):
+        for command in ("git commit -m $'don\\'t (x)' -a", "git commit -m $'don\\'t split; block' -a",
+                        "git add $'it\\'s (x).py' ."):
+            for body in HEREDOC_BODIES:
+                with self.subTest(command=command, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, command))[0], 2)
 
     def test_a_quoted_message_of_joined_separators_or_nothing_does_not_hide_a_commit_all(self):
         for message in ('"()"', '");"', '""'):

@@ -7,9 +7,12 @@ import subprocess
 import sys
 
 BLOCK_EXIT = 2
-SEPARATORS = {";", "|", "&", "(", ")"}
-QUOTED_SEPARATOR_OR_STRAY = re.compile(
-    r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|(?P<separator>[;&|()])|(?P<stray>['"\\])""", re.DOTALL)
+SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")"}
+QUOTED_JOINED_OR_STRAY = re.compile(
+    r"""\$'(?P<dollar_quoted>(?:\\.|[^'\\])*)'"""
+    r"""|\\.|'[^']*'|"(?:\\.|[^"\\])*\""""
+    r"""|(?P<joined>(?<![()])\)(?=[;&|])|[;&|](?=\((?![()])))"""
+    r"""|(?P<stray>['"\\])""", re.DOTALL)
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 BULK_ADD_ARGS = {"-A", "--all", "-u", "--update", "--no-ignore-removal", ".", "./", ":/", ":.", "*"}
 BULK_ADD_LETTERS = set("Au")
@@ -27,17 +30,22 @@ MESSAGE = (
 
 
 def marked(match):
-    if match["separator"]:
-        return f" {match[0]} "
+    if match["dollar_quoted"] is not None:
+        return shlex.quote(match["dollar_quoted"])
+    if match["joined"]:
+        return match[0] + " "
     return "\\" + match[0] if match["stray"] else match[0]
 
 
 def words(text):
-    return shlex.split(QUOTED_SEPARATOR_OR_STRAY.sub(marked, text))
+    lexer = shlex.shlex(QUOTED_JOINED_OR_STRAY.sub(marked, text), posix=True, punctuation_chars=";&|()")
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    return list(lexer)
 
 
 def has_a_stray_quote(text):
-    return any(match["stray"] for match in QUOTED_SEPARATOR_OR_STRAY.finditer(text))
+    return any(match["stray"] for match in QUOTED_JOINED_OR_STRAY.finditer(text))
 
 
 def tokens(command):
