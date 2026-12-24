@@ -136,6 +136,17 @@ def stages_everything(segment):
     return False
 
 
+def from_each_git(segment):
+    yield segment
+    later_gits = [index for index, token in enumerate(segment) if is_git(token)][1:]
+    for start, end in zip(later_gits, [*later_gits[1:], len(segment)]):
+        yield segment[start:end]
+
+
+def staging_part(segment):
+    return next((part for part in from_each_git(segment) if stages_everything(part)), None)
+
+
 def moved_to(directory, segment):
     if not segment or segment[0] != "cd":
         return directory
@@ -153,8 +164,9 @@ def git_directory(directory, segment):
 def blocked_segment(command, cwd=""):
     directory = cwd
     for segment in segments(command):
-        if stages_everything(segment):
-            return segment, git_directory(directory, segment)
+        part = staging_part(segment)
+        if part is not None:
+            return part, git_directory(directory, part)
         directory = moved_to(directory, segment)
     return None, directory
 

@@ -170,6 +170,22 @@ class AnUnmatchedQuoteDoesNotHideASeparator(unittest.TestCase):
         command = 'git commit -m "$(cat <<\'EOF\'\nfix: call "foo()" now\nEOF\n)" -a'
         self.assertEqual(verdict(command)[0], 2)
 
+    def test_doubled_closing_brackets_do_not_hide_the_bulk_stage_in_the_next_command(self):
+        for first in ("D=$(basename $(git rev-parse HEAD));", "D=$(basename $(git rev-parse HEAD))&&",
+                      "(cd . && (git status));", "git tag v$((n+1));"):
+            for body in HEREDOC_BODIES:
+                with self.subTest(first=first, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, first + " git add .")),
+                                     expected_verdict("git add ."))
+
+    def test_a_command_that_names_git_thousands_of_times_is_judged_in_seconds(self):
+        payload = json.dumps({"tool_input": {"command": "git add a " * 60000}})
+        result = subprocess.run([sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0)
+
+    def test_arithmetic_brackets_in_a_nested_message_do_not_hide_a_commit_all(self):
+        self.assertEqual(verdict('git commit -m "$(printf "%s" "x ((1)); y")" -a')[0], 2)
+
     def test_an_escaped_apostrophe_in_a_dollar_quoted_string_does_not_end_the_string(self):
         for command in ("git commit -m $'don\\'t (x)' -a", "git commit -m $'don\\'t split; block' -a",
                         "git add $'it\\'s (x).py' ."):
