@@ -199,6 +199,38 @@ copy none of it.
   clashes sat outside it; keeping the search after agreement, since a clash it
   finds then sends an agreed sentence back to the builder.
 
+## Acceptance criteria and device checks
+
+Source: quality-gates#410. The rules are in the `to-tickets` skill (step 3),
+the *Criteria before a merge* and *Device checks* bullets of the
+`implement-spec` section of ours, and the `implementer` and `reviewer` agents.
+
+- **A criterion rests on something real.** `/to-tickets` takes one that only
+  invented input could meet to the builder as a question, and an `implementer`
+  that still meets one stops and reports it.
+  **Why:** on a consumer's 13-ticket build, a criterion about upgrading a
+  format version nothing had written made the `implementer` invent the format,
+  which a review then withdrew.
+- **A criterion that is not met, is partly met or has no evidence holds the
+  merge.** The orchestrator reads the `implementer`'s criterion list before
+  merging its work.
+  **Why:** on the same build, two pull requests merged with a criterion their
+  own report left unhandled or unevidenced. **Turned down:** leaving such a
+  criterion to the final review, which is where both were found, after the
+  merge.
+- **A criterion only a real device shows is checked when its work merges.** It
+  is tagged `(real device)`; it does not hold the merge, other tickets carry on
+  while the builder checks it, and the build is not done until the builder has
+  passed it or, asked after review round 4, says merge. The builder's pass or
+  failure is recorded on the ticket's issue. A ticket with its own pull request
+  is checked on a build of that pull request's base and stays open until the
+  pass is recorded.
+  **Why:** on the same build, the real-phone check ran after the build was
+  reported done, and its one bug cost two more review rounds. **Turned down:**
+  one device check at the end of the build, for that reason; a failed check
+  that holds the build even after the builder says merge, since the builder
+  already knows of the fault when they decide.
+
 ## The cost of not preventing
 
 The checkpoint at "built" states the number of review rounds and the number of
