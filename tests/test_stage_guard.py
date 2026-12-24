@@ -138,6 +138,36 @@ class AnUnmatchedQuoteDoesNotHideASeparator(unittest.TestCase):
     def test_a_quoted_dot_after_an_unmatched_quote_is_still_a_bulk_stage(self):
         self.assertEqual(verdict(after_heredoc("don't", 'git add "."; ls')), expected_verdict("git add ."))
 
+    def test_a_separator_inside_matched_quotes_on_the_line_of_the_unmatched_quote_does_not_split_the_command(self):
+        for command in ('git commit -m "fix(guard): x" -a # don\'t push', "git commit -m 'x (y)' -a # don't",
+                        'git add "a;b" . # don\'t', "git add a\\;b . # don't",
+                        after_heredoc("don't", 'git commit -m "fix(x): t" -a -m "body\nmore"'),
+                        after_heredoc("don't", 'git commit -m "one; two" -a \\\n && ls')):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command)[0], 2)
+
+    def test_separators_written_together_end_the_command_with_or_without_an_unmatched_quote(self):
+        for command, blocked in (("V=$(git describe); git add .", "git add ."),
+                                 ("(git status); git commit -am x", "git commit -am x"),
+                                 ("(git status)&& git add .", "git add ."),
+                                 ("(git add .); ls", "git add ."),
+                                 ("(git add a.py); ls .", None)):
+            for body in HEREDOC_BODIES:
+                with self.subTest(command=command, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, command)), expected_verdict(blocked))
+
+    def test_a_quoted_message_of_joined_separators_or_nothing_does_not_hide_a_commit_all(self):
+        for message in ('"()"', '");"', '""'):
+            for body in HEREDOC_BODIES:
+                with self.subTest(message=message, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, f"git commit -m {message} -a"))[0], 2)
+
+    def test_a_value_attached_to_a_commit_option_does_not_hide_a_commit_all_whatever_its_last_letter(self):
+        for option in ('-m"fix it"', "-m'new format'", '-F"my list.txt"', '-qm"fix it"'):
+            for body in HEREDOC_BODIES:
+                with self.subTest(option=option, body=body):
+                    self.assertEqual(verdict(after_heredoc(body, f"git commit {option} -a"))[0], 2)
+
     def test_a_trailing_backslash_does_not_crash_the_guard(self):
         self.assertEqual(verdict("git add .; ls \\"), expected_verdict("git add ."))
         self.assertEqual(verdict("git add a.py; ls . \\"), expected_verdict(None))

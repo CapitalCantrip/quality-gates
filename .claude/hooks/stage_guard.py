@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
 
 BLOCK_EXIT = 2
-SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "\n"}
+SEPARATORS = {";", "|", "&", "(", ")"}
+QUOTED_SEPARATOR_OR_STRAY = re.compile(
+    r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|(?P<separator>[;&|()])|(?P<stray>['"\\])""", re.DOTALL)
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 BULK_ADD_ARGS = {"-A", "--all", "-u", "--update", "--no-ignore-removal", ".", "./", ":/", ":.", "*"}
 BULK_ADD_LETTERS = set("Au")
@@ -23,27 +26,25 @@ MESSAGE = (
 )
 
 
-def words(text, quotes="\"'", escape="\\"):
-    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()")
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    lexer.quotes = quotes
-    lexer.escape = escape
-    return list(lexer)
+def marked(match):
+    if match["separator"]:
+        return f" {match[0]} "
+    return "\\" + match[0] if match["stray"] else match[0]
 
 
-def words_of_line(line):
-    try:
-        return words(line)
-    except ValueError:
-        return words(line, quotes="", escape="")
+def words(text):
+    return shlex.split(QUOTED_SEPARATOR_OR_STRAY.sub(marked, text))
+
+
+def has_a_stray_quote(text):
+    return any(match["stray"] for match in QUOTED_SEPARATOR_OR_STRAY.finditer(text))
 
 
 def tokens(command):
-    try:
-        return words(command.replace("\n", " ; "))
-    except ValueError:
-        return [token for line in command.split("\n") for token in (*words_of_line(line), ";")]
+    one_line = command.replace("\n", " ; ")
+    if not has_a_stray_quote(one_line):
+        return words(one_line)
+    return [token for line in command.split("\n") for token in (*words(line), ";")]
 
 
 def segments(command):
@@ -98,7 +99,8 @@ def cluster_has_all(arg):
 
 
 def takes_separate_value(arg):
-    return short_cluster(arg) and arg[-1] in COMMIT_LETTERS_WITH_VALUE and not cluster_has_all(arg)
+    value_letters = [index for index, letter in enumerate(arg) if letter in COMMIT_LETTERS_WITH_VALUE]
+    return short_cluster(arg) and value_letters[:1] == [len(arg) - 1]
 
 
 def bulk_commit(args):

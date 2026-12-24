@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **`/implement` checks its diff against the project's review rules before review (#429).** After the full test suite it checks the whole diff against every rule in `CODING_STANDARDS.md`, fixes what breaks one, and runs the suite and the gates again. A project with no `CODING_STANDARDS.md` skips the step. On bumping the pin, run `qg-skills` and commit `.claude/`.
-- **The stage guard reads the same separators when a command holds an unmatched quote (#430).** After a heredoc whose body holds one apostrophe, `git add .; ls` is blocked and `git add a.py; ls .` is allowed, and the message names only the command that stages everything. What the guard refuses is in [setup](docs/setup.md#setup-details). On bumping the pin, run `qg-skills` and commit `.claude/`.
+- **The stage guard reads the same separators when a command holds an unmatched quote (#430).** After a heredoc whose body holds one apostrophe, `git add .; ls` is blocked and `git add a.py; ls .` is allowed, and the message names only the command that stages everything. With or without that heredoc, `(git status); git add .` and `git commit -m"fix it" -a` are blocked, and `(git add a.py); ls .` is allowed. What the guard refuses is in [setup](docs/setup.md#setup-details). On bumping the pin, run `qg-skills` and commit `.claude/`.
 
 ## 0.19.0 — 2026-12-25
 
