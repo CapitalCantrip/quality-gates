@@ -680,15 +680,23 @@ def installed_at(dest, agents_source, hooks_source, skill_files):
     return Installed(claude, claude / given.name, agents_source, hooks_source, tuple(skill_files))
 
 
+def is_mounted_here(path):
+    return os.path.ismount(path)
+
+
 def treats_cases_as_one(folder):
-    named = next((path for path in (folder, *folder.parents) if path.name.swapcase() != path.name), None)
-    return named is not None and one_file(named, named.with_name(named.name.swapcase()))
+    for path in (folder, *folder.parents):
+        if is_mounted_here(path):
+            return False
+        if path.name.swapcase() != path.name:
+            return one_file(path, path.with_name(path.name.swapcase()))
+    return False
 
 
 def is_claude_folder(folder):
-    if folder.name.lower() == CLAUDE_DIR:
-        return folder.name == CLAUDE_DIR or treats_cases_as_one(folder.parent)
-    return one_file(folder, folder.with_name(CLAUDE_DIR))
+    if folder.name == CLAUDE_DIR or one_file(folder, folder.parent / CLAUDE_DIR):
+        return True
+    return folder.name.lower() == CLAUDE_DIR and treats_cases_as_one(folder.parent)
 
 
 def in_claude_folder(dest):

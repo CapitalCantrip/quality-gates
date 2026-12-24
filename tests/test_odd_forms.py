@@ -686,6 +686,13 @@ class QgSkillsOddForms(OddFormCase):
         finally:
             os.chdir(here)
 
+    def said_with_and_without_check(self, folder, dest):
+        before = snapshot(self.repo.parent)
+        installs, checks = (self.run_from(self.repo / folder, dest, *flags) for flags in ((), ("--check",)))
+        self.assertEqual(installs, checks)
+        self.assertEqual(snapshot(self.repo.parent), before)
+        return installs
+
     def test_qg_skills_and_check_give_the_same_line_for_a_dest_outside_a_claude_folder_and_write_nothing(self):
         dests = {
             "the project's top": (".", ".", "{repo}", "{case}"),
@@ -693,6 +700,8 @@ class QgSkillsOddForms(OddFormCase):
             "the same, by its full path": (".", "{repo}/vendor/skills", "{repo}/vendor/skills", "{repo}/vendor"),
             "skills at the project's top": (".", "skills", "skills", "{repo}"),
             "the claude folder itself": (".claude", ".", "{repo}/.claude", "{repo}"),
+            "a folder at the top of the disk": (".", "/skills", "/skills", "/"),
+            "the top of the disk": (".", "/", "/", "/"),
             "a link from elsewhere to the skills folder": (".", "way-in", "way-in", "{repo}"),
         }
         for label, (folder, dest, shown, parent) in dests.items():
@@ -700,25 +709,22 @@ class QgSkillsOddForms(OddFormCase):
                 self.installed(SKILLS)
                 (self.repo / "way-in").symlink_to(".claude/skills")
                 where = {"repo": self.repo, "case": self.repo.parent}
-                before = snapshot(self.repo.parent)
-                installs = self.run_from(self.repo / folder, dest.format(**where))
-                checks = self.run_from(self.repo / folder, dest.format(**where), "--check")
-                self.assertEqual(installs, checks)
-                self.assertEqual(installs, (2, "", f"qg-skills: {shown.format(**where)} is in the folder {parent.format(**where)}, "
+                said = self.said_with_and_without_check(folder, dest.format(**where))
+                self.assertEqual(said, (2, "", f"qg-skills: {shown.format(**where)} is in the folder {parent.format(**where)}, "
                                             "not in a .claude folder. Nothing was changed. Give --dest a path ending "
                                             ".claude/skills, then rerun qg-skills.\n"))
-                self.assertEqual(snapshot(self.repo.parent), before)
 
     def test_a_dest_through_a_link_to_the_claude_folder_gets_the_line_that_names_the_link(self):
-        for flags in ((), ("--check",)):
-            with self.subTest(flags=flags):
-                self.installed(SKILLS)
-                (self.repo / "dotc").symlink_to(".claude")
-                before = snapshot(self.repo)
-                code, out, err = self.run_from(self.repo, "dotc/skills", *flags)
-                self.assertEqual((code, out, err.count("\n")), (2, "", 1))
-                self.assertIn("dotc is a link, not a folder", err)
-                self.assertEqual(snapshot(self.repo), before)
+        self.installed(SKILLS)
+        (self.repo / "dotc").symlink_to(".claude")
+        code, out, err = self.said_with_and_without_check(".", "dotc/skills")
+        self.assertEqual((code, out, err.count("\n")), (2, "", 1))
+        self.assertIn("dotc is a link, not a folder", err)
+
+    def test_another_case_of_the_claude_folder_is_judged_by_the_disk_it_is_on_not_the_one_its_volume_is_mounted_in(self):
+        self.fresh()
+        with mock.patch.object(project_files, "is_mounted_here", lambda path: path == self.repo):
+            self.assertFalse(project_files.is_claude_folder(self.repo / ".CLAUDE"))
 
     def test_another_case_of_the_claude_folder_in_dest_installs_into_a_project_that_has_none_yet(self):
         if not ignores_case_in(self.tmp):
