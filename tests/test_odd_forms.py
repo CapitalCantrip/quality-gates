@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable
 from unittest import mock
 
-from quality_gates import agent_docs, comment_debt, project_files, setup_choices, status
+from quality_gates import agent_docs, comment_debt, crap, project_files, quality_check, setup_choices, status
 from test_install_preflight import (NEEDS_PERMISSIONS, TEMPLATE_NAMES, entry_of, ignores_case_in, run_skills,
                                     snapshot)
 
@@ -78,6 +78,7 @@ def qg_agent_docs(sources, root):
 
 COMMENT_DEBT, SILENCERS, CHOICE = "comment-debt.json", "silencer-baseline.json", "quality-gates.json"
 SETUP_FILES = (COMMENT_DEBT, SILENCERS, CHOICE)
+UNUSABLE_BASELINES = ("{bad", "[]", '{"a.py": "x"}')
 STALE_BASELINE = '{"gone.py": 9}\n'
 NO_COMPONENTS_YET = project_files.choice_text(project_files.Choice(("python",)))
 
@@ -226,6 +227,10 @@ def not_utf8(path, outside):
     path.write_bytes(NOT_UTF8)
 
 
+def holding(text):
+    return lambda path, outside: path.write_text(text, encoding="utf-8")
+
+
 def another_case(path, outside):
     path.rename(path.with_name("moving"))
     path.with_name("moving").rename(path.with_name(path.name.swapcase()))
@@ -301,7 +306,7 @@ class OddFormCase(unittest.TestCase):
         self.assertEqual(skipped, command.docs_at(path), out)
         self.assertEqual((entry_of(odd), snapshot(odd), snapshot(self.outside)), before)
 
-    def assert_choice_file_cannot_be_read(self, command, *flags):
+    def assert_the_choice_file_ends_it(self, command, *flags):
         before = snapshot(self.repo), snapshot(self.outside)
         code, out, err = self.run_command(command, *flags)
         self.assertEqual((code, out, err.count("\n")), (3, "", 1), err)
@@ -311,7 +316,7 @@ class OddFormCase(unittest.TestCase):
 
     def assert_stops(self, command, path, form):
         if path == CHOICE and form in A_CHOICE_FILE_THAT_CANNOT_BE_READ:
-            self.assert_choice_file_cannot_be_read(command)
+            self.assert_the_choice_file_ends_it(command)
         elif command.docs_at(path):
             self.assert_skips(command, path)
         else:
@@ -331,7 +336,7 @@ class OddFormCase(unittest.TestCase):
 
     def assert_names_what_it_cannot_read(self, command, path, form):
         if path == CHOICE:
-            return self.assert_choice_file_cannot_be_read(command)
+            return self.assert_the_choice_file_ends_it(command)
         before = entry_of(self.repo / path)
         code, out, err = self.run_command(command)
         self.assertEqual(entry_of(self.repo / path), before)
@@ -576,13 +581,34 @@ class QgSetupOddForms(OddFormCase):
                 (self.repo / name).symlink_to(self.outside / "pipe")
                 self.assert_refuses(SETUP, f"{name} leads outside the project")
 
-    def test_a_plan_that_cannot_read_a_baseline_ends_in_one_line_and_names_the_plan_to_rerun(self):
-        for label, form in {"a pipe": pipe, "a folder": folder_in_its_place, "a loop": link_to_itself}.items():
-            with self.subTest(label):
-                self.installed(SETUP)
-                form(self.repo / COMMENT_DEBT, self.outside)
-                err = self.assert_refuses(SETUP, COMMENT_DEBT, "--choose", "no-comments")
-                self.assertTrue(err.endswith("then rerun qg setup.\n"), err)
+    def test_a_plan_that_cannot_use_a_baseline_ends_in_one_line_and_names_the_plan_to_rerun(self):
+        forms = {"a pipe": pipe, "a folder": folder_in_its_place, "a loop": link_to_itself, "not UTF-8": not_utf8,
+                 **{text: holding(text) for text in UNUSABLE_BASELINES}}
+        if os.geteuid():
+            forms["no permissions"] = no_permissions
+        for label, form in forms.items():
+            for name in (COMMENT_DEBT, SILENCERS):
+                with self.subTest(label, name=name):
+                    self.installed(SETUP)
+                    form(self.repo / name, self.outside)
+                    err = self.assert_refuses(SETUP, name, "--choose", "no-comments")
+                    self.assertTrue(err.endswith("then rerun qg setup.\n"), err)
+
+    def test_a_baseline_with_bad_content_is_refused_before_any_write(self):
+        for text in UNUSABLE_BASELINES:
+            for name in (COMMENT_DEBT, SILENCERS):
+                with self.subTest(text, name=name):
+                    self.installed(SETUP)
+                    (self.repo / name).write_text(text, encoding="utf-8")
+                    err = self.assert_refuses(SETUP, f"bad baseline {self.repo / name}")
+                    self.assertIn(TAIL + ", or fix its JSON", err)
+
+    def test_a_baseline_with_bad_content_that_leads_outside_is_named_for_both(self):
+        self.installed(SETUP)
+        (self.repo / COMMENT_DEBT).write_text("{bad", encoding="utf-8")
+        link_to_the_same_outside(self.repo / COMMENT_DEBT, self.outside)
+        err = self.assert_refuses(SETUP, "comment-debt.json leads outside the project")
+        self.assertIn(f"bad baseline {self.repo / COMMENT_DEBT}", err)
 
     def test_a_plan_is_shown_when_only_the_write_would_be_refused(self):
         self.installed(SETUP)
@@ -598,31 +624,37 @@ class QgSetupOddForms(OddFormCase):
             with self.subTest(form.__name__):
                 self.installed(SETUP)
                 form(self.repo / CHOICE, self.outside)
-                self.assert_choice_file_cannot_be_read(SETUP, "--json")
+                self.assert_the_choice_file_ends_it(SETUP, "--json")
 
-    def test_a_choice_file_that_is_a_pipe_ends_the_comment_gate_and_status_in_one_line_too(self):
-        for name, run, expected in (("comment-debt", comment_debt.main, 2), ("qg status", status.main, 3)):
-            with self.subTest(name):
-                self.installed(SETUP)
-                pipe(self.repo / CHOICE, self.outside)
-                self.addCleanup(os.chdir, os.getcwd())
-                os.chdir(self.repo)
-                out, err = io.StringIO(), io.StringIO()
-                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), stopped_when_hung():
-                    try:
-                        code = run([])
-                    except SystemExit as stop:
-                        code = stop.code
-                said = out.getvalue() + err.getvalue()
-                self.assertEqual((code, said.count("\n")), (expected, 1), said)
-                self.assertIn("quality-gates.json is a special file, not a regular file", said)
+    def said_by(self, run, args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), stopped_when_hung():
+            try:
+                code = run(args)
+            except SystemExit as stop:
+                code = stop.code
+        return code, out.getvalue() + err.getvalue()
+
+    def test_a_choice_file_that_is_no_regular_file_is_named_once_by_every_command_that_reads_it(self):
+        commands = {"qg status": (status.main, [], 3), "qg-agent-docs": (agent_docs.main, ["--tracker", "github"], 3),
+                    "comment-debt": (comment_debt.main, [], 2), "cc-check": (quality_check.main, ["app.py"], 2),
+                    "crap": (crap.main, ["--lang", "python", "app.py"], 2)}
+        self.addCleanup(os.chdir, os.getcwd())
+        for name, (run, args, expected) in commands.items():
+            for form in (pipe, folder_in_its_place, link_to_itself):
+                with self.subTest(name, form=form.__name__):
+                    self.installed(SETUP)
+                    form(self.repo / CHOICE, self.outside)
+                    os.chdir(self.repo)
+                    code, said = self.said_by(run, args)
+                    self.assertEqual((code, said.count(CHOICE)), (expected, 1), said)
 
     def test_a_choice_file_that_can_be_read_but_is_not_valid_ends_in_exit_3(self):
         for text in ("{bad", "[]", "{}"):
             with self.subTest(text):
                 self.installed(SETUP)
                 (self.repo / CHOICE).write_text(text, encoding="utf-8")
-                self.assert_choice_file_cannot_be_read(SETUP)
+                self.assert_the_choice_file_ends_it(SETUP)
 
 
 class QgSkillsOddForms(OddFormCase):
