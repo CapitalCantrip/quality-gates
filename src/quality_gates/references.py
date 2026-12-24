@@ -300,13 +300,9 @@ def line_of(text, match):
 
 
 def refused_words(path):
-    try:
-        text = path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        print(f"{path} cannot be read as text", file=sys.stderr)
-        sys.exit(2)
-    except OSError as error:
-        print(project_files.problem_reading(path, error), file=sys.stderr)
+    text, problem = project_files.text_or_problem(path)
+    if problem:
+        print(problem, file=sys.stderr)
         sys.exit(2)
     matches = sorted(pointer_matches(text), key=lambda match: match.start())
     return [f"{path}:{line_of(text, match)}: a tagged rule block refuses {on_one_line(match)}" for match in matches]

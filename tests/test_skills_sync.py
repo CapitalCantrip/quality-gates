@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import io
 import os
 import subprocess
@@ -6,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
@@ -318,13 +320,21 @@ class SkillsSync(unittest.TestCase):
         self.assertFalse(self.agents.exists())
 
     @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root writes into a read-only folder")
-    def test_a_failed_hook_write_leaves_no_agent_copied_because_the_hooks_are_written_first(self):
+    def test_a_hooks_folder_that_cannot_be_written_stops_the_sync_with_no_agent_copied(self):
         self.hook_paths.mkdir(parents=True)
         self.hook_paths.chmod(0o555)
         self.addCleanup(self.hook_paths.chmod, 0o755)
-        with contextlib.suppress(OSError):
-            self.sync()
+        code, out = self.sync()
+        self.assertEqual(code, 2)
+        self.assertIn(f"{self.hook_paths}: cannot be written: Permission denied", out)
         self.assertEqual(sorted(self.agents.glob("*.md")), [])
+
+    def test_a_write_that_fails_after_the_checks_ends_in_one_line_that_says_files_may_be_written(self):
+        full = OSError(errno.ENOSPC, "No space left on device", ".claude/hooks/no_background.py")
+        with mock.patch.object(project_files.shutil, "copyfile", side_effect=full):
+            code, out = self.sync()
+        self.assertEqual((code, out), (2, "qg-skills: .claude/hooks/no_background.py: No space left on device. Some "
+                                          "files may already be written; fix this, then rerun qg-skills.\n"))
 
     def assert_sync_stops_on(self, filename, text):
         self.write(self.agents / filename, text)

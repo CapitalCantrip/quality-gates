@@ -84,6 +84,12 @@ BARE_PIP3_INSTALL = "pip3 install"
 ADR_DIR = ROOT / "docs/adr"
 ADR_MENTION = re.compile(r"\bADR-\d{3}\b")
 ADR_FILE = re.compile(r"ADR-\d{3}-[a-z]")
+CITED_BY_NUMBER = re.compile(r"\b[Rr]ules? \d+")
+QUOTED_NUMBER_EXAMPLES = {
+    "agents/reviewer.md": '"rule 12"',
+    "skills/standards/review-checks.md": '"rule 12"',
+    "skills/to-tickets/SKILL.md": '"rules 2, 3 and 13"',
+}
 CITED_BY_DATE = re.compile(r"ADR-001's 20\d\d-\d\d-\d\d addendum")
 
 
@@ -120,6 +126,17 @@ class ScanSkillsLinkTheirRules(unittest.TestCase):
     def test_the_readme_and_its_pages_cite_no_adr_addendum_by_its_date(self):
         for path in FRONT_AND_PAGES:
             self.assertIsNone(CITED_BY_DATE.search(flat(text_of(path))), path.name)
+
+
+class ShippedFilesCiteNoRuleByNumber(unittest.TestCase):
+    def test_no_shipped_skill_or_agent_cites_a_coding_standards_rule_by_its_number_outside_a_quoted_example(self):
+        shipped = list(SKILLS.rglob("*.md")) + list((SKILLS.parent / "agents").glob("*.md"))
+        for path in shipped:
+            text = flat(path.read_text(encoding="utf-8"))
+            example = QUOTED_NUMBER_EXAMPLES.get(path.relative_to(SKILLS.parent).as_posix())
+            if example:
+                text = text.replace(example, "")
+            self.assertIsNone(CITED_BY_NUMBER.search(text), path.name)
 
 
 class TheCrapSkillInstallsThePinnedCoverage(unittest.TestCase):
@@ -645,6 +662,7 @@ KIND_1_ITEMS = (
     "a broken repo rule",
     "a threshold or gate-scope change beyond the brief",
     "code in a module the map does not name or in the wrong mapped module",
+    "a doc edit a fix made outside the **Fix briefs** doc scope",
     "a skill, agent, `CODING_STANDARDS.md` or GLOSSARY sentence the branch adds or changes with no `file:line` behind it",
     "a CHANGELOG, README or compendium sentence the branch adds or changes that is wrong, or has no `file:line` behind it",
 )
@@ -743,7 +761,7 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_the_fix_briefs_bullet_ends_by_letting_the_fixer_change_the_changelog_only_when_a_consumer_sees_or_does_something_different(self):
         text = skill_text("implement-spec")
         fix_briefs = text.split("- **Fix briefs.** ", 1)[1].split(" - **Hard failures.**", 1)[0]
-        self.assertTrue(fix_briefs.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+        self.assertTrue(fix_briefs.endswith("A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."))
 
     def test_the_reviewer_makes_a_sentence_with_no_such_line_hard_only_for_skill_agent_standards_glossary_or_the_four_things(self):
         step_6 = agent_steps("reviewer.md")[5]
@@ -774,6 +792,13 @@ class ReviewRoundsRule(unittest.TestCase):
         rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
         self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
         self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
+
+    def test_coding_standards_rule_10_binds_its_tests_to_every_gate_and_every_baseline_a_gate_writes(self):
+        rule_10 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n10. ", 1)[1].split("\n12. ", 1)[0])
+        self.assertIn(
+            "The rules hold, and its tests run them, for every gate and every baseline a gate writes, a merged sibling's included:",
+            rule_10,
+        )
 
     def test_the_compendium_and_its_shipped_copy_block_a_changelog_readme_or_compendium_sentence_only_when_wrong_about_one_of_four_things(self):
         new = (
@@ -1241,6 +1266,74 @@ def step_index(steps, phrase):
     return found[0]
 
 
+WHOLE_DIFF_CHECK = (
+    "When the project has a `CODING_STANDARDS.md`, read it whole once and check your whole diff from the base branch "
+    "against every rule in `CODING_STANDARDS.md`."
+)
+WHOLE_DIFF_CHECK_HOLDERS = ["src/quality_gates/agents/implementer.md", "src/quality_gates/skills/implement/SKILL.md"]
+
+
+def implement_step(phrase):
+    steps = [flat(step) for step in (SKILLS / "implement/SKILL.md").read_text(encoding="utf-8").split("\n\n")]
+    return steps, step_index(steps, phrase)
+
+
+def coding_standards_rule(number, next_heading):
+    text = (ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8")
+    return flat(text.split(f"\n{number}. ", 1)[1].split(f"\n{next_heading}", 1)[0])
+
+
+class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
+    def test_implement_checks_its_whole_diff_between_the_full_test_suite_and_the_review(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertEqual(check, step_index(steps, "the full test suite once at the end") + 1)
+        self.assertEqual(check + 1, step_index(steps, "use /review-against-spec"))
+
+    def test_a_fix_for_a_broken_rule_goes_through_the_suite_and_the_gates_before_the_review_starts(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertIn(
+            "Fix each rule the diff breaks, then run the full test suite and the project's gates again, "
+            "and fix what fails before the review starts.",
+            steps[check],
+        )
+
+    def test_a_project_with_no_coding_standards_skips_the_step_and_is_asked_nothing(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertIn("When the project has no `CODING_STANDARDS.md`, skip this step and ask nothing.", steps[check])
+
+    def test_the_whole_diff_check_is_word_for_word_the_same_in_every_file_that_holds_it(self):
+        paths = [*(ROOT / "src").rglob("*.md"), *(ROOT / "docs").rglob("*.md"), *ROOT.glob("*.md")]
+        holders = sorted(
+            path.relative_to(ROOT).as_posix() for path in paths if WHOLE_DIFF_CHECK in flat(path.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(holders, WHOLE_DIFF_CHECK_HOLDERS)
+
+    def test_the_compendium_says_implement_checks_its_diff_against_the_review_rules(self):
+        self.assertIn(
+            "`/implement` checks its whole diff against the full file too, after the full test suite and before "
+            "`/review-against-spec`, and skips the check when the project has no such file.",
+            flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")),
+        )
+
+
+class ARefusalListHasOneHome(unittest.TestCase):
+    def test_coding_standards_rule_14_keeps_the_full_refusal_list_on_the_docs_page(self):
+        rule_14 = coding_standards_rule(14, "15. ")
+        self.assertIn(
+            "The full list of what a command refuses lives only on its docs page, which lists each known untested case "
+            "as `not checked yet` with its issue number. The CHANGELOG entry says what changed and what a consumer does, "
+            "and links there. Each sentence it does hold about what a command prints, writes or exits with was run before "
+            "review. The README names no refusal cases.",
+            rule_14,
+        )
+
+    def test_coding_standards_rule_2_asks_for_one_test_that_compares_two_outputs_a_spec_says_match(self):
+        self.assertIn(
+            "When a spec says two outputs match, one test compares them for every form in its scenario table.",
+            coding_standards_rule(2, "3. "),
+        )
+
+
 class TheImplementerChecksTheProjectRules(unittest.TestCase):
     def test_the_implementer_reads_the_rules_its_ticket_names_before_it_builds(self):
         steps = agent_steps("implementer.md")
@@ -1290,7 +1383,63 @@ def fix_briefs_rule():
     return flat(text.split("- **Fix briefs.** ", 1)[1].split("- **Hard failures.**", 1)[0])
 
 
+DOC_SCOPE = "A fix's **doc scope** is the doc sentences a finding names and the ones the fix made false."
+DOC_SCOPE_CHANGELOG = "A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."
+DOC_SCOPE_PROPOSED = "The fixer lists any other doc change it thinks is needed in its report as a proposed change, and the orchestrator files it as an issue."
+FIX_BRIEFS = "src/quality_gates/skills/implement-spec/SKILL.md"
+IMPLEMENTER = "src/quality_gates/agents/implementer.md"
+COMPENDIUM_PAGE = "docs/adr/components-and-setup.md"
+
+
+def files_holding(sentence):
+    paths = [*(ROOT / "src").rglob("*.md"), *ADR_DIR.glob("*.md"), *ROOT.glob("*.md")]
+    return sorted(path.relative_to(ROOT).as_posix() for path in paths if sentence in flat(path.read_text(encoding="utf-8")))
+
+
 class TheImplementerChecksItsFixes(unittest.TestCase):
+    def test_each_doc_scope_sentence_is_held_word_for_word_by_exactly_its_named_files_in_the_repo(self):
+        self.assertEqual(files_holding(DOC_SCOPE), sorted([COMPENDIUM_PAGE, IMPLEMENTER, FIX_BRIEFS]))
+        self.assertEqual(files_holding(DOC_SCOPE_CHANGELOG), sorted([COMPENDIUM_PAGE, IMPLEMENTER, FIX_BRIEFS]))
+        self.assertEqual(files_holding(DOC_SCOPE_PROPOSED), sorted([COMPENDIUM_PAGE, FIX_BRIEFS]))
+
+    def test_the_fix_brief_lets_a_fix_change_a_doc_sentence_only_where_a_finding_names_it_or_the_fix_made_it_false(self):
+        rule = fix_briefs_rule()
+        self.assertIn(
+            DOC_SCOPE + " " + DOC_SCOPE_PROPOSED + " "
+            "A re-check reports as kind 1 any doc edit outside the doc scope. " + DOC_SCOPE_CHANGELOG,
+            rule,
+        )
+
+    def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
+        step_8 = step_eight()
+        self.assertIn("The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.", step_8)
+        self.assertIn("that each doc edit in the fix commits is one inside the **Fix briefs** doc scope, and that the fixes brought in no new issue.", step_8)
+
+    def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
+        section = fix_rounds_section("implementer.md")
+        self.assertIn(
+            "- **Edit docs only inside the doc scope.** " + DOC_SCOPE + " " + DOC_SCOPE_CHANGELOG + " "
+            "List any other doc change you think is needed in your report as a proposed change; the orchestrator files it.",
+            section,
+        )
+        self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
+        step_7 = flat(agent_steps("reviewer.md")[6])
+        self.assertIn(
+            "Check each doc edit in the fix commits against the doc scope in *Fix briefs* in `.claude/skills/implement-spec/SKILL.md`: "
+            "report as kind 1 any edit outside it.",
+            step_7,
+        )
+
+    def test_the_reviewer_feeds_links_folders_special_files_and_unreadable_paths_to_a_change_that_writes_into_a_project(self):
+        step_5 = agent_steps("reviewer.md")[4]
+        self.assertIn(
+            "a link leading outside the project, one leading nowhere and one that loops; "
+            "a folder or special file where a file is expected; a file or folder the process cannot read or write;",
+            step_5,
+        )
+
     def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
@@ -1362,7 +1511,13 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
     def test_the_fix_round_search_names_the_compendium_or_adrs_in_the_steps_own_words(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("the project's decisions compendium when it has one, else its ADRs", section)
-        self.assertNotIn("CHANGELOG", section)
+
+    def test_the_fix_rounds_name_a_changelog_only_in_the_search_bullet_and_the_doc_scope_sentence(self):
+        section = fix_rounds_section("implementer.md").replace(DOC_SCOPE_CHANGELOG, "")
+        bullets = section.split(" - **")
+        outside_the_search = [bullet for bullet in bullets if not bullet.startswith("Search every term")]
+        self.assertEqual(len(outside_the_search), len(bullets) - 1)
+        self.assertNotIn("changelog", " ".join(outside_the_search).lower())
 
     def test_the_report_cap_leaves_out_the_term_search_and_fix_round_lists(self):
         page = agent_page("implementer.md")
@@ -1401,12 +1556,20 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
         )
         first, rest = rule.split(" The re-check", 1)
         self.assertTrue(first.endswith("*Fix rounds* and *Report* sections. " + sentence))
-        self.assertTrue(rest.endswith("The fixer changes the CHANGELOG only when a fix changes what a consumer sees or does."))
+        self.assertTrue(rest.endswith("A CHANGELOG line joins the doc scope only when a fix changes what a consumer sees or does."))
+
+    def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_to_the_doc_scope(self):
+        text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn(DOC_SCOPE, bullet)
+        self.assertIn(DOC_SCOPE_CHANGELOG, bullet)
+        self.assertIn(DOC_SCOPE_PROPOSED, bullet)
 
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round.**", 1)[1].split(" - **One implementer", 1)[0]
-        self.assertIn("gives it to the re-check. A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        self.assertIn("gives it to the re-check.", bullet)
+        self.assertIn("A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
         self.assertIn(
             "#312's two round-1 hard findings were sentences that still stated the changed rule and held its term (#346).",
             bullet,
@@ -1429,9 +1592,11 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             cells[0],
             "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
             "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
+            "and limits the fixer's doc edits to sentences a finding names or its fix made false, "
             "in a *Fix briefs* bullet of ours",
         )
-        self.assertTrue(cells[2].endswith("On #312 suggested wording pasted as the fix missed a second filing exception (#346)."))
+        self.assertIn("On #312 suggested wording pasted as the fix missed a second filing exception (#346).", cells[2])
+        self.assertTrue(cells[2].endswith("On #393 round 2's only hard finding came from a doc rewrite no finding asked for (#397)."))
 
 
 RULES_TO_WATCH = "**Rules to watch"

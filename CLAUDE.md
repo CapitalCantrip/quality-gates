@@ -27,10 +27,11 @@ only to learn why something old was decided; it is never a source of rules.
 - **The repo passes its own gates.** `comment-debt` on every commit (the
   pre-commit hook), `cc-check` at 8 and `crap` at 8 on code you change.
 - **Skills and agent-facing prose follow `writing-for-agents`.** The checklist
-  is in ADR-002 § Writing for agents; review a new or changed skill against it.
+  is in `docs/adr/how-standards-are-made.md` § Writing for agents; review a new or
+  changed skill against it.
 - **The module map is `docs/adr/code-structure.md`.** `/module-map`, the
   shipped agents and shape checks read it as this repo's module map file.
-- **New code goes in the module ADR-011 names.** Project files and the root
+- **New code goes in the module the module map names.** Project files and the root
   through the project module, languages through the registry, the manifest
   through the manifest module, baselines and reasons through the ratchet,
   coverage pairing through the matcher. When the module you need does not

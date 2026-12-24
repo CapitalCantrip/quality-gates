@@ -169,8 +169,12 @@ gate and leaves the file.
   decision it restates, and cites a broken rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
   it, the `implementer` reads those first, checks its whole diff against
   the full file before it commits, and checks the merged diff once more after
-  it merges the base branch's tip. CLAUDE.md keeps what an author needs while
-  working; a rule used only to judge a finished diff lives in
+  it merges the base branch's tip. `/implement` checks its whole diff against
+  the full file too, after the full test suite and before
+  `/review-against-spec`, and skips the check when the project has no such
+  file. **Why:** #427 was built with `/implement`, which had no such step, and
+  its review rounds had 12 blocking findings. CLAUDE.md keeps what an author
+  needs while working; a rule used only to judge a finished diff lives in
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
   by the promotion path.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
@@ -238,6 +242,16 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
   one unwrapped line, since the generator would still pass a wrapped phrase;
   refusing a line break but not a run of spaces, since a double space hides a
   phrase the same way.
+- **A rule needed in several shipped files has one home.** A rule needed in
+  several skills is tagged on its compendium page and linked from each, and
+  `qg-references` writes the block. An agent points at the skill's sentence by
+  path, as the reviewer does for *Review rounds*. A skill or agent that must
+  hold the rule in its own file, and the compendium page that records it,
+  carry the sentence word for word, and a test names every holder. **Why:** a
+  limit stated in four places had a missing or stale sibling in three of four
+  review rounds on #412 (#413). **Turned down:** inline markers around copies,
+  which agents would read on every load; a second copy checker; extending
+  `qg-references` to agents, since a test naming the files does that job.
 - **The README and the pages it links link reference files instead of
   restating rules.** A test fails when a paragraph of the README,
   `docs/gates.md`, `docs/skills.md`, `docs/setup.md` or `docs/releasing.md`

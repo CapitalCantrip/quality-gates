@@ -2,6 +2,7 @@ import argparse
 import difflib
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from quality_gates import project_files, skills_sync
@@ -17,6 +18,7 @@ PROJECT_RULES_HEADING = "## The project's rules\n\n"
 MARKDOWN_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 NO_GATE_COULD = "none could"
 GITHUB = "github"
+COMMAND = "qg-agent-docs"
 
 TRACKER_SUMMARIES = {
     "github": "GitHub Issues on this repo, through the `gh` CLI",
@@ -41,6 +43,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 {pull_requests}"""
 
 PULL_REQUESTS_HEADING = "### Pull requests"
+WRITE_FAILED = "{}: {}. Some files may already be written; fix this, then rerun qg-agent-docs."
 NEEDS_BLOCK = "it needs the Agent skills block or its pull requests section"
 
 PULL_REQUESTS_SECTION = """### Pull requests
@@ -91,15 +94,22 @@ def customised(have, base, template, name):
     return "customised by you, and the template has changed since; the template's change, for you to adopt or not:", diff(base, template, name.name)
 
 
-def reconcile(root, name, template):
+@dataclass(frozen=True)
+class Decision:
+    status: str
+    detail: str = ""
+    writes: tuple = ()
+    text: str = ""
+
+
+def decided(root, name, template):
     base_name = project_files.template_base(name)
     have, base = project_files.read_kept(root, name), project_files.read_kept(root, base_name)
     if have is None or have == template or have == base:
         status = "created" if have is None else "already in place" if have == template else "updated to the new template; you had not edited it"
-        project_files.write_kept(root, name, template)
-        project_files.write_kept(root, base_name, template)
-        return status, ""
-    return customised(have, base, template, name)
+        writes = tuple(path for path in (name, base_name) if not project_files.holds_exactly(root, path, template))
+        return Decision(status, writes=writes, text=template)
+    return Decision(*customised(have, base, template, name))
 
 
 def lines_of(text):
@@ -137,14 +147,6 @@ def add_pull_requests_section(root, lines):
     return "pull requests section added"
 
 
-def problem_with(root, name):
-    if name == project_files.ESCAPED_TEMPLATE:
-        return project_files.escaped_template_problem(root)
-    if name == project_files.CODING_STANDARDS:
-        return project_files.coding_standards_problem(root)
-    return project_files.planned_file_problem(root, name)
-
-
 def project_rules_format():
     page = REVIEW_CHECKS_PAGE.read_text(encoding="utf-8")
     paragraph = page.split(PROJECT_RULES_HEADING, 1)[1].split("\n\n", 1)[0]
@@ -159,25 +161,45 @@ def filled(name, template, gates):
     return template
 
 
-def settle(root, name, template, gates, problem):
-    if problem:
-        return f"not written; {problem}", ""
-    return reconcile(root, name, filled(name, template, gates))
+def not_written(problem):
+    return Decision(f"not written; {problem}")
+
+
+def decide(preflight, name, template):
+    problem = project_files.doc_problem(preflight, name)
+    return not_written(problem) if problem else decided(preflight.root, name, template)
+
+
+def held_back(preflight, decision):
+    problems = [project_files.write_problem(preflight, name) for name in decision.writes]
+    problem = next((problem for problem in problems if problem), None)
+    return not_written(problem.text) if problem else decision
+
+
+def write(root, decision):
+    for name in decision.writes:
+        project_files.write_kept(root, name, decision.text)
+
+
+def decisions_for(preflight, tracker, templates, gates):
+    found = {name: decide(preflight, name, filled(name, (templates / file).read_text(encoding="utf-8"), gates))
+             for name, file in plan(tracker).items()}
+    writes = [name for decision in found.values() for name in decision.writes]
+    project_files.refuse_any([project_files.project_folder_problem(preflight, writes)], COMMAND)
+    return {name: held_back(preflight, decision) for name, decision in found.items()}
 
 
 def run(root, tracker, templates=TEMPLATES, gates=()):
-    report = []
-    instructions = project_files.read_instruction_file(root) or ""
-    problem = project_files.instruction_file_problem(root, lacks_block_or_pull_requests_section, NEEDS_BLOCK)
-    if problem:
-        raise project_files.refusal([problem], "qg-agent-docs")
-    problems = {name: problem_with(root, name) for name in plan(tracker)}
-    for name, template_name in plan(tracker).items():
-        template = (templates / template_name).read_text(encoding="utf-8")
-        status, detail = settle(root, name, template, gates, problems[name])
-        report.append((name.as_posix(), status, detail))
-    report.append((f"{project_files.instruction_file(root).name} Agent skills block", add_agent_skills_block(root, tracker, instructions), ""))
-    return report
+    preflight = project_files.docs_preflight(root)
+    project_files.refuse_any([project_files.instruction_file_problem(preflight, lacks_block_or_pull_requests_section,
+                                                                     NEEDS_BLOCK)], COMMAND)
+    instructions = project_files.instruction_file(root)
+    text = project_files.read_kept(root, instructions.name) or ""
+    decisions = decisions_for(preflight, tracker, templates, gates)
+    for decision in decisions.values():
+        write(root, decision)
+    report = [(name.as_posix(), decision.status, decision.detail) for name, decision in decisions.items()]
+    return report + [(f"{instructions.name} Agent skills block", add_agent_skills_block(root, tracker, text), "")]
 
 
 def build_parser():
@@ -200,6 +222,9 @@ def main(argv=None, templates=TEMPLATES, manifest=None):
         report = run(root, args.tracker, templates, gates)
     except ToolError as error:
         print(f"qg-agent-docs: {error}", file=sys.stderr)
+        sys.exit(TOOL_ERROR_EXIT)
+    except OSError as error:
+        print(f"{COMMAND}: {WRITE_FAILED.format(error.filename, project_files.reason_of(error))}", file=sys.stderr)
         sys.exit(TOOL_ERROR_EXIT)
     except BrokenFileError as error:
         print(f"qg-agent-docs: {error}", file=sys.stderr)

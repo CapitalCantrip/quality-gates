@@ -109,7 +109,7 @@ project's folder:
    under you until you choose to move it.
 
    ```bash
-   uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.17.3"
+   uv tool install --with-executables-from coverage "quality-gates[coverage] @ git+https://github.com/CapitalCantrip/quality-gates@v0.19.0"
    ```
 
 2. Copy the skills into your project:

@@ -113,6 +113,17 @@ class AgentDocs(unittest.TestCase):
         body = skill.split("```markdown\n", 1)[1].split("```\n", 1)[0]
         self.assertTrue(shipped.endswith(body))
 
+    def test_a_first_run_with_the_shipped_templates_asks_briefs_for_a_scenario_row_per_odd_form(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stop:
+            agent_docs.main(["--tracker", "github", "--root", str(self.repo)], agent_docs.TEMPLATES)
+        self.assertEqual(stop.exception.code, 0)
+        written = " ".join((self.docs / "triage-labels.md").read_text().split())
+        self.assertIn(
+            "A brief for code that writes into a project carries one scenario row for each odd form in the project's rule on writing into a project, giving the exit code and what is on disk afterwards.",
+            written,
+        )
+
     def test_a_second_run_reports_everything_in_place_and_changes_nothing(self):
         self.run_tool()
         before = {p: p.read_bytes() for p in self.repo.rglob("*") if p.is_file()}
@@ -219,7 +230,7 @@ class AgentDocs(unittest.TestCase):
         (self.repo / "CODING_STANDARDS.md").mkdir()
         out = self.run_tool()
         self.assertEqual(list((self.repo / "CODING_STANDARDS.md").iterdir()), [])
-        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md is not a file", out)
+        self.assertIn("CODING_STANDARDS.md: not written; CODING_STANDARDS.md is a folder, not a regular file", out)
 
     def test_a_record_of_the_coding_standards_template_that_is_not_text_stops_the_write_and_is_reported(self):
         self.run_tool()
@@ -383,14 +394,14 @@ class AgentDocs(unittest.TestCase):
         self.escaped.mkdir(parents=True)
         out = self.run_tool()
         self.assertEqual(list(self.escaped.iterdir()), [])
-        self.assertIn("escaped.md: not written; .github/ISSUE_TEMPLATE/escaped.md is not a file", out)
+        self.assertIn("escaped.md: not written; .github/ISSUE_TEMPLATE/escaped.md is a folder, not a regular file", out)
 
     def test_an_issue_template_folder_that_is_a_file_is_reported_and_left_alone(self):
         (self.repo / ".github").mkdir()
         self.issue_templates.write_text("not a folder\n")
         out = self.run_tool()
         self.assertEqual(self.issue_templates.read_text(), "not a folder\n")
-        self.assertIn("not written; .github/ISSUE_TEMPLATE is not a folder", out)
+        self.assertIn("not written; .github/ISSUE_TEMPLATE is a regular file, not a folder", out)
 
     def test_a_github_folder_that_links_outside_the_project_has_nothing_written_through_it(self):
         outside = self.root / "outside"

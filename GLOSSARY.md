@@ -226,6 +226,10 @@ and each re-check of fixes adds one. A ticket reviewed on its own pull request
 keeps its own count.
 _Avoid_: pass, iteration, cycle
 
+**Doc scope**:
+The doc sentences a fix may change. `implement-spec` *Fix briefs* defines it.
+_Avoid_: doc-edit limit
+
 **Hard finding**:
 A review finding that blocks the merge: something broken now, or an update the
 branch missed. The `implement-spec` skill's *Review rounds* bullet sorts every
