@@ -1266,6 +1266,74 @@ def step_index(steps, phrase):
     return found[0]
 
 
+WHOLE_DIFF_CHECK = (
+    "When the project has a `CODING_STANDARDS.md`, read it whole once and check your whole diff from the base branch "
+    "against every rule in `CODING_STANDARDS.md`."
+)
+WHOLE_DIFF_CHECK_HOLDERS = ["src/quality_gates/agents/implementer.md", "src/quality_gates/skills/implement/SKILL.md"]
+
+
+def implement_step(phrase):
+    steps = [flat(step) for step in (SKILLS / "implement/SKILL.md").read_text(encoding="utf-8").split("\n\n")]
+    return steps, step_index(steps, phrase)
+
+
+def coding_standards_rule(number, next_heading):
+    text = (ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8")
+    return flat(text.split(f"\n{number}. ", 1)[1].split(f"\n{next_heading}", 1)[0])
+
+
+class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
+    def test_implement_checks_its_whole_diff_between_the_full_test_suite_and_the_review(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertEqual(check, step_index(steps, "the full test suite once at the end") + 1)
+        self.assertEqual(check + 1, step_index(steps, "use /review-against-spec"))
+
+    def test_a_fix_for_a_broken_rule_goes_through_the_suite_and_the_gates_before_the_review_starts(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertIn(
+            "Fix each rule the diff breaks, then run the full test suite and the project's gates again, "
+            "and fix what fails before the review starts.",
+            steps[check],
+        )
+
+    def test_a_project_with_no_coding_standards_skips_the_step_and_is_asked_nothing(self):
+        steps, check = implement_step(WHOLE_DIFF_CHECK)
+        self.assertIn("When the project has no `CODING_STANDARDS.md`, skip this step and ask nothing.", steps[check])
+
+    def test_the_whole_diff_check_is_word_for_word_the_same_in_every_file_that_holds_it(self):
+        paths = [*(ROOT / "src").rglob("*.md"), *(ROOT / "docs").rglob("*.md"), *ROOT.glob("*.md")]
+        holders = sorted(
+            path.relative_to(ROOT).as_posix() for path in paths if WHOLE_DIFF_CHECK in flat(path.read_text(encoding="utf-8"))
+        )
+        self.assertEqual(holders, WHOLE_DIFF_CHECK_HOLDERS)
+
+    def test_the_compendium_says_implement_checks_its_diff_against_the_review_rules(self):
+        self.assertIn(
+            "`/implement` checks its whole diff against the full file too, after the full test suite and before "
+            "`/review-against-spec`, and skips the check when the project has no such file.",
+            flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")),
+        )
+
+
+class ARefusalListHasOneHome(unittest.TestCase):
+    def test_coding_standards_rule_14_keeps_the_full_refusal_list_on_the_docs_page(self):
+        rule_14 = coding_standards_rule(14, "15. ")
+        self.assertIn(
+            "The full list of what a command refuses lives only on its docs page, which lists each known untested case "
+            "as `not checked yet` with its issue number. The CHANGELOG entry says what changed and what a consumer does, "
+            "and links there. Each sentence it does hold about what a command prints, writes or exits with was run before "
+            "review. The README names no refusal cases.",
+            rule_14,
+        )
+
+    def test_coding_standards_rule_2_asks_for_one_test_that_compares_two_outputs_a_spec_says_match(self):
+        self.assertIn(
+            "When a spec says two outputs match, one test compares them for every form in its scenario table.",
+            coding_standards_rule(2, "3. "),
+        )
+
+
 class TheImplementerChecksTheProjectRules(unittest.TestCase):
     def test_the_implementer_reads_the_rules_its_ticket_names_before_it_builds(self):
         steps = agent_steps("implementer.md")

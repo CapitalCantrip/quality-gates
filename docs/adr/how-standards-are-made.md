@@ -169,8 +169,12 @@ gate and leaves the file.
   decision it restates, and cites a broken rule by number. Each ticket `/to-tickets` cuts names the rules that apply to
   it, the `implementer` reads those first, checks its whole diff against
   the full file before it commits, and checks the merged diff once more after
-  it merges the base branch's tip. CLAUDE.md keeps what an author needs while
-  working; a rule used only to judge a finished diff lives in
+  it merges the base branch's tip. `/implement` checks its whole diff against
+  the full file too, after the full test suite and before
+  `/review-against-spec`, and skips the check when the project has no such
+  file. **Why:** #427 was built with `/implement`, which had no such step, and
+  its review rounds had 12 blocking findings. CLAUDE.md keeps what an author
+  needs while working; a rule used only to judge a finished diff lives in
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
   by the promotion path.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
