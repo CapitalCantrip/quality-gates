@@ -163,7 +163,8 @@ written. The release checklist runs a link check, described under
 the builder chose ([ADR-007](adr/archive/ADR-007-component-install.md)), and
 `qg setup` writes it. It is a contract for `qg status`, setup and the planned
 runner. Loading fails, and `qg status` and `qg setup` exit 3 with one line
-naming the problem, when the file cannot be read, or when a field is missing,
+naming the problem, when the file cannot be read (a folder, a special file and a
+link that loops count), or when a field is missing,
 has the wrong type or names something quality-gates does not know. The gates (`crap`, `cc-check`) read the
 file for `exclude`, so a malformed file stops them with exit 2 and the same
 line, like any other tool error.
@@ -361,18 +362,36 @@ line, like any other tool error.
   nothing and says the file is up to date, with or without `--go`. `--json` prints the
   proposal for an agent.
 
+  With `--go` it checks each of its three files that it would change before it
+  writes any. It stops with exit 2, names every problem in one line on stderr
+  and changes nothing, when one of them:
+  - is a link leading outside the project or nowhere;
+  - is spelled in another case, on a file system that ignores case;
+  - cannot be written, or is missing from a project folder that cannot be
+    written.
+
+  A link to a regular file inside the project is written through and stays a
+  link. When it switches a comment language on, it stops the same way, also
+  without `--go`, on a `comment-debt.json` or `silencer-baseline.json` that is a
+  link that loops, a folder or a special file, cannot be read, is not UTF-8
+  text or is not a valid baseline. Not checked yet (#440): one of the three
+  files linked to another of them, or hard-linked to a file outside the
+  project.
+
 - `qg-skills` copies from the installed package, not from GitHub, so the
   version you installed decides which skills a project gets. It writes
   `.claude/skills/` at the top of the git repo, or in the folder `--dest`
-  names, plus the agents in `.claude/agents/`, the stage guard, the
+  names, which must sit directly in a `.claude` folder, plus the agents in `.claude/agents/`, the stage guard, the
   no-background hook and the asking-rule line in `CLAUDE.md`.
   Outside a git repo and without `--dest`, it stops with exit 2 and says so. It touches only the skills it ships; the project's own
   skills are left alone. It records the agents it copied in
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
   those; a project agent with a shipped agent's name, as its filename or its
   frontmatter `name:`, stops it with exit 2
-  before anything changes. So does each of these, all named in one line on
-  stderr:
+  before anything changes. So does a `--dest` in any other folder, with a line
+  that names that folder; `--dest` is judged by its full path, so `--dest .`
+  from inside `.claude/skills` runs, and `.CLAUDE/skills` runs on a file system
+  that ignores case. So does each of these, all named in one line on stderr:
   - at `.claude`, `.claude/skills`, `.claude/agents`, `.claude/hooks` or a
     shipped skill's folder: a link, or anything that is not a folder;
   - at a hook, a shipped agent, `.claude/settings.json` or
@@ -394,13 +413,15 @@ line, like any other tool error.
   `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
   file problems, with its own block in place of the asking-rule line. For a doc
   file with one of these problems it prints `not written; <problem>`, writes
-  the other files and exits 0. A doc file spelled in another case, such as
+  the other files and exits 0. It does the same for a doc file that is the same
+  file as its record in `docs/agents/.base/`, through a link or a hard link. Not
+  checked yet (#440): a record linked to another doc. A doc file spelled in another case, such as
   `.github/PULL_REQUEST_TEMPLATE.md`, is one of these on a file system that
   ignores case.
   `qg-skills --check` exits 1 if any copy differs from the installed version,
   and 2 on a path it cannot read or that is a link, a folder or a special
-  file where `qg-skills` would refuse one, or on a `.claude/settings.json` with
-  bad content; it does not check write permission.
+  file where `qg-skills` would refuse one, on a `.claude/settings.json` with
+  bad content, or on a `--dest` that `qg-skills` refuses, with the same line; it does not check write permission.
   `/setup-standards` adds a test that runs it, so CI catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in
   `.claude/settings.json`, that refuses `git add -A`, `git add .` and

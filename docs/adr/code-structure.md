@@ -28,11 +28,14 @@ through one planned-changes step that setup shows before the builder's "go";
 and the escaped issue template itself, each only after checking that its path
 and its record stay inside the project. One classifier, `what_is_at`, says what
 is at a path (absent, a regular file, a folder, a special file, a link and
-where it leads, unreadable or unwritable), and the checks both commands make
-before a write use it; a link that loops is never absent. `qg-skills` checks
+where it leads, unreadable or unwritable), and the checks `qg-skills`,
+`qg-agent-docs` and `qg setup --go` make before a write use it; a link that
+loops is never absent. `qg-skills` checks
 every path it will write before its first write (`check_before_install`),
 `qg-skills --check` what it will compare (`check_before_compare`), and
-`qg-agent-docs` its instruction file and each doc file (quality-gates#394);
+`qg-agent-docs` its instruction file and each doc file (quality-gates#394), and
+`qg setup --go` each file its planned changes would alter (`change_problem`,
+quality-gates#426);
 `files_under`, which lists the files of a skill folder and
 stops on a folder it cannot open, lives here too (quality-gates#370, #371,
 #372).
