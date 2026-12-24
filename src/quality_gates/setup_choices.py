@@ -2,6 +2,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 
 from quality_gates import comment_debt, project_files, ratchet, skills_sync, status
 from quality_gates.errors import TOOL_ERROR_EXIT, ToolError
@@ -21,6 +22,7 @@ NO_COST = "none"
 LOOSENING_ISSUE = "#115"
 BOTH_FLAGS = "--choose and --decline"
 UP_TO_DATE = f"{project_files.CHOICE_FILE} is up to date."
+PLAN_COMMAND, WRITE_COMMAND = "qg setup", "qg setup --go"
 RUN_GO = "Run `qg setup --go` to record these choices."
 OFFER_CHOICES = ("To accept {0}: record its comments as debt with `qg setup --go --choose {0}`, "
                  "or clean first: pay down a scope you pick (the no-comments skill's Clean first), "
@@ -243,25 +245,53 @@ def silencer_names(root, proposal, names):
     return names | comment_debt.chosen_in(proposal.choice)
 
 
-def recording_changes(root, proposal):
-    names = comment_debt.languages_of(proposal.switched_on)
-    if not names:
-        return []
+def comments_recorded(root, proposal, names):
     comments = ratchet.recorded(
         comment_debt.comment_findings(comment_debt.measured_on_choosing(root, names, proposal.choice)),
         project_files.comment_debt_baseline(root), comment_debt.written_in(root, names))
+    return project_files.comment_debt_change(ratchet.baseline_text(comments))
+
+
+def silencers_recorded(root, proposal, names):
     covered = silencer_names(root, proposal, names)
     silencers = ratchet.recorded(
         comment_debt.silencer_findings(comment_debt.measured_on_choosing(root, covered, proposal.choice)),
         project_files.silencer_baseline(root), comment_debt.written_in(root, covered))
-    return [project_files.comment_debt_change(ratchet.baseline_text(comments)),
-            project_files.silencer_baseline_change(ratchet.baseline_text(silencers))]
+    return project_files.silencer_baseline_change(ratchet.baseline_text(silencers))
+
+
+RECORDINGS = {project_files.COMMENT_DEBT_BASELINE: comments_recorded, project_files.SILENCER_BASELINE: silencers_recorded}
+
+
+def baseline_problem(preflight, name):
+    return project_files.read_problem(preflight, name) or ratchet.content_problem(preflight.root / name)
+
+
+def write_problems(preflight, changes, unusable):
+    return [*(project_files.path_problem(preflight, PurePosixPath(name), links=True) for name in unusable),
+            *(project_files.change_problem(preflight, change) for change in changes)]
+
+
+def unusable_baselines(preflight):
+    found = {name: baseline_problem(preflight, name) for name in RECORDINGS}
+    return {name: problem for name, problem in found.items() if problem}
+
+
+def safe_changes(root, proposal, writes):
+    preflight = project_files.Preflight(root)
+    names = comment_debt.languages_of(proposal.switched_on)
+    unusable = unusable_baselines(preflight) if names else {}
+    changes = [record(root, proposal, names) for name, record in RECORDINGS.items() if names and name not in unusable]
+    changes.append(project_files.choice_change(proposal.choice))
+    unsafe = write_problems(preflight, changes, unusable) if writes else []
+    project_files.refuse_any([*unusable.values(), *unsafe], WRITE_COMMAND if writes else PLAN_COMMAND)
+    return changes
 
 
 def run(args, project, manifest):
     proposal = propose(project, manifest, args)
     notes = project_files.tolerated_step_notes(project.root)
-    changes = recording_changes(project.root, proposal) + [project_files.choice_change(proposal.choice)]
+    changes = safe_changes(project.root, proposal, writes=args.go)
     planned = [(change, project_files.planned_state(project.root, change)) for change in changes]
     written = project_files.apply_planned(project.root, changes) if args.go else []
     if args.json:
