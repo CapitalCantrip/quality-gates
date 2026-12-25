@@ -219,8 +219,18 @@ Every skill, `CLAUDE.md` line and principle file follows Pocock's
 `writing-for-agents`: principle names are leading words, index lines are
 context pointers, steps end on a checkable completion criterion, rules are
 stated as the behaviour wanted, and each meaning has one home. A new or
-changed skill is reviewed against that list before release. Adapted text keeps
+changed skill is checked against that list before review. Adapted text keeps
 its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-agents))
+
+Which text gets which pass is rule 17 of
+[`CODING_STANDARDS.md`](../../CODING_STANDARDS.md); a release note gets both
+before the tag, as [the releasing page](../releasing.md#releasing) says.
+`unslop` is this repo's own skill, and no consumer receives it. **Why:** two
+passes cut the 0.20.0 note from 1,210 words to 750, after its release
+(PR #453). **Turned down:** `unslop` on text only agents read, since it edits
+for people; a pass on each Unreleased line, since the release pass covers them;
+shipping the passes to every project now, before a few releases here have used
+them (quality-gates#455).
 
 ## Where a rule lives
 
