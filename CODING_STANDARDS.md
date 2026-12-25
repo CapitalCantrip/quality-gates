@@ -153,6 +153,18 @@ file.
     J10).
     Source: #412 retro (2026-12-20).
 
+17. **New prose gets the pass for its reader before review.** Text in a
+    skill, an agent, `CLAUDE.md`, `CODING_STANDARDS.md`, the glossary or the
+    compendium gets `writing-for-agents`. Text in the README or a docs page
+    it links, compendium pages aside, gets `unslop`. Wording the builder is
+    asked to agree gets its pass first. A pass covers only the text the
+    branch adds or rewrites, and changes no fact, exit code, message a
+    command prints or sentence the builder agreed. A style point alone never
+    blocks a merge.
+    Reason: the 0.20.0 release note went out hard to read, and nothing in the
+    process asked for a pass.
+    Source: #454 (2026-12-25).
+
 ## Tests
 
 7. **A derived view is tested against its source by ID.**

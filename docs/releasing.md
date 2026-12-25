@@ -8,8 +8,9 @@ Bump `version` in `pyproject.toml`, `.claude-plugin/plugin.json` and
 `.claude-plugin/marketplace.json` together, add a `CHANGELOG.md` entry, update
 the pinned tag in the skills' install lines, run the reference generator
 (`.venv/bin/qg-references`, then `.venv/bin/qg-skills` to refresh
-`.claude/skills`), run the explainer link check below, tag `vX.Y.Z`, then bump
-the pin in each consuming project.
+`.claude/skills`), run the explainer link check below, give the CHANGELOG
+section its writing passes, tag `vX.Y.Z`, then bump the pin in each consuming
+project.
 
 The explainer link check follows every link in the explainers and prints the
 status of each. It needs network access. Every line it prints must begin with
@@ -20,11 +21,18 @@ to the day of the check:
 grep -rhoE 'https://[^)[:space:]]+' src/quality_gates/explainers | sort -u | xargs -n1 curl -s -o /dev/null -L -w '%{http_code} %{url_effective}\n'
 ```
 
+Before you tag, read the version's CHANGELOG section as one text and give it a
+`writing-for-agents` pass, then an `unslop` pass. State the pin steps once, at
+the top, and link to detail another page holds. The release page uses the same
+text, with full links. If a tag went out without the passes, leave the tag and
+correct the CHANGELOG on `main` and the release page.
+
 Push the tag from a local session: a Claude Code cloud session's GitHub proxy
 refuses tag pushes and the API call that creates a tag. Then create the release
 page from that version's CHANGELOG section: `gh release create vX.Y.Z
---verify-tag --title vX.Y.Z --notes-file <that section, saved to a file>
---latest`. `gh release list` must then show the new version as Latest.
+--verify-tag --title vX.Y.Z --notes-file <that section, with full links, saved
+to a file> --latest`. `gh release list` must then show the new version as
+Latest.
 
 What a consumer receives is released: code, commands, skills, templates and
 reference files. A change only this repo sees (the README, ADRs, CLAUDE.md,

@@ -1872,7 +1872,7 @@ PAGE_STANDARDS_ROW = (
 )
 PAGE_RELEASE_PAGE = (
     "Then create the release page from that version's CHANGELOG section: "
-    "`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <that section, saved to a file> --latest`. "
+    "`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <that section, with full links, saved to a file> --latest`. "
     "`gh release list` must then show the new version as Latest."
 )
 PAGE_TAG_PUSH = "Push the tag from a local session: a Claude Code cloud session's GitHub proxy refuses tag pushes and the API call that creates a tag."
