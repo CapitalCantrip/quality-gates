@@ -51,6 +51,8 @@ the form *ask the builder* sets out. A commit of a working step resets the hour;
 so does the builder's answer. A commit does not reset the two-rounds count or
 the review round count.
 
-**Enforced by:** nothing yet; a judgement call.
+**Enforced by:** the `reviewer` agent reports the step-back check. A review
+without that agent, such as the one `/implement` runs, does not report it. The
+rest is a judgement call.
 
 Source: [lessons from use](../references/principles-from-use.md), ADR-002.

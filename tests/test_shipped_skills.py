@@ -1323,6 +1323,13 @@ def implement_step(phrase):
     return steps, step_index(steps, phrase)
 
 
+STEP_BACK_REPORT = (
+    "From round 2 on, say which hard findings an earlier fix caused. When this round and the one before both have hard "
+    "findings, answer the step-back check in `.claude/skills/standards/principles/stop-and-report.md`. Just before the "
+    "final merge line, write `step back: yes` when that page says to stop and ask the builder, otherwise `step back: no`."
+)
+
+
 def coding_standards_rule(number, next_heading):
     text = (ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8")
     return flat(text.split(f"\n{number}. ", 1)[1].split(f"\n{next_heading}", 1)[0])
@@ -1370,7 +1377,46 @@ ODD_FORMS = (
 )
 
 
+class TheReviewerReportsTheStepBackCheck(unittest.TestCase):
+    def test_the_reviewer_reports_the_step_back_check_from_round_2_just_before_its_merge_line(self):
+        report = agent_report("reviewer.md")
+        self.assertIn(STEP_BACK_REPORT + " End with one line: **merge**, or **fix first**", report)
+
+    def test_the_step_back_page_the_reviewer_names_ships_and_holds_the_check(self):
+        page = STEP_BACK_REPORT.split("step-back check in `.claude/skills/", 1)[1].split("`", 1)[0]
+        text = flat((SKILLS / page).read_text(encoding="utf-8"))
+        self.assertIn("Is any paragraph, or in code any function, being reworked for the second time?", text)
+        self.assertIn(
+            "**Enforced by:** the `reviewer` agent reports the step-back check. A review without that agent, such as the "
+            "one `/implement` runs, does not report it. The rest is a judgement call.",
+            text,
+        )
+
+    def test_the_step_back_questions_stay_out_of_the_reviewer(self):
+        self.assertNotIn("being reworked", agent_page("reviewer.md"))
+
+    def test_the_compendium_says_where_the_step_back_check_is_reported(self):
+        self.assertIn(
+            "From round 2 on, the reviewer's report ends with a `step back: yes` or `step back: no` line before its merge "
+            "line. `/implement` reviews without this agent, so nothing reports the check there.",
+            flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8")),
+        )
+
+
 class ARefusalListHasOneHome(unittest.TestCase):
+    def test_coding_standards_rule_16_asks_for_a_real_run_behind_each_weaker_verdict(self):
+        rule_16 = coding_standards_rule(16, "17. ")
+        self.assertIn(
+            "**A change to code that allows or refuses something runs the old and new versions on the same inputs, and "
+            "explains each verdict that got weaker with a real run.**",
+            rule_16,
+        )
+        self.assertIn("Source: #434 retro (2026-12-25).", rule_16)
+        self.assertIn(
+            "rule 16, covers a change to code that allows or refuses something.",
+            flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")),
+        )
+
     def test_coding_standards_rule_14_keeps_the_full_refusal_list_on_the_docs_page(self):
         rule_14 = coding_standards_rule(14, "15. ")
         self.assertIn(

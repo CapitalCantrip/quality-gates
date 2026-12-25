@@ -155,6 +155,14 @@ file.
     J10).
     Source: #412 retro (2026-12-20).
 
+16. **A change to code that allows or refuses something runs the old and new
+    versions on the same inputs, and explains each verdict that got weaker
+    with a real run.**
+    Reason: a random comparison before round 2 of #434 showed newly allowed
+    commands. A sample was read and judged harmless, not run in bash. Round 2
+    found three real misses.
+    Source: #434 retro (2026-12-25).
+
 17. **New prose gets the pass for its reader before review.** Text in a
     skill, an agent, `CLAUDE.md`, `CODING_STANDARDS.md`, the glossary or the
     compendium gets `writing-for-agents`. Text in the README or a docs page

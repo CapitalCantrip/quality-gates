@@ -27,6 +27,7 @@
 
   The [setup page](docs/setup.md#setup-details) says how `qg-skills` treats read-only package files, locked files and hard links.
 - **`/implement` runs the test suite and the gates a second time only when its diff broke a rule (#435).** A diff that breaks none goes straight to the review.
+- **From round 2 on, the `reviewer` reports the step-back check (#436).** Its report says which hard findings an earlier fix caused, and has a `step back: yes` or `step back: no` line just before its last line, **merge** or **fix first**. The review `/implement` runs does not use this agent, so it does not report the check.
 
 ## 0.20.0 — 2026-12-25
 

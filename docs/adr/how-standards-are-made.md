@@ -185,6 +185,12 @@ gate and leaves the file.
   pages. **Why:** the exit codes and flags a review checks sit mostly on those
   pages. **Turned down:** the file `README.md` alone, which leaves a wrong exit
   code on a docs page unable to block. (quality-gates#405)
+- **A changed verdict is explained by a real run.** This repo's
+  `CODING_STANDARDS.md`, rule 16, covers a change to code that allows or
+  refuses something. **Why:** before round 2 of PR #434 a comparison showed
+  commands the stage guard newly allowed, and reading a sample of them missed
+  three real misses. **Turned down:** reading a sample of the changed verdicts.
+  (quality-gates#436)
 
 ## The escape log
 

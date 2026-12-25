@@ -202,6 +202,13 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   when a finding turns on it or it is the ADR a changed sentence in a doc,
   skill, README or CHANGELOG names or whose decision it restates, and cites a
   broken rule by its number.
+- **The reviewer reports the step-back check.** From round 2 on, the reviewer's
+  report ends with a `step back: yes` or `step back: no` line before its merge
+  line. `/implement` reviews without this agent, so nothing reports the check
+  there. **Why:** the check was skipped after round 2 of PR #434, where it
+  would have stopped the build. **Turned down:** copying the check's questions
+  into the agent file, since they would then have two homes.
+  (quality-gates#436)
 - **The implementer reads the rules its ticket names** before it builds, and
   once the suite and gates pass, checks its whole diff against the full
   `CODING_STANDARDS.md` before it commits, and again on the merged diff after it
