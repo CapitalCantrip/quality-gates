@@ -18,11 +18,11 @@
 - **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is not checked yet.
 - **In the review rules, README covers the docs pages it links (#405).** A changed sentence on such a page blocks a merge when it is wrong about an exit code, whether files get written, message text or the pin steps, as it does in the README itself.
 - **On a fix round, the `implementer` writes the CHANGELOG line itself (#413).** It does so only when the fix changes what a consumer sees or does. Its term search marks a stale sentence outside the fix's scope *proposed*, for the orchestrator to file.
-- **`qg-skills` and `qg-agent-docs` name the project file and the right remedy when a run fails (#428).** Exit codes are as before, except for the nested `.claude/settings.json`, which now exits 2.
+- **`qg-skills` and `qg-agent-docs` name the project file and the right remedy when a run fails (#428).** The first four below exit 2; `qg status` exits 0.
   - A write that fails partway: `<the project's file>: <reason>. Some files may already be written; …`.
   - `qg-agent-docs --root nope`: `nope: cannot be read: No such file or directory`.
   - `qg-skills` with no `--dest`, run from a deleted folder: `the current folder: cannot be read: No such file or directory`.
-  - A `.claude/settings.json` nested too deeply to read is refused as not valid JSON.
+  - `qg-skills` with a `.claude/settings.json` nested too deeply to read: `.claude/settings.json is not valid JSON`.
   - `qg status` on a hook that is a link that loops: `hook stage_guard.py: a link that loops`.
 
   The [setup page](docs/setup.md#setup-details) says how `qg-skills` treats read-only package files, locked files and hard links.

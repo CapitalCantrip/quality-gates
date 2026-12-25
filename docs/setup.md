@@ -433,8 +433,9 @@ line, like any other tool error.
 
   When a write fails partway, at a file size limit for example, `qg-skills` and
   `qg-agent-docs` exit 2, name the project file they were writing and say that
-  some files may already be written. Run from a folder that was deleted,
-  `qg-skills` exits 2 and says it cannot read the current folder. When
+  some files may already be written. Run from a folder that was deleted, with no
+  `--dest` or a relative one, `qg-skills` exits 2 and says it cannot read the
+  current folder. When
   `qg-agent-docs --root` names something that is not a folder, it exits 2, names
   it and writes nothing.
 
