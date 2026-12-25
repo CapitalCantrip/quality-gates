@@ -1964,7 +1964,7 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
     def test_implement_spec_records_each_device_check_result_on_the_ticket_the_reviewer_reads(self):
         self.assertIn("Record each pass or failure the builder reports as a comment on the ticket's issue.", device_checks_bullet())
 
-    def test_an_own_pr_ticket_is_checked_on_its_base_and_stays_open_until_the_builders_pass(self):
+    def test_an_own_pr_ticket_is_checked_on_its_base_and_stays_open_until_the_builders_pass_or_acceptance_of_the_fault(self):
         bullet = device_checks_bullet()
         self.assertIn("put a build of the branch it merged into (the integration branch, or an own-PR ticket's base) on the builder's device", bullet)
         self.assertIn("is resolved on the builder's recorded pass, or their recorded acceptance of the fault, not when its PR merges, so its PR names the ticket without a closing keyword", bullet)
