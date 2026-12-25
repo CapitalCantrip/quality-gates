@@ -424,8 +424,46 @@ line, like any other tool error.
   bad content, or on a `--dest` that `qg-skills` refuses, with the same line; it does not check write permission.
   `/setup-standards` adds a test that runs it, so CI catches a stale copy.
 - The stage guard is a hook in `.claude/hooks/`, registered in
-  `.claude/settings.json`, that refuses `git add -A`, `git add .` and
-  `git commit -a`.
+  `.claude/settings.json`, that refuses a `Bash` call that stages every changed
+  file, with exit 2 and a message that names the command:
+  - `git add` or `git stage` with `-A`, `--all`, `-u`, `--update`,
+    `--no-ignore-removal`, `.`, `./`, `:/`, `:.` or `*`, or with `-A` or `-u`
+    joined to other short options, such as `-Av`;
+  - `git commit` with `-a` or `--all`, or with `-a` joined to other short
+    options, such as `-am`.
+
+  It reads the command as text and does not run it, so it misses some bulk
+  stages. Known misses (#433):
+  - `git add .` between two heredocs whose bodies each hold one apostrophe;
+  - after a heredoc whose body holds one apostrophe, `git commit -m` with a
+    message that spans lines, then `-a`;
+  - `git add \`, with the `.` on the next line;
+  - a bulk stage in backticks, or in `$(...)` inside double quotes, such as
+    `echo "$(git add .)"`;
+  - `-a` or `.` after an unquoted argument that holds `$(...)`, `<(...)` or
+    nested arithmetic brackets, such as `git commit -m v$(date +%F) -a`,
+    `git add <(ls) .` and `git commit -m v$((1+(1))) -a`;
+  - `-a` after some quoted `$(...)` that hold a bracket in quotes of their own,
+    such as
+    `git commit -m "$(git log -1 --format="%s (x)")" -a`;
+  - `-a` after a message that is only a separator or a bracket, such as
+    `git commit -m ";" -a`, or after `2>&1`.
+
+  Known misses when an earlier word is `git` or ends in `/git` (#443):
+  `GIT=/usr/bin/git git add .`, `GIT_EDITOR=vendor/git git commit -a`,
+  `env -u git git add .`, `> git git add .`,
+  `git submodule foreach git add .` and `git bisect run git add .`.
+
+  It also refuses some calls that stage nothing in bulk:
+  - text outside quotes that reads as one of the forms above, such as
+    `echo git add .`, a comment, a heredoc line, a command that would not run
+    (`false && git add .`) or a dry run (`git add -n .`);
+  - a word such as `.`, `*`, `-A` or `-a` in the next command after doubled
+    closing brackets, as in `(cd . && (git add a.py)); ls .` (#433). Run the two
+    commands separately.
+- Not checked yet (#138): what a gate's `--update` does when its baseline file
+  is a link that leads outside the project. `comment-debt --update` writes the
+  file the link names.
 - The no-background hook is a second script in `.claude/hooks/`, run by the
   four shipped agents from their own frontmatter, not from `.claude/settings.json`,
   so the main session is not affected unless the session itself runs as one of
