@@ -104,7 +104,10 @@ class TheCommandAroundTheCallDoesNotHideIt(Verdicts):
         self.assert_refused("gh pr edit $(gh pr view --json number -q .number) --add-label loosening",
                             "git push; gh pr edit $(gh pr view -q .number) --add-label loosening && ls",
                             'gh pr edit "$(gh pr view -q .number)" --add-label loosening',
-                            "gh api repos/o/r/issues/$N/labels -f 'labels[]=loosening'")
+                            "gh api repos/o/r/issues/$N/labels -f 'labels[]=loosening'",
+                            "gh api repos/o/r/issues/$(gh pr view -q .number)/labels -f 'labels[]=loosening'",
+                            'gh api "repos/o/r/issues/$(gh pr view -q .number)/labels" -f "labels[]=loosening"',
+                            'gh api "repos/$(gh repo view -q .name)/issues/5/labels" -f "labels[]=loosening"')
 
     def test_a_call_inside_brackets_is_refused(self):
         self.assert_refused("echo $(gh pr edit 5 --add-label loosening)", "(gh pr edit 5 --add-label loosening)")

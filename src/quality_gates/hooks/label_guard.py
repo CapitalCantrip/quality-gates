@@ -18,6 +18,8 @@ ADDED_LABEL = re.compile(r"--add-label(?:=(?P<long>.*))?", re.DOTALL)
 API_METHOD = re.compile(r"--method(?:=(?P<long>.*))?|-i?X(?:=?(?P<short>.+))?", re.DOTALL)
 API_FIELD = re.compile(r"--(?:raw-)?field(?:=(?P<long>.*))?|-i?[fF](?:=?(?P<short>.+))?", re.DOTALL)
 API_LABELS_ENDPOINT = re.compile(r"[^\s=]*\bissues/[^/\s]+(?:/labels)?/?(?:\?.*)?")
+SUBSTITUTION = re.compile(r"\$\([^()]*\)|`[^`]*`")
+ANY_NUMBER = "N"
 API_WRITES = {"POST", "PUT", "PATCH"}
 METHOD_WHEN_A_FIELD_IS_GIVEN = "POST"
 REDIRECTION = re.compile(r"[<>]")
@@ -49,9 +51,13 @@ def added_labels(args):
     return option_values(ADDED_LABEL, args)
 
 
+def is_labels_endpoint(arg):
+    return API_LABELS_ENDPOINT.fullmatch(SUBSTITUTION.sub(ANY_NUMBER, arg)) is not None
+
+
 def api_labels(args):
     method = [METHOD_WHEN_A_FIELD_IS_GIVEN, *option_values(API_METHOD, args)][-1]
-    if method.upper() not in API_WRITES or not any(API_LABELS_ENDPOINT.fullmatch(arg) for arg in args):
+    if method.upper() not in API_WRITES or not any(map(is_labels_endpoint, args)):
         return
     for field in option_values(API_FIELD, args):
         name, _, value = field.partition("=")

@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-**On bumping the pin,** run `qg-skills` and commit `.claude/hooks/` and `.claude/settings.json`.
+**On bumping the pin,** run `qg-skills` and commit `.claude/`.
 
 - **An agent's command that adds the `tolerated-growth` or `loosening` label is refused (#421).** A new hook, the label guard, exits 2 and tells the agent to ask the builder, who adds the label on the pull request's GitHub page. Commands that only read or remove the labels run as before. It also fires in your own Claude Code session. It is not a lock: the [setup page](docs/setup.md#setup-details) lists the commands it refuses and what it does not stop.
+- **A guard counts as registered only when a hook command runs it (#421).** `qg-skills`, `qg-skills --check` and `qg status` look in `.claude/settings.json` for a command that runs `.claude/hooks/stage_guard.py` or `.claude/hooks/label_guard.py`. A comment, an argument or another script with a similar name does not count.
 
 ## 0.20.0 — 2026-12-25
 

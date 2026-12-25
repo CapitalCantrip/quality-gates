@@ -34,6 +34,8 @@ TEXT_WITH_BOM = "utf-8-sig"
 STAGE_GUARD = "stage_guard.py"
 LABEL_GUARD = "label_guard.py"
 GUARDS = {STAGE_GUARD: "the stage guard", LABEL_GUARD: "the label guard"}
+PYTHON = re.compile(r"python[\d.]*")
+ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 GUARD_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{}"'
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
 ASKING_PREFIX = "**Asking the builder:**"
@@ -863,7 +865,7 @@ def registered_commands(settings):
 
 def unregistered_guards(settings):
     commands = list(registered_commands(settings))
-    return [guard for guard in GUARDS if not any(guard in command for command in commands)]
+    return [guard for guard in GUARDS if not any(runs_hook(command, guard) for command in commands)]
 
 
 def guard_entry(guard):
@@ -1572,6 +1574,17 @@ def command_segments(words):
         else:
             segment.append(word)
     yield segment
+
+
+def script_run_by(segment):
+    words = [word for word in segment if not ASSIGNMENT.match(word) and not word.startswith(OPTION_START)]
+    by_python = words[:1] and PYTHON.fullmatch(PurePosixPath(words[0]).name)
+    return next(iter(words[1:] if by_python else words), "")
+
+
+def runs_hook(command, name):
+    return any(PurePosixPath(script_run_by(segment)).parts[-3:] == (".claude", "hooks", name)
+               for segment in command_segments(words_of(command)))
 
 
 def exclude_flags(words):
