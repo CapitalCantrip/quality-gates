@@ -38,9 +38,11 @@ class BulkStagingIsBlocked(unittest.TestCase):
         self.assertIn("Stage the files this change touched, by name", message)
 
     def test_git_add_all_in_every_spelling_is_blocked(self):
-        for command in ["git add -A", "git add --all", "git add .", "git add ./", "git add -u",
-                        "git add --update", "git add :/", "git add :.", "git add *", "git add -Av", "git stage -A"]:
-            self.assertBlocked(command)
+        for subcommand in ("add", "stage"):
+            for everything in ("-A", "--all", "-u", "--update", "--no-ignore-removal", ".", "./", ":/", ":.", "*",
+                               "-Av", "-uv"):
+                with self.subTest(subcommand=subcommand, everything=everything):
+                    self.assertBlocked(f"git {subcommand} {everything}")
 
     def test_git_commit_all_in_every_spelling_is_blocked(self):
         for command in ["git commit -a", "git commit --all -m done", "git commit -am done",
@@ -131,7 +133,7 @@ class AnUnmatchedQuoteDoesNotHideASeparator(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(verdict(command), expected_verdict(blocked))
 
-    def test_a_bulk_stage_between_two_lines_that_each_hold_an_apostrophe_is_blocked(self):
+    def test_a_bulk_stage_between_a_line_with_matched_quotes_and_a_heredoc_with_one_apostrophe_is_blocked(self):
         self.assertEqual(verdict("echo 'ok'; git add .; ls\n" + after_heredoc("don't", "ls")),
                          expected_verdict("git add ."))
 

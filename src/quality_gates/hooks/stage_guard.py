@@ -8,6 +8,7 @@ import sys
 
 BLOCK_EXIT = 2
 SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")"}
+JOINED_SEPARATORS = re.compile(r"[;&|()]{2,}")
 QUOTED_JOINED_OR_STRAY = re.compile(
     r"""\$'(?P<dollar_quoted>(?:\\.|[^'\\])*)'"""
     r"""|\\.|'[^']*'|"(?:\\.|[^"\\])*\""""
@@ -136,15 +137,20 @@ def stages_everything(segment):
     return False
 
 
-def from_each_git(segment):
+def whole_then_parts(segment):
     yield segment
-    later_gits = [index for index, token in enumerate(segment) if is_git(token)][1:]
-    for start, end in zip(later_gits, [*later_gits[1:], len(segment)]):
-        yield segment[start:end]
+    part = []
+    for token in segment:
+        if JOINED_SEPARATORS.fullmatch(token):
+            yield part
+            part = []
+        else:
+            part.append(token)
+    yield part
 
 
 def staging_part(segment):
-    return next((part for part in from_each_git(segment) if stages_everything(part)), None)
+    return next((part for part in whole_then_parts(segment) if stages_everything(part)), None)
 
 
 def moved_to(directory, segment):

@@ -14,13 +14,10 @@ for argument in "$@"; do printf '%s\\0' "$argument"; done > "$GIT_CALLS/$$"
 UNPARSED = ("syntax error", "unexpected EOF")
 WORKERS = 8
 
-DOUBLED_BRACKETS_AT_THE_END = (
+FIRST_COMMANDS = (
     "(cd . && (git status))",
     "D=$(echo $(git rev-parse HEAD))",
     "git tag v$((n+1))",
-)
-FIRST_COMMANDS = (
-    *DOUBLED_BRACKETS_AT_THE_END,
     "git log",
     "(git status)",
     'git log "$(git rev-parse HEAD)"',
@@ -29,14 +26,13 @@ FIRST_COMMANDS = (
     "diff <(git log) <(git status)",
     "for i in $(git ls-files); do git log; done",
 )
-JOINS_WITH_NO_SPACE_BEFORE = ("; ", "&& ")
-JOINS = (*JOINS_WITH_NO_SPACE_BEFORE, " && ", "\n")
+JOINS = ("; ", "&& ", " && ", "\n")
 BULK_COMMANDS = ("git add .", 'git commit -m "x" -a', "git add vendor/git .")
 SAFE_COMMANDS = ("ls .", "git add a.py", "git grep -n git add .")
 
 
-def generated(firsts, seconds, joins=JOINS):
-    plain = [first + join + second for first, join, second in itertools.product(firsts, joins, seconds)]
+def generated(firsts, seconds):
+    plain = [first + join + second for first, join, second in itertools.product(firsts, JOINS, seconds)]
     return {*plain, *(after_heredoc("don't", command) for command in plain)}
 
 
@@ -44,10 +40,20 @@ BULK_ROWS_JUDGED_RIGHT = {
     "(cd . && (git add .)); ls",
     "git log $((git add .) )",
     "x=$(git log $((git add .); ls))",
+    "D=$(basename $(git rev-parse HEAD)); git add vendor/git .",
+    'D=$(basename $(git rev-parse HEAD)); git commit -m "Move helpers to lib/git" -a',
+}
+SAFE_ROWS_JUDGED_RIGHT = {
+    "git grep -n git add .",
+    "git diff -- vendor/git add .",
+    after_heredoc("The git hook blocks git add . by name", "ls"),
+}
+MISSED_AFTER_A_WORD_THAT_IS_GIT = {
     "GIT=/usr/bin/git git add .",
     "GIT_EDITOR=vendor/git git commit -a",
     "env -u git git add .",
     "echo x > git; < git git add .",
+    "> git git add .",
 }
 KNOWN_MISSED_ROWS = {
     after_heredoc("don't", "git add .\n" + after_heredoc("won't", "")),
@@ -65,20 +71,11 @@ KNOWN_MISSED_ROWS = {
     "git add <(ls) .",
     "git commit -m v$((1+(1))) -a",
     "git commit -m '(' -a",
-    "D=$(basename $(git rev-parse HEAD)); git add vendor/git .",
-    'D=$(basename $(git rev-parse HEAD)); git commit -m "Move helpers to lib/git" -a',
 }
-KNOWN_BLOCKED_SAFE_ROWS = {
-    "git grep -n git add .",
-    "git diff -- vendor/git add .",
-    after_heredoc("The git hook blocks git add . by name", "ls"),
-    "(cd . && (git add a.py)); ls .",
-}
-KNOWN_MISSES = KNOWN_MISSED_ROWS | generated(
-    DOUBLED_BRACKETS_AT_THE_END, ("git add vendor/git .",), JOINS_WITH_NO_SPACE_BEFORE)
-KNOWN_FALSE_BLOCKS = KNOWN_BLOCKED_SAFE_ROWS | generated(FIRST_COMMANDS, ("git grep -n git add .",))
-BULK = BULK_ROWS_JUDGED_RIGHT | KNOWN_MISSED_ROWS | generated(FIRST_COMMANDS, BULK_COMMANDS)
-SAFE = KNOWN_BLOCKED_SAFE_ROWS | generated(FIRST_COMMANDS, SAFE_COMMANDS)
+KNOWN_MISSES = KNOWN_MISSED_ROWS | MISSED_AFTER_A_WORD_THAT_IS_GIT
+KNOWN_FALSE_BLOCKS = {"(cd . && (git add a.py)); ls ."}
+BULK = BULK_ROWS_JUDGED_RIGHT | KNOWN_MISSES | generated(FIRST_COMMANDS, BULK_COMMANDS)
+SAFE = SAFE_ROWS_JUDGED_RIGHT | KNOWN_FALSE_BLOCKS | generated(FIRST_COMMANDS, SAFE_COMMANDS)
 
 
 def git_calls(command):
@@ -129,6 +126,9 @@ class TheGuardAgreesWithBash(unittest.TestCase):
 
     def test_each_git_call_in_a_command_is_recorded_on_its_own(self):
         self.assertEqual(sorted(git_calls("git add a.py; git log")), [["add", "a.py"], ["log"]])
+
+    def test_a_bulk_stage_git_runs_in_each_submodule_is_a_known_miss_the_stub_cannot_show(self):
+        self.assertEqual(verdict("git submodule foreach git add ."), expected_verdict(None))
 
     def test_a_bulk_stage_between_doubled_brackets_is_named_with_the_rest_of_its_command(self):
         self.assertEqual(verdict("(cd . && (git add .)); ls"), expected_verdict("git add . )); ls"))
