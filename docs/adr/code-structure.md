@@ -181,6 +181,12 @@ skills to consider. It reads the record only through `manifest`, and
 `--compare` is the one place it reads an adapted skill's files from this
 checkout.
 
+## The rule references
+
+`references` is `qg-references`: it reads the rule blocks tagged on the
+compendium pages, writes each one into the skills that link it, and refuses a
+block or a draft that points outside its own file.
+
 ## Outside the map
 
 No folder is outside the map.

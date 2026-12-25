@@ -243,7 +243,8 @@ them (quality-gates#455).
   rule says)
 - **A refused phrase is refused whatever whitespace splits it.**
   `qg-references` and `qg-references --check-text` read each space in a
-  refused phrase as any run of spaces, tabs or line breaks, and print the
+  refused phrase as any run of whitespace, a no-break space, a line separator
+  (U+2028) and a blank line between two paragraphs included, and print the
   phrase with single spaces; `--check-text` gives the line where the phrase
   starts, and `qg-references` the line where its rule block opens. **Why:** a
   refused phrase split across two lines passed both, so a sentence that passed

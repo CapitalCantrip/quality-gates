@@ -182,7 +182,9 @@ Three commands support the skills:
   `qg-references --check-text <file>` instead checks a draft against the words a
   tagged rule block refuses, and needs no compendium or skills folder: exit 0
   none, exit 1 each match printed with its line, exit 2 the file is missing or
-  unreadable.
+  unreadable. A phrase split by a blockquote marker or a zero-width space is
+  not checked yet
+  ([#461](https://github.com/CapitalCantrip/quality-gates/issues/461)).
   It runs in this repo at each release; a consumer gets the files through
   `qg-skills`.
 

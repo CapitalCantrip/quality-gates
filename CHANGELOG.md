@@ -15,6 +15,7 @@
 - **Each stop in a review loop ends with its own question (#401).** After an hour without a commit, the agent asks whether to continue. After review round 4 it asks whether to merge or keep going, and after a step-back check it asks which approach to take. When the step-back check says stop, `/implement-spec` lets running subagents finish and starts nothing that depends on the branch or ticket.
 - **A resumed `/implement-spec` build merges the current tip of main into its integration branch (#401).** It pauses when the merge conflicts.
 - **The triage labels template names its example issue as `quality-gates#278` (#401).** So it cannot be read as an issue of your own project.
+- **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is not checked yet.
 
 ## 0.20.0 — 2026-12-25
 
