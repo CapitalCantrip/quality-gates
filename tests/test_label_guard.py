@@ -89,6 +89,10 @@ class AddingABuildersLabelIsRefused(Verdicts):
         self.assert_refused(f"gh api -X PATCH {ISSUE} -f 'labels[]=loosening'",
                             f"gh api --method PATCH {ISSUE} -f title=x -f 'labels[]=tolerated-growth'")
 
+    def test_any_other_api_write_to_an_issue_that_sets_its_labels_is_refused(self):
+        self.assert_refused(*(f"gh api {method} {ISSUE} -f 'labels[]=loosening'" for method in ("", "-X POST", "-X PUT")))
+        self.assert_refused(f"gh api -X PATCH {ISSUE}/labels -f 'labels[]=loosening'")
+
 
 class TheCommandAroundTheCallDoesNotHideIt(Verdicts):
     def test_a_call_chained_after_another_command_is_refused(self):
@@ -187,6 +191,9 @@ class OtherCommandsPass(Verdicts):
 
     def test_a_label_after_a_heredoc_body_with_a_quoted_separator_and_an_apostrophe_is_a_known_miss(self):
         self.assert_passes("gh pr create --body \"$(cat <<'EOF'\nsay \"yes; no\" then don't\nEOF\n)\" --label loosening")
+
+    def test_a_quoted_api_path_whose_substitution_holds_brackets_of_its_own_is_a_known_miss(self):
+        self.assert_passes("gh api \"repos/o/r/issues/$(gh pr list -q 'map(.number)')/labels\" -f 'labels[]=loosening'")
 
     def test_input_that_is_not_a_bash_call_passes(self):
         for text in ("not json", '{"tool_input": {}}', "[1]"):

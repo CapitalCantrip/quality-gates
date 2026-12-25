@@ -34,7 +34,7 @@ TEXT_WITH_BOM = "utf-8-sig"
 STAGE_GUARD = "stage_guard.py"
 LABEL_GUARD = "label_guard.py"
 GUARDS = {STAGE_GUARD: "the stage guard", LABEL_GUARD: "the label guard"}
-PYTHON = re.compile(r"python[\d.]*")
+LAUNCHER = re.compile(r"python[\d.]*|pypy[\d.]*|py|env|exec|uv|poetry|pdm|pipenv|sh|bash|zsh")
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 GUARD_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{}"'
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
@@ -1576,14 +1576,16 @@ def command_segments(words):
     yield segment
 
 
-def script_run_by(segment):
-    words = [word for word in segment if not ASSIGNMENT.match(word) and not word.startswith(OPTION_START)]
-    by_python = words[:1] and PYTHON.fullmatch(PurePosixPath(words[0]).name)
-    return next(iter(words[1:] if by_python else words), "")
+def script_run_by(segment, suffix):
+    words = [word for word in segment if not ASSIGNMENT.match(word)]
+    if words and LAUNCHER.fullmatch(PurePosixPath(words[0]).name):
+        return next((word for word in words if word.endswith(suffix)), "")
+    return next(iter(words), "")
 
 
 def runs_hook(command, name):
-    return any(PurePosixPath(script_run_by(segment)).parts[-3:] == (".claude", "hooks", name)
+    suffix = PurePosixPath(name).suffix
+    return any(PurePosixPath(script_run_by(segment, suffix)).parts[-3:] == (".claude", "hooks", name)
                for segment in command_segments(words_of(command)))
 
 

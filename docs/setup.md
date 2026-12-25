@@ -495,6 +495,7 @@ line, like any other tool error.
   - a workflow that sets `QG_PR_LABELS`;
   - a label held in a variable, and a command inside a quoted string or
     backticks, such as `bash -c '...'`;
+  - a `gh api` path in quotes that holds a `$(...)` with brackets of its own;
   - a label after a value that is only a separator or a bracket, such as
     `--title ";"`, or after `2>&1`;
   - a label after a heredoc body that holds both a quoted separator and an

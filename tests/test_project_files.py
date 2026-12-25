@@ -133,7 +133,9 @@ class ProjectFiles(unittest.TestCase):
         for command in (pf.GUARD_COMMAND.format(pf.LABEL_GUARD), "python3 .claude/hooks/label_guard.py",
                         "/usr/bin/python3 -B .claude/hooks/label_guard.py", '"$CLAUDE_PROJECT_DIR"/.claude/hooks/label_guard.py',
                         'cd "$CLAUDE_PROJECT_DIR" && python3 .claude/hooks/label_guard.py',
-                        "PYTHONUTF8=1 python3 .claude/hooks/label_guard.py"):
+                        "PYTHONUTF8=1 python3 .claude/hooks/label_guard.py", "python3 -X utf8 .claude/hooks/label_guard.py",
+                        "/usr/bin/env python3 .claude/hooks/label_guard.py", "exec python3 .claude/hooks/label_guard.py",
+                        "uv run python .claude/hooks/label_guard.py", "uv run .claude/hooks/label_guard.py"):
             with self.subTest(command):
                 self.assertTrue(self.registered(command))
 
