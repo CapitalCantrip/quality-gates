@@ -1361,6 +1361,15 @@ class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
         )
 
 
+ODD_FORMS = (
+    "- **the name:** one that differs only in case, and every other way the tool names the same thing",
+    "- **the path:** one containing a folder separator or `..`, a link leading outside the project, leading nowhere or looping, "
+    "and every other spelling of the same path;",
+    "- **what is there:** a folder or special file where a file is expected, or a file or folder the process cannot read or write;",
+    "- **the content:** unreadable bytes, or valid syntax with the wrong layout.",
+)
+
+
 class ARefusalListHasOneHome(unittest.TestCase):
     def test_coding_standards_rule_14_keeps_the_full_refusal_list_on_the_docs_page(self):
         rule_14 = coding_standards_rule(14, "15. ")
@@ -1376,6 +1385,18 @@ class ARefusalListHasOneHome(unittest.TestCase):
         self.assertIn(
             "When a spec says two outputs match, one test compares them for every form in its scenario table.",
             coding_standards_rule(2, "3. "),
+        )
+
+    def test_coding_standards_rule_2_names_every_odd_form_and_why_fixes_need_the_same_tests(self):
+        rule_2 = coding_standards_rule(2, "3. ")
+        for form in ODD_FORMS:
+            self.assertIn(form, rule_2)
+        self.assertIn("two of them data loss, and most round-2 findings were in round-1 fixes;", rule_2)
+
+    def test_coding_standards_rule_14_lets_a_refusal_sentence_name_only_the_cases_a_test_covers(self):
+        self.assertIn(
+            "**A CHANGELOG or docs-page sentence about what a command refuses names only the cases a test covers.**",
+            coding_standards_rule(14, "15. "),
         )
 
 
@@ -1455,9 +1476,14 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             rule,
         )
 
+    def test_step_8_hands_the_re_check_the_doc_scope_sentences_through_its_args(self):
+        self.assertIn(
+            "The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.",
+            step_eight(),
+        )
+
     def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
         step_8 = step_eight()
-        self.assertIn("The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.", step_8)
         self.assertIn("that each doc edit in the fix commits is one inside the **Fix briefs** doc scope, and that the fixes brought in no new issue.", step_8)
 
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
@@ -1468,6 +1494,18 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             section,
         )
         self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_on_a_fix_round_the_agent_making_the_fix_writes_the_changelog_line_the_doc_scope_includes(self):
+        rules = flat(agent_page("implementer.md").split("## Rules", 1)[1].split("## Fix rounds", 1)[0])
+        self.assertIn(
+            "Leave version numbers, CHANGELOG, install lines and tags to the orchestrator; put suggested CHANGELOG text in your report. "
+            "On a fix round, write the CHANGELOG line yourself when the doc scope includes one.",
+            rules,
+        )
+        self.assertIn(
+            DOC_SCOPE_CHANGELOG + " The agent making the fix writes that line,",
+            flat((ROOT / COMPENDIUM_PAGE).read_text(encoding="utf-8")),
+        )
 
     def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
         step_7 = flat(agent_steps("reviewer.md")[6])
@@ -1485,14 +1523,17 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             step_5,
         )
 
-    def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
+    def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_still_true_or_proposed(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
         self.assertIn(
             "the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog",
             section,
         )
-        self.assertIn("*changed*, or *still true*", section)
+        self.assertIn(
+            "Decide each hit: *changed*, *still true* with the reason, or *proposed* when the sentence is stale but outside the doc scope.",
+            section,
+        )
 
     def test_on_a_fix_round_the_implementer_commits_each_findings_fix_on_its_own_as_the_last_bullet(self):
         section = fix_rounds_section("implementer.md")
@@ -1506,13 +1547,13 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_implementers_report_lists_the_search_hits_and_the_clause_comparison(self):
         report = agent_report("implementer.md")
-        self.assertIn("each searched term with its hits marked *changed* or *still true*", report.lower())
+        self.assertIn("each searched term with its hits marked *changed*, *still true* or, on a fix round, *proposed*", report.lower())
         self.assertIn("the clause-by-clause comparison", report)
 
     def test_the_implementers_report_lists_the_search_hits_on_a_fix_round_and_on_a_ticket_that_changes_a_rule_or_a_definition(self):
         report = agent_report("implementer.md")
         self.assertIn(
-            "- Each searched term with its hits marked *changed* or *still true*, on a fix round and on a ticket that changes a rule or a definition. "
+            "- Each searched term with its hits marked *changed*, *still true* or, on a fix round, *proposed*, on a fix round and on a ticket that changes a rule or a definition. "
             "On a fix round also, for each moved or restructured sentence, the clause-by-clause comparison.",
             report,
         )
@@ -1605,14 +1646,20 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_to_the_doc_scope(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding names or its fix made false.**", 1)[1].split(" - **One implementer", 1)[0]
         self.assertIn(DOC_SCOPE, bullet)
         self.assertIn(DOC_SCOPE_CHANGELOG, bullet)
         self.assertIn(DOC_SCOPE_PROPOSED, bullet)
 
+    def test_the_decision_log_records_the_limit_on_a_fixers_doc_edits(self):
+        lines = (ADR_DIR / "archive/decision-log.md").read_text(encoding="utf-8").splitlines()
+        recorded = [line for line in lines if line.startswith("- 2026-12-14 ") and line.endswith("quality-gates#397")]
+        self.assertEqual(len(recorded), 1)
+        self.assertIn("a fixer edits a doc sentence only where a finding names it or its fix made the sentence false", recorded[0])
+
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding names or its fix made false.**", 1)[1].split(" - **One implementer", 1)[0]
         self.assertIn("gives it to the re-check.", bullet)
         self.assertIn("A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
         self.assertIn(
@@ -1638,6 +1685,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
             "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
             "and limits the fixer's doc edits to sentences a finding names or its fix made false, "
+            "plus a CHANGELOG line when the fix changes what a consumer sees or does, which the re-check checks, "
             "in a *Fix briefs* bullet of ours",
         )
         self.assertIn("On #312 suggested wording pasted as the fix missed a second filing exception (#346).", cells[2])

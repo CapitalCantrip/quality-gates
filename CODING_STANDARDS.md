@@ -43,7 +43,7 @@ file.
    in its scenario table.
 
    Reason: PR #238 needed two review rounds and 15 fixes, two of them data
-   loss; #343, #356, #370 to #372 and #394 each then found a form no test
+   loss, and most round-2 findings were in round-1 fixes; #343, #356, #370 to #372 and #394 each then found a form no test
    covered. In #427, a fix made `qg-skills --check` and `qg-skills` print
    different lines for the same path, though the spec said they match, and no
    test compared the two.

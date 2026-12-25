@@ -208,16 +208,18 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   merges the base branch's tip, naming the rules in its report.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
 - **The implementer checks its own fixes on a fix round, and edits only the
-  docs a finding or its fix touches.** It searches every term a finding names
-  and compares each sentence it moves clause by clause, and reports both;
+  docs a finding names or its fix made false.** It searches every term a
+  finding names, marking a stale hit outside the doc scope *proposed*, and
+  compares each sentence it moves clause by clause. It reports both;
   `/implement-spec`'s fix brief asks for that report and gives it to the
   re-check. A fix's **doc scope** is the doc sentences a finding names and the
   ones the fix made false. The fixer lists any other doc change it thinks is
   needed in its report as a proposed change, and the orchestrator files it as an
-  issue. A CHANGELOG line
-  joins the doc scope only when a fix changes what a consumer sees or does. A ticket that changes a rule or a
-  definition runs the same term search. **Why:** on #278 two round-2 hard findings came
-  from round-1 fixes that changed half a sentence or narrowed a moved one;
+  issue. A CHANGELOG line joins the doc scope only when a fix changes what a
+  consumer sees or does. The agent making the fix writes that line, since it
+  knows what changed. A ticket that changes a rule or a definition runs the same
+  term search. **Why:** on #278 two round-2 hard findings came from round-1
+  fixes that changed half a sentence or narrowed a moved one;
   #312's two round-1 hard findings were sentences that still stated the changed
   rule and held its term (#346). On #393, round 2's only hard finding came from
   a doc rewrite no finding asked for (commit c9be231). The two doc scope
