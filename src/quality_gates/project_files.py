@@ -12,7 +12,7 @@ from collections import namedtuple
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import lru_cache, partial
-from itertools import dropwhile, takewhile
+from itertools import combinations, dropwhile, takewhile
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
@@ -175,6 +175,9 @@ REGULAR_FILE, FOLDER, SPECIAL_FILE = "a regular file", "a folder", "a special fi
 LEADS_INSIDE, LEADS_OUTSIDE, LEADS_NOWHERE, LOOPS = "inside", "outside", "nowhere", "loops"
 LINK_THAT_LOOPS = "{} is a link that loops"
 NOT_THAT_KIND = "{} is {}, not {}"
+IS_A_LINK = "{} is a link, not {}"
+SAME_FILE = "{} and {} are the same file"
+RESTORE_BOTH = "; delete both and restore both from the last commit where they were separate files"
 CANNOT_BE_READ_AS_TEXT = "{} cannot be read as text"
 PROJECT_FOLDER = PurePosixPath()
 PROJECT_FOLDER_SHOWN = "the project folder"
@@ -524,7 +527,7 @@ def link_problem(preflight, name, found, wanted, target):
     if found.link == LOOPS:
         return Problem(LINK_THAT_LOOPS.format(shown))
     if found.link and not wanted.links:
-        return Problem(f"{shown} is a link, not {wanted.kind}")
+        return Problem(IS_A_LINK.format(shown, wanted.kind))
     if found.link == LEADS_OUTSIDE:
         return Problem(f"{preflight.shown(target)} leads outside the project")
     return Problem(f"{shown} is a link that leads nowhere") if found.link == LEADS_NOWHERE else None
@@ -989,16 +992,42 @@ def another_file_like(root, name, blocked):
     return other_escaped_template(root) if name == ESCAPED_TEMPLATE and not blocked else None
 
 
-def record_problem(preflight, name):
+def same_file_as(preflight, name, others):
+    return next((other for other in others if one_file(preflight.root / name, preflight.root / other)), None)
+
+
+def shared_record_problem(preflight, name, docs):
     record = template_base(name)
-    if not one_file(preflight.root / name, preflight.root / record):
-        return None
-    return Problem(f"{preflight.shown(name)} and its record {preflight.shown(record)} are the same file")
+    its_record = f"its record {preflight.shown(record)}"
+    if same_file_as(preflight, record, [name]):
+        return Problem(SAME_FILE.format(preflight.shown(name), its_record))
+    others = [doc for doc in docs if doc != name]
+    shared = same_file_as(preflight, record, [*others, *map(template_base, others), instruction_file_name(preflight.root)])
+    return Problem(SAME_FILE.format(its_record, preflight.shown(shared))) if shared else None
 
 
-def doc_problem(preflight, name):
-    found = [*(path_problem(preflight, path, links=True, as_text=True) for path in (name, template_base(name))),
-             record_problem(preflight, name)]
+def record_path_problem(preflight, record):
+    if preflight.at(record).link != LEADS_INSIDE:
+        return path_problem(preflight, record, links=True, as_text=True)
+    return (path_problem(preflight, record.parent, links=True, kind=FOLDER)
+            or Problem(IS_A_LINK.format(preflight.shown(record), REGULAR_FILE)))
+
+
+def record_problems(preflight, name, docs):
+    record = template_base(name)
+    shared = shared_record_problem(preflight, name, docs)
+    if shared and preflight.at(record).link == LEADS_INSIDE:
+        return [shared]
+    return [record_path_problem(preflight, record), shared]
+
+
+def held_as_a_record(preflight, name, docs):
+    record = same_file_as(preflight, name, [template_base(doc) for doc in docs if template_base(doc) != name])
+    return Problem(SAME_FILE.format(preflight.shown(name), preflight.shown(record))) if record else None
+
+
+def doc_problem(preflight, name, docs):
+    found = [path_problem(preflight, name, links=True, as_text=True), *record_problems(preflight, name, docs)]
     texts = [problem.text for problem in found if problem]
     texts.append(another_file_like(preflight.root, name, blocked=bool(texts)))
     return "; ".join(dict.fromkeys(filter(None, texts))) or None
@@ -1910,11 +1939,22 @@ def change_problem(preflight, change):
     return path_problem(preflight, name, links=True) or write_problem(preflight, name)
 
 
+def shared_file_problems(preflight, names, changing):
+    return [Problem(SAME_FILE.format(preflight.shown(one), preflight.shown(other)) + RESTORE_BOTH)
+            for one, other in combinations(names, 2)
+            if not changing.isdisjoint((one, other)) and one_file(preflight.root / one, preflight.root / other)]
+
+
+def names_to_write(root, changes):
+    return [change.name for change in changes if planned_state(root, change) != UNCHANGED]
+
+
 def apply_planned(root, changes):
-    written = [change for change in changes if planned_state(root, change) != UNCHANGED]
-    for change in written:
-        write_kept(Path(root), change.name, change.text)
-    return [change.name for change in written]
+    names = names_to_write(root, changes)
+    for change in changes:
+        if change.name in names:
+            write_kept(Path(root), change.name, change.text)
+    return names
 
 
 def choice_change(choice):

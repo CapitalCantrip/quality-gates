@@ -1,6 +1,7 @@
 import contextlib
 import errno
 import io
+import itertools
 import os
 import shutil
 import signal
@@ -529,6 +530,71 @@ class QgSetupOddForms(OddFormCase):
                 self.assertEqual(os.readlink(self.repo / path), "moved.json")
                 self.assertEqual((self.repo / "moved.json").read_bytes(), plain)
 
+    def test_two_setup_files_that_are_one_file_are_refused_by_name_when_the_run_would_change_either(self):
+        for one, other in itertools.permutations(SETUP_FILES, 2):
+            for make_them_one in (link_to, hard_link_to):
+                with self.subTest(one, other=other, form=make_them_one.__name__):
+                    self.installed(SETUP)
+                    make_them_one(self.repo / one, self.repo / other)
+                    first, second = (name for name in SETUP_FILES if name in (one, other))
+                    if CHOICE in (one, other) and other != CHOICE:
+                        self.assert_the_choice_file_ends_it(SETUP)
+                        continue
+                    err = self.assert_refuses(SETUP, f"{first} and {second} are the same file; delete both and restore both "
+                                                     "from the last commit where they were separate files")
+                    self.assertEqual("bad baseline" in err, other == CHOICE, err)
+
+    def test_a_shared_setup_file_is_named_in_the_same_line_as_another_problem(self):
+        self.installed(SETUP)
+        link_to(self.repo / COMMENT_DEBT, self.repo / SILENCERS)
+        link_to_the_same_outside(self.repo / CHOICE, self.outside)
+        err = self.assert_refuses(SETUP, f"{COMMENT_DEBT} and {SILENCERS} are the same file")
+        self.assertIn(f"{CHOICE} leads outside the project", err)
+
+    def test_a_choice_file_shared_with_a_baseline_is_refused_when_no_comment_language_is_switched_on(self):
+        for make_them_one in (link_to, hard_link_to):
+            with self.subTest(make_them_one.__name__):
+                self.installed(SETUP)
+                make_them_one(self.repo / COMMENT_DEBT, self.repo / CHOICE)
+                self.assert_refuses(SETUP, f"{COMMENT_DEBT} and {CHOICE} are the same file", "--go", "--add-language",
+                                    "shell")
+
+    def test_baselines_that_are_one_file_do_not_stop_a_run_that_changes_neither(self):
+        plans = {"no comment language switched on": ("--go", "--add-language", "shell"),
+                 "both texts already as planned": ("--go", "--choose", "no-comments")}
+        for label, flags in plans.items():
+            for make_them_one in (link_to, hard_link_to):
+                with self.subTest(label, form=make_them_one.__name__):
+                    self.installed(SETUP)
+                    (self.repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+                    for name in (COMMENT_DEBT, SILENCERS):
+                        (self.repo / name).write_text("{}\n", encoding="utf-8")
+                    make_them_one(self.repo / COMMENT_DEBT, self.repo / SILENCERS)
+                    self.assertEqual(self.run_command(SETUP, *flags)[::2], (0, ""))
+                    self.assertEqual((self.repo / COMMENT_DEBT).read_text(encoding="utf-8"), "{}\n")
+                    self.assertNotEqual((self.repo / CHOICE).read_text(encoding="utf-8"), NO_COMPONENTS_YET)
+
+    def test_a_setup_file_hard_linked_to_a_file_that_is_not_one_of_the_three_is_written_through(self):
+        for name in SETUP_FILES:
+            for folder in ("repo", "outside"):
+                with self.subTest(name, folder=folder):
+                    self.installed(SETUP)
+                    other = getattr(self, folder) / "other.json"
+                    os.link(self.repo / name, other)
+                    before = other.read_bytes()
+                    self.assertEqual(self.run_command(SETUP)[::2], (0, ""))
+                    self.assertNotEqual(other.read_bytes(), before)
+                    self.assertEqual(other.read_bytes(), (self.repo / name).read_bytes())
+
+    def test_a_plan_is_shown_when_two_baselines_are_one_file(self):
+        for make_them_one in (link_to, hard_link_to):
+            with self.subTest(make_them_one.__name__):
+                self.installed(SETUP)
+                make_them_one(self.repo / COMMENT_DEBT, self.repo / SILENCERS)
+                before = snapshot(self.repo)
+                self.assertEqual(self.run_command(SETUP, "--choose", "no-comments")[::2], (0, ""))
+                self.assertEqual(snapshot(self.repo), before)
+
     def test_a_file_the_run_leaves_unchanged_may_lead_outside_and_the_others_are_written(self):
         self.installed(SETUP)
         self.assertEqual(self.run_command(SETUP)[0], 0)
@@ -1037,6 +1103,29 @@ class QgSkillsOddForms(OddFormCase):
         self.assertEqual(snapshot(self.repo), before)
 
 
+TRIAGE_DOC, DOMAIN_DOC = DOCS[1], DOCS[2]
+
+
+def record_of(name):
+    return f"docs/agents/.base/{Path(name).name}"
+
+
+def link_to(path, target):
+    path.unlink()
+    path.symlink_to(target)
+
+
+def linked_from(path, target):
+    path.unlink()
+    target.rename(path)
+    target.symlink_to(path)
+
+
+def hard_link_to(path, target):
+    path.unlink()
+    os.link(target, path)
+
+
 class QgAgentDocsOddForms(OddFormCase):
     def older(self):
         self.installed(AGENT_DOCS)
@@ -1071,7 +1160,7 @@ class QgAgentDocsOddForms(OddFormCase):
                 self.assert_skips(AGENT_DOCS, path)
 
     def test_a_doc_or_folder_linked_inside_the_project_is_written_through_and_stays_a_link(self):
-        for path in (*(f for f in AGENT_DOCS.files if f != CLAUDE_MD), *AGENT_DOCS.folders):
+        for path in (*DOCS, *AGENT_DOCS.folders):
             with self.subTest(path):
                 self.older()
                 (self.repo / path).rename(self.repo / "moved")
@@ -1125,6 +1214,151 @@ class QgAgentDocsOddForms(OddFormCase):
             for make_them_one in (record_links_to_doc, doc_links_to_record, hard_linked):
                 with self.subTest(name, form=make_them_one.__name__):
                     self.assert_an_edit_to_a_doc_that_is_its_own_record_survives_two_runs(name, make_them_one)
+
+    def said_twice_with_nothing_changed(self):
+        before = snapshot(self.repo)
+        said = []
+        for _ in range(2):
+            code, out, err = self.run_command(AGENT_DOCS)
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(snapshot(self.repo), before)
+            said.append(out)
+        self.assertEqual(said[0], said[1])
+        return said[0]
+
+    def rows_not_written(self, out):
+        return [line for line in out.splitlines() if "not written" in line]
+
+    def test_a_record_that_is_a_link_inside_the_project_is_refused_whatever_it_leads_to(self):
+        def to_a_file(target):
+            target.write_text("ours\n", encoding="utf-8")
+
+        def to_a_file_not_utf8(target):
+            target.write_bytes(NOT_UTF8)
+
+        for name in DOCS:
+            for form in (to_a_file, to_a_file_not_utf8, Path.mkdir):
+                with self.subTest(name, form=form.__name__):
+                    self.installed(AGENT_DOCS)
+                    (self.repo / name).write_text("edited\n", encoding="utf-8")
+                    form(self.repo / "ours")
+                    link_to(self.repo / record_of(name), self.repo / "ours")
+                    self.assertEqual(self.rows_not_written(self.said_twice_with_nothing_changed()),
+                                     [f"{name}: not written; {record_of(name)} is a link, not a regular file"])
+
+    def test_deleting_a_record_that_is_a_link_and_rerunning_gives_a_separate_record_that_keeps_later_edits(self):
+        for name in DOCS:
+            with self.subTest(name):
+                self.installed(AGENT_DOCS)
+                doc, record = self.repo / name, self.repo / record_of(name)
+                (self.repo / "README.md").write_text("ours\n", encoding="utf-8")
+                link_to(record, self.repo / "README.md")
+                self.assert_the_changelog_step_parts_them([doc], [record])
+                self.assertEqual((record.is_symlink(), record.is_file()), (False, True))
+                self.assertEqual((self.repo / "README.md").read_text(encoding="utf-8"), "ours\n")
+
+    def assert_the_text_survives(self, name, other, make_them_one):
+        self.installed(AGENT_DOCS)
+        make_them_one(self.repo / record_of(name), self.repo / other)
+        with (self.repo / other).open("a", encoding="utf-8") as text:
+            text.write("edited\n")
+        rows = self.rows_not_written(self.said_twice_with_nothing_changed())
+        self.assertEqual(rows, [f"{name}: not written; its record {record_of(name)} and {other} are the same file"])
+
+    def test_a_record_that_is_the_same_file_as_another_doc_or_the_instruction_file_leaves_its_text_alone(self):
+        for name in DOCS:
+            for other in (*DOCS, CLAUDE_MD):
+                for make_them_one in (link_to, linked_from, hard_link_to):
+                    if other != name:
+                        with self.subTest(name, other=other, form=make_them_one.__name__):
+                            self.assert_the_text_survives(name, other, make_them_one)
+
+    def test_two_records_that_are_one_file_leave_both_docs_alone(self):
+        for name in DOCS:
+            for other in (doc for doc in DOCS if doc != name):
+                for make_them_one in (link_to, hard_link_to):
+                    with self.subTest(name, other=other, form=make_them_one.__name__):
+                        self.installed(AGENT_DOCS)
+                        self.edit([self.repo / name, self.repo / other])
+                        make_them_one(self.repo / record_of(name), self.repo / record_of(other))
+                        rows = self.rows_not_written(self.said_twice_with_nothing_changed())
+                        self.assertEqual(set(rows), {
+                            f"{one}: not written; its record {record_of(one)} and {record_of(two)} are the same file"
+                            for one, two in ((name, other), (other, name))})
+
+    def test_an_unedited_file_shared_with_another_docs_record_is_not_updated_and_the_rest_are(self):
+        for make_them_one in (link_to, linked_from, hard_link_to):
+            with self.subTest(make_them_one.__name__):
+                self.older()
+                domain, triage, tracker = DOMAIN_DOC, TRIAGE_DOC, DOCS[0]
+                make_them_one(self.repo / record_of(domain), self.repo / triage)
+                for _ in range(2):
+                    code, out, err = self.run_command(AGENT_DOCS)
+                    self.assertEqual((code, err), (0, ""))
+                    self.assertEqual(self.rows_not_written(out), [
+                        f"{triage}: not written; {triage} and {record_of(domain)} are the same file",
+                        f"{domain}: not written; its record {record_of(domain)} and {triage} are the same file"])
+                    self.assertEqual((self.repo / triage).read_text(encoding="utf-8"), "older\n")
+                    self.assertNotEqual((self.repo / tracker).read_text(encoding="utf-8"), "older\n")
+
+    def test_an_instruction_file_shared_with_a_record_does_not_get_the_block(self):
+        for make_them_one in (link_to, linked_from, hard_link_to):
+            with self.subTest(make_them_one.__name__):
+                self.installed(AGENT_DOCS)
+                (self.repo / CLAUDE_MD).write_text("# ours\n", encoding="utf-8")
+                make_them_one(self.repo / record_of(DOMAIN_DOC), self.repo / CLAUDE_MD)
+                self.assertEqual(self.rows_not_written(self.said_twice_with_nothing_changed()), [
+                    f"{DOMAIN_DOC}: not written; its record {record_of(DOMAIN_DOC)} and {CLAUDE_MD} are the same file",
+                    f"{CLAUDE_MD} Agent skills block: not written; {CLAUDE_MD} and {record_of(DOMAIN_DOC)} are the same "
+                    "file"])
+
+    def test_a_record_hard_linked_to_a_file_the_run_does_not_handle_is_written_through(self):
+        self.older()
+        (self.repo / "README.md").write_text("older\n", encoding="utf-8")
+        hard_link_to(self.repo / record_of(DOMAIN_DOC), self.repo / "README.md")
+        code, out, err = self.run_command(AGENT_DOCS)
+        self.assertEqual((code, err, self.rows_not_written(out)), (0, "", []))
+        self.assertEqual((self.repo / "README.md").read_bytes(), (self.repo / DOMAIN_DOC).read_bytes())
+
+    def test_a_folder_of_records_linked_to_a_folder_of_the_projects_own_replaces_a_file_with_a_records_name(self):
+        self.fresh()
+        (self.repo / "ours").mkdir()
+        (self.repo / "ours/domain.md").write_text("ours\n", encoding="utf-8")
+        (self.repo / "docs/agents").mkdir(parents=True)
+        (self.repo / "docs/agents/.base").symlink_to(self.repo / "ours")
+        code, out, err = self.run_command(AGENT_DOCS)
+        self.assertEqual((code, err, self.rows_not_written(out)), (0, "", []))
+        self.assertEqual((self.repo / "ours/domain.md").read_bytes(), (self.repo / DOMAIN_DOC).read_bytes())
+
+    def assert_every_row_is_as_usual(self):
+        code, out, err = self.run_command(AGENT_DOCS)
+        self.assertEqual((code, err, self.rows_not_written(out)), (0, "", []))
+
+    def assert_the_copy_out_step_parts_them(self, name, other):
+        named = [self.repo / path for path in (name, record_of(name), other)]
+        instructions = self.repo / CLAUDE_MD
+        texts = {path: path.read_bytes() for path in (*named, instructions) if ".base" not in path.parts}
+        for path in named:
+            path.unlink()
+        instructions.write_bytes(texts[instructions])
+        self.assert_every_row_is_as_usual()
+        for path, text in texts.items():
+            path.write_bytes(text)
+        self.assert_every_row_is_as_usual()
+        self.assert_every_row_is_as_usual()
+        self.assertEqual({path: path.read_bytes() for path in texts}, texts)
+        self.assertEqual(len({project_files.identity_of(path) for path in named}), len(named))
+
+    def test_copying_out_the_files_a_row_names_then_deleting_them_and_rerunning_loses_no_text(self):
+        for name in DOCS:
+            for other in (*DOCS, CLAUDE_MD, *map(record_of, DOCS)):
+                for make_them_one in (link_to, linked_from, hard_link_to):
+                    if other not in (name, record_of(name)):
+                        with self.subTest(name, other=other, form=make_them_one.__name__):
+                            self.installed(AGENT_DOCS)
+                            (self.repo / name).write_text("edited\n", encoding="utf-8")
+                            make_them_one(self.repo / record_of(name), self.repo / other)
+                            self.assert_the_copy_out_step_parts_them(name, other)
 
     def test_edits_survive_two_runs_when_the_folder_of_records_is_a_link_to_the_docs_folder(self):
         self.installed(AGENT_DOCS)
