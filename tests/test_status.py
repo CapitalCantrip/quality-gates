@@ -39,6 +39,7 @@ MANIFEST = {
             "parts": [
                 {"kind": "skill", "id": "tdd"},
                 {"kind": "hook", "id": "stage_guard.py"},
+                {"kind": "hook", "id": "label_guard.py"},
                 {"kind": "hook", "id": "no_background.py"},
                 {"kind": "agent", "id": "reviewer", "origin": {"type": "ours"}},
                 {"kind": "claude_md_line", "id": "asking-rule"},
@@ -96,6 +97,7 @@ class Status(unittest.TestCase):
             self.write(self.source / name / "SKILL.md", f"{name} v1")
         self.hooks = self.tmp / "shipped-hooks"
         self.write(self.hooks / "stage_guard.py", "guard")
+        self.write(self.hooks / "label_guard.py", "label guard")
         self.write(self.hooks / "no_background.py", "refuse")
         self.agents = self.tmp / "shipped-agents"
         self.write(self.agents / "reviewer.md", "reviewer v1")
@@ -229,6 +231,14 @@ class Status(unittest.TestCase):
         self.set_up()
         (self.repo / ".claude" / "settings.json").unlink()
         self.assertEqual(part(self.report(), "core", "hook", "stage_guard.py")["status"], "missing")
+
+    def test_a_copied_label_guard_is_missing_until_it_is_registered(self):
+        self.set_up()
+        self.assertEqual(part(self.report(), "core", "hook", "label_guard.py")["status"], "installed")
+        settings = self.repo / ".claude" / "settings.json"
+        self.write(settings, settings.read_text(encoding="utf-8").replace("label_guard.py", "another.py"))
+        self.assertEqual(part(self.report(), "core", "hook", "label_guard.py")["status"], "missing")
+        self.assertEqual(part(self.report(), "core", "hook", "stage_guard.py")["status"], "installed")
 
     def test_a_missing_baseline_is_missing(self):
         self.set_up()

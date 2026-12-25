@@ -162,6 +162,10 @@ class SkillsSync(unittest.TestCase):
         code, out = self.check()
         self.assertEqual(code, 1)
         self.assertIn("the stage guard is not registered", out)
+        self.assertIn("the label guard is not registered", out)
+
+    def test_the_run_says_it_installed_the_stage_guard_the_label_guard_and_the_no_background_hook(self):
+        self.assertIn("Installed the stage guard, the label guard and the no-background hook in ", self.sync()[1])
 
     def test_broken_settings_json_exits_2_and_says_which_file(self):
         self.write(self.repo / ".claude" / "settings.json", "{oops")

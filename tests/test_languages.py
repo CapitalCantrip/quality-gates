@@ -2,6 +2,7 @@ import argparse
 import ast
 import importlib
 import os
+import sys
 import tempfile
 import types
 import unittest
@@ -118,8 +119,9 @@ def language_tables_in(module):
 
 def package_language_tables(module_paths):
     tables = {}
-    for path in module_paths:
-        tables.update(language_tables_in(importlib.import_module(module_name(path))))
+    with patch.object(sys, "path", [*sys.path, str(PACKAGE / "hooks")]):
+        for path in module_paths:
+            tables.update(language_tables_in(importlib.import_module(module_name(path))))
     return tables
 
 

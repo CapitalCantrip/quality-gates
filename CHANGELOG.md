@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+**On bumping the pin,** run `qg-skills` and commit `.claude/hooks/` and `.claude/settings.json`.
+
+- **An agent's command that adds the `tolerated-growth` or `loosening` label is refused (#421).** A new hook, the label guard, exits 2 and tells the agent to ask the builder, who adds the label on the pull request's GitHub page. Commands that only read or remove the labels run as before. It also fires in your own Claude Code session. It is not a lock: the [setup page](docs/setup.md#setup-details) lists the commands it refuses and what it does not stop.
+
 ## 0.20.0 — 2026-12-25
 
 **On bumping the pin,** do these in order. One pull request can carry them all.

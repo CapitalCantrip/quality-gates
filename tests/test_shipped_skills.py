@@ -42,14 +42,16 @@ MOVE_RULES_ADVICE = "move the rules only a review checks out of `CLAUDE.md` into
 EXPLAINER_RULES = ("run `qg explain <name>`, read the explainer", "Never write an explanation fresh")
 
 PROVE_THE_HOOKS = (
-    "4. The stage guard and the no-background hook came with `qg-skills` in step 2. Prove they work: pipe "
+    "4. The stage guard, the label guard and the no-background hook came with `qg-skills` in step 2. Prove they work: pipe "
     "`{\"tool_input\":{\"command\":\"git add -A\"}}` to `python3 .claude/hooks/stage_guard.py` and see exit code 2, "
     "then pipe `{\"tool_input\":{\"command\":\"true\",\"run_in_background\":true}}` to "
     "`python3 .claude/hooks/no_background.py` and see exit code 2. The second proves the script refuses; "
-    "the agents run it only in a trusted project folder."
+    "the agents run it only in a trusted project folder. "
+    "Pipe `{\"tool_input\":{\"command\":\"gh pr edit 1 --add-label loosening\"}}` to "
+    "`python3 .claude/hooks/label_guard.py` and see exit code 2."
 )
 HOOKS_DONE_WHEN = (
-    "Done when a commit runs the fast gates, the stage guard blocks `git add -A`, "
+    "Done when a commit runs the fast gates, the stage guard blocks `git add -A`, the label guard blocks adding `loosening`, "
     "the no-background script refuses a background call, and the hook path is set for local and cloud sessions."
 )
 PIN = re.compile(r"quality-gates@v(\d+\.\d+\.\d+)")
@@ -295,7 +297,7 @@ class SetupStandards(unittest.TestCase):
                 self.assertNotIn("for Rust with `no-comments-rust` chosen", step)
                 self.assertNotIn("With `no-comments-rust` chosen and no Python test file", step)
 
-    def test_the_hooks_step_proves_the_stage_guard_and_the_no_background_script_each_exit_2(self):
+    def test_the_hooks_step_proves_the_stage_guard_the_label_guard_and_the_no_background_script_each_exit_2(self):
         self.assertIn(PROVE_THE_HOOKS, flat(self.hooks()))
 
     def test_the_hooks_step_is_done_only_when_the_no_background_script_refuses_a_background_call(self):
@@ -1812,22 +1814,31 @@ NO_BACKGROUND_ENTRY = (
     "**No-background hook**: The hook each shipped agent declares in its own frontmatter that refuses a `Bash` call "
     "asking to run in the background. _Avoid_: background guard"
 )
+LABEL_GUARD_ENTRY = (
+    "**Label guard**: The hook that refuses an agent's command that adds the `tolerated-growth` or `loosening` label. "
+    "_Avoid_: label lock"
+)
 
 
 def glossary_terms():
     return re.findall(r"^\*\*(.+?)\*\*:$", GLOSSARY_FILE.read_text(encoding="utf-8"), re.MULTILINE)
 
 
-class GlossaryNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
+class GlossaryNamesTheBoundaryCheckAndTheHooks(unittest.TestCase):
     def test_the_boundary_check_entry_follows_the_size_rule(self):
         self.assertIn(BOUNDARY_CHECK_ENTRY, flat(GLOSSARY_FILE.read_text(encoding="utf-8")))
         terms = glossary_terms()
         self.assertEqual(terms[terms.index("Size rule") + 1], "Boundary check: spec agreed")
 
-    def test_the_no_background_hook_entry_follows_the_stage_guard(self):
+    def test_the_label_guard_entry_follows_the_stage_guard(self):
+        self.assertIn(LABEL_GUARD_ENTRY, flat(GLOSSARY_FILE.read_text(encoding="utf-8")))
+        terms = glossary_terms()
+        self.assertEqual(terms[terms.index("Stage guard") + 1], "Label guard")
+
+    def test_the_no_background_hook_entry_follows_the_label_guard(self):
         self.assertIn(NO_BACKGROUND_ENTRY, flat(GLOSSARY_FILE.read_text(encoding="utf-8")))
         terms = glossary_terms()
-        self.assertEqual(terms[terms.index("Stage guard") + 1], "No-background hook")
+        self.assertEqual(terms[terms.index("Label guard") + 1], "No-background hook")
 
 
 SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)'"
@@ -1853,6 +1864,18 @@ PAGE_NO_BACKGROUND_SCOPE = (
     "Claude Code runs an agent's frontmatter hooks only in a project whose folder is trusted; the stage guard, registered in "
     "`.claude/settings.json`, runs either way. It refuses a `Bash` call with `run_in_background: true` "
     "(or the string `\"true\"` in any casing, which Claude Code reads as true),"
+)
+PAGE_LABEL_GUARD = (
+    "- The label guard is a hook in `.claude/hooks/`, registered in `.claude/settings.json`. "
+    "It refuses a `Bash` command that adds the `tolerated-growth` or `loosening` label."
+)
+COMPENDIUM_LABEL_GUARD = (
+    "An agent never applies either label: the label is the builder's yes on record. The label guard, a hook in "
+    "`.claude/settings.json`, refuses a `Bash` command that adds either one with `gh pr create`, `gh pr edit`, "
+    "`gh issue edit` or a `gh api` call that writes labels. It is not a lock: it does not stop another tool, "
+    "`gh api graphql`, a `gh api` call that reads its fields from a file, or a workflow that sets `QG_PR_LABELS`. "
+    "Why: agents run `gh` as the builder's own account. Turned down: refusing every `gh` command that mentions a label, "
+    "which blocks harmless reads and comments."
 )
 PAGE_AGENTS_PARAGRAPH = (
     "Each agent's frontmatter declares two `PreToolUse` commands for `Bash`; the first runs the installed "
@@ -1887,7 +1910,13 @@ class PageWording(unittest.TestCase):
         bullet = page_flat(SETUP).split("- The no-background hook is a second script", 1)[1].split(" - `/setup-standards` adopts", 1)[0]
         self.assertIn(PAGE_NO_BACKGROUND_SCOPE, bullet)
         self.assertNotIn("never affected", bullet)
-        self.assertIn("`qg-skills` copies the script with the stage guard", bullet)
+        self.assertIn("`qg-skills` copies the script with the stage guard and the label guard,", bullet)
+
+    def test_the_label_guard_bullet_follows_the_stage_guard_and_names_both_labels(self):
+        self.assertIn(PAGE_LABEL_GUARD, page_flat(SETUP).split("- The stage guard is a hook", 1)[1])
+
+    def test_the_compendium_says_what_the_label_guard_refuses_and_that_it_is_not_a_lock(self):
+        self.assertIn(COMPENDIUM_LABEL_GUARD, page_flat(ROOT / "docs/adr/baselines-and-loosening.md"))
 
     def test_no_line_of_the_readme_or_its_pages_says_the_main_session_is_never_affected(self):
         for path in FRONT_AND_PAGES:

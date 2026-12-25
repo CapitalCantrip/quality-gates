@@ -32,7 +32,9 @@ FRONTMATTER_FENCE = "---"
 FRONTMATTER_NAME = re.compile(r"(?P<quote>[\"']?)name(?P=quote)\s*:\s*(?P<value>.*?)\s*(?:\s#.*)?$")
 TEXT_WITH_BOM = "utf-8-sig"
 STAGE_GUARD = "stage_guard.py"
-STAGE_GUARD_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/stage_guard.py"'
+LABEL_GUARD = "label_guard.py"
+GUARDS = {STAGE_GUARD: "the stage guard", LABEL_GUARD: "the label guard"}
+GUARD_COMMAND = 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{}"'
 INSTRUCTION_FILES = ("CLAUDE.md", "AGENTS.md")
 ASKING_PREFIX = "**Asking the builder:**"
 ASKING_LINE = (
@@ -728,7 +730,7 @@ def settings_content_problem(preflight, name):
 
 def settings_problem(preflight, name):
     problem = settings_content_problem(preflight, name)
-    if problem or stage_guard_registered(preflight.root / name):
+    if problem or not unregistered_guards(read_settings(preflight.root / name)):
         return problem
     return write_problem(preflight, name)
 
@@ -859,19 +861,23 @@ def registered_commands(settings):
                 yield command
 
 
-def stage_guard_registered(path):
-    return any(STAGE_GUARD in command for command in registered_commands(read_settings(path)))
+def unregistered_guards(settings):
+    commands = list(registered_commands(settings))
+    return [guard for guard in GUARDS if not any(guard in command for command in commands)]
 
 
-def register_stage_guard(path):
+def guard_entry(guard):
+    return {"matcher": "Bash", "hooks": [{"type": "command", "command": GUARD_COMMAND.format(guard)}]}
+
+
+def register_guards(path):
     settings = read_settings(path)
-    if any(STAGE_GUARD in command for command in registered_commands(settings)):
-        return False
-    entry = {"matcher": "Bash", "hooks": [{"type": "command", "command": STAGE_GUARD_COMMAND}]}
-    settings.setdefault("hooks", {}).setdefault("PreToolUse", []).append(entry)
+    missing = unregistered_guards(settings)
+    if not missing:
+        return
+    settings.setdefault("hooks", {}).setdefault("PreToolUse", []).extend(map(guard_entry, missing))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    return True
 
 
 def instruction_file(root):
@@ -1087,8 +1093,8 @@ def pin_texts(root):
 
 def differences(claude_dir, root, source=HOOKS_SOURCE):
     found = hook_differences(hooks_dir(claude_dir), source)
-    if not stage_guard_registered(settings_file(claude_dir)):
-        found.append("settings.json: the stage guard is not registered as a PreToolUse hook")
+    found += [f"settings.json: {GUARDS[guard]} is not registered as a PreToolUse hook"
+              for guard in unregistered_guards(read_settings(settings_file(claude_dir)))]
     if not has_asking_line(root):
         found.append(f"{instruction_file(root).name}: the asking-rule line is missing or out of date")
     return found
@@ -1096,7 +1102,7 @@ def differences(claude_dir, root, source=HOOKS_SOURCE):
 
 def sync(claude_dir, root, source=HOOKS_SOURCE):
     sync_hooks(hooks_dir(claude_dir), source)
-    register_stage_guard(settings_file(claude_dir))
+    register_guards(settings_file(claude_dir))
     add_asking_line(root)
 
 

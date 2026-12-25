@@ -179,6 +179,11 @@ _Avoid_: ADR, addendum, changelog
 The gate that refuses an agent's bulk staging of changed files.
 _Avoid_: git guardrail, commit guard
 
+**Label guard**:
+The hook that refuses an agent's command that adds the `tolerated-growth` or
+`loosening` label.
+_Avoid_: label lock
+
 **No-background hook**:
 The hook each shipped agent declares in its own frontmatter that refuses a
 `Bash` call asking to run in the background.
