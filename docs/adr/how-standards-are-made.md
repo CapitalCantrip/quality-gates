@@ -266,6 +266,13 @@ them (quality-gates#455).
   restating rules.** A test fails when a paragraph of the README,
   `docs/gates.md`, `docs/skills.md`, `docs/setup.md` or `docs/releasing.md`
   shares eight words in a row with a tagged rule block.
+- **A rule a mechanism enforces is written in its refusal message, not in
+  prose.** The message says what to do instead. Prose keeps two things: for a
+  gate that runs at commit time, one line naming the command to run first; and
+  a rule that can also be broken with a tool the mechanism never sees, on one
+  skill page besides this compendium. **Why:** each copy is text agents read
+  and a place for the rule to go stale. **Turned down:** a pointer kept
+  everywhere, which costs the same reading as the rule. (quality-gates#422)
 
 ## How a decision is recorded
 

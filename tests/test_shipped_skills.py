@@ -7,6 +7,7 @@ from pathlib import Path
 
 from doc_pages import FRONT_AND_PAGES, GATES, README, SETUP, SKILLS_PAGE, PAGES, RELEASING, text_of
 from quality_gates import amendments, references, skills_sync
+from test_readme_pages import broken_links
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "src/quality_gates/skills"
@@ -237,27 +238,38 @@ class ReadmeLinksRules(unittest.TestCase):
 
 
 STANDARDS = SKILLS / "standards"
-INDEX_LINK = re.compile(r"\]\(([^)#]+\.md)\)")
+INDEX_LINK = re.compile(r"\]\(([^)#]+\.md)(?:#[^)]*)?\)")
+INDEX_ITEM = re.compile(r"^- ", re.MULTILINE)
 NEW_STANDARDS_PAGES = {
     "principles/fix-order.md": "when a function fails `cc-check` or `crap`",
     "review-checks.md": "when reviewing a change",
 }
+INDEX_SITUATIONS = [
+    "Starting work", "Before a build", "During a build", "Reviewing", "Reporting", "Asking the builder", "Changing the standards",
+]
 
 
 def index_entries():
     index = (STANDARDS / "SKILL.md").read_text(encoding="utf-8")
-    entries = flat(index).split("- **")[1:]
-    return {link: entry for entry in entries for link in INDEX_LINK.findall(entry)}
+    listed = {}
+    for item in INDEX_ITEM.split(index)[1:]:
+        entry = flat(item.split("\n\n", 1)[0])
+        for link in INDEX_LINK.findall(entry):
+            listed[link] = f"{listed.get(link, '')} {entry}".strip()
+    return listed
 
 
 class StandardsIndex(unittest.TestCase):
     def test_every_page_of_the_standards_skill_is_listed_in_its_index(self):
-        pages = [*STANDARDS.glob("*.md"), *STANDARDS.glob("principles/*.md")]
-        listed = index_entries()
-        for page in pages:
-            name = page.relative_to(STANDARDS).as_posix()
-            if name != "SKILL.md":
-                self.assertTrue(name in listed, f"{name} is not linked from the standards index")
+        pages = {page.relative_to(STANDARDS).as_posix() for page in STANDARDS.rglob("*.md")} - {"SKILL.md"}
+        self.assertEqual(sorted(pages - set(index_entries())), [], "not linked from the standards index")
+
+    def test_every_link_in_the_standards_index_reaches_a_file_and_a_heading(self):
+        self.assertEqual(broken_links(STANDARDS / "SKILL.md"), [])
+
+    def test_the_standards_index_is_grouped_by_situation(self):
+        index = (STANDARDS / "SKILL.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## (.+)$", index, re.MULTILINE), INDEX_SITUATIONS)
 
     def test_the_fix_order_and_review_checks_pages_are_listed_with_their_triggers(self):
         listed = index_entries()
@@ -432,7 +444,6 @@ REPORT_HEADING = "**The report, for the hour stop, the round-4 stop and a step-b
 NO_RESET_OF_THE_COUNT = "A commit does not reset the two-rounds count"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
-    "standards/SKILL.md",
     GENERATED_RULE,
 )
 
@@ -488,15 +499,20 @@ class FixOrder(unittest.TestCase):
 
 
 class StopAndReportTriggers(unittest.TestCase):
-    def test_the_principle_and_its_index_entry_name_the_every_round_and_round_4_rule_and_the_step_back_check(self):
-        index = index_entries()["principles/stop-and-report.md"]
-        for text in (skill_page("standards/principles/stop-and-report.md"), index):
-            self.assertIn(IN_EVERY_ROUND, text.lower())
-            self.assertNotIn(OLD_ROUND_3_TRIGGER, text.lower())
-            self.assertIn(HARD_FINDINGS_ONLY, text)
-            self.assertIn(ROUND_4, text)
-            self.assertIn(TWO_ROUNDS, text)
-            self.assertIn(STEP_BACK_CHECK, text)
+    def test_the_principle_names_the_every_round_and_round_4_rule_and_the_step_back_check(self):
+        text = skill_page("standards/principles/stop-and-report.md")
+        self.assertIn(IN_EVERY_ROUND, text.lower())
+        self.assertNotIn(OLD_ROUND_3_TRIGGER, text.lower())
+        self.assertIn(HARD_FINDINGS_ONLY, text)
+        self.assertIn(ROUND_4, text)
+        self.assertIn(TWO_ROUNDS, text)
+        self.assertIn(STEP_BACK_CHECK, text)
+
+    def test_the_index_sends_an_agent_to_the_principle_after_an_hour_without_a_commit_and_in_every_review_round(self):
+        entry = index_entries()["principles/stop-and-report.md"]
+        self.assertIn("when an hour has passed without a commit", entry)
+        self.assertIn("in every review round", entry)
+        self.assertNotIn(OLD_ROUND_3_TRIGGER, entry.lower())
 
     def rule_text(self, home):
         page = skill_page(home)
@@ -556,7 +572,7 @@ class StopAndReportTriggers(unittest.TestCase):
         page = skill_page("standards/principles/stop-and-report.md")
         self.assertIn(NO_RESET_OF_THE_COUNT, page)
 
-    def test_only_the_principle_its_index_entry_and_the_generated_reference_state_the_two_rounds_rule(self):
+    def test_only_the_principle_and_the_generated_reference_state_the_two_rounds_rule(self):
         holders = sorted(
             path.relative_to(SKILLS).as_posix()
             for path in SKILLS.rglob("*.md")

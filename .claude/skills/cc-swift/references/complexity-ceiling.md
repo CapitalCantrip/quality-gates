@@ -71,7 +71,7 @@ literal's `${ }`, an unclosed block comment, or JSX text in a TSX or JSX
 file (quality-gates#288): a false alarm on the safe side. Move generated files
 out of the scan (`exclude` in `quality-gates.json`; an `exclude` entry grows the
 tolerated list, so ask the builder for the `tolerated-growth` label on that pull
-request, an agent never applies it) or delete the comment, after which the
+request) or delete the comment, after which the
 functions it hid appear and one over the threshold is new, or worse than its
 entry (a function the comment sat inside), so `--update` refuses it: fix it, or
 record it with `--rerecord` and ask the builder for the label. While the

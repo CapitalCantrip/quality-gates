@@ -56,8 +56,8 @@ interface, depth, seam, adapter, the deletion test) and use its terms exactly.
    date. Then add the new modules, seams and adapters to the map file and amend
    the extended ones, in the file's own format, and add the new terms from
    step 3 to `GLOSSARY.md`. A folder may join **Outside the map** only with the
-   builder's approval and a one-line reason. Commit both files, staging them by
-   name. Done when the agreeing reply is posted and the file matches the
+   builder's approval and a one-line reason. Commit both files.
+   Done when the agreeing reply is posted and the file matches the
    agreed comment.
 
 When the map changes during a build, run these steps again, but edit the
