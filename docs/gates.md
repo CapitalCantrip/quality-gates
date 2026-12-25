@@ -208,7 +208,10 @@ is still not scored, and the gate says so in one line on stderr, such as
 `Skipped gen/b.py: git ignores it, ...`. Outside any git repo, both stop
 with exit 2 and say so. They also stop with exit 2 when `quality-gates.json` is
 malformed or cannot be read, with one line naming the problem, such as `cc-check`'s
-`ERROR: quality-gates.json: missing field 'languages'`.
+`ERROR: quality-gates.json: missing field 'languages'`. When its content is at
+fault and it is the same file as a baseline, through a link or a hard link, the
+line also names the baseline and says to delete both and restore both from the
+last commit where they were separate files.
 
 A Python function's line range runs from its `def` line to the end of its last
 statement, taken from the syntax tree, so a function whose body ends in a nested

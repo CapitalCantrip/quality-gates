@@ -105,6 +105,7 @@ CC_BASELINE = "cc-baseline.json"
 CRAP_BASELINE = "crap-baseline.json"
 SILENCER_BASELINE = "silencer-baseline.json"
 BASELINES = (CC_BASELINE, CRAP_BASELINE, COMMENT_DEBT_BASELINE, SILENCER_BASELINE)
+BASELINES_NAMED_FIRST_TO_LAST = (COMMENT_DEBT_BASELINE, CC_BASELINE, CRAP_BASELINE, SILENCER_BASELINE)
 CHOICE_FILE = "quality-gates.json"
 CHOICE_FORMAT_VERSION = 1
 CHOICE_REQUIRED = ("format_version", "languages", "exclude", "components", "commit_time_limit_seconds", "settings")
@@ -1937,6 +1938,11 @@ def choice_from(data, where=CHOICE_FILE):
                   comment_gate_exclude, conventions)
 
 
+def shared_with_a_baseline(root):
+    shared = next((name for name in BASELINES_NAMED_FIRST_TO_LAST if one_file(root / CHOICE_FILE, root / name)), None)
+    return f"; {SAME_FILE.format(CHOICE_FILE, shared)}{RESTORE_BOTH}" if shared else ""
+
+
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
     with unreadable_as(BrokenFileError, path):
@@ -1945,7 +1951,12 @@ def read_choice(root):
         return None
     if kind_of(found) == SPECIAL_FILE:
         raise BrokenFileError(NOT_THAT_KIND.format(path, SPECIAL_FILE, REGULAR_FILE))
-    return choice_from(read_json(path))
+    try:
+        return choice_from(read_json(path))
+    except BrokenFileError as error:
+        if isinstance(error.__cause__, OSError):
+            raise
+        raise BrokenFileError(f"{error}{shared_with_a_baseline(Path(root))}") from error
 
 
 def choice_text(choice):

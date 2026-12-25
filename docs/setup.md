@@ -375,7 +375,8 @@ line, like any other tool error.
     written;
   - is the same file as another of the three, through a link or a hard link. A
     `quality-gates.json` that holds a baseline's text this way exits 3, as any
-    choice file that is not valid does.
+    choice file that is not valid does, and the line says which baseline it is
+    the same file as and how to part them.
 
   A link to any other regular file inside the project is written through and
   stays a link. A hard link to a file that is not one of the three, inside or

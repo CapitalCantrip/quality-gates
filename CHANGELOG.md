@@ -30,6 +30,11 @@
 - **From round 2 on, the `reviewer` reports the step-back check (#436).** Its report says which hard findings an earlier fix caused, and has a `step back: yes` or `step back: no` line just before its last line, **merge** or **fix first**. The review `/implement` runs does not use this agent, so it does not report the check.
 - **A problem that review caught before the merge is not filed as an escape, unless a release has had it (#445).** The `standards` skill says so in its index and in *File an escape*.
 - **A criterion the builder dropped does not block in review (#450).** The answer must be recorded on the ticket's issue. In `/implement-spec`, *Device checks* is now a list, with the same sentences.
+- **A `quality-gates.json` that is the same file as a baseline is said to be (#448).** When its content is at fault, the seven commands that read it print the reason and then how to part the two. Exit codes are as before: 3 for `qg setup`, `qg setup --go`, `qg status` and `qg-agent-docs`, 2 for `comment-debt`, `cc-check` and `crap`. The line after each command's own prefix:
+
+  ```
+  quality-gates.json: missing field 'format_version'; quality-gates.json and comment-debt.json are the same file; delete both and restore both from the last commit where they were separate files
+  ```
 
 ## 0.20.0 — 2026-12-25
 

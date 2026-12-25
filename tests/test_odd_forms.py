@@ -96,6 +96,15 @@ COMMENT_DEBT, SILENCERS, CHOICE = "comment-debt.json", "silencer-baseline.json",
 SETUP_FILES = (COMMENT_DEBT, SILENCERS, CHOICE)
 UNUSABLE_BASELINES = ("{bad", "[]", '{"a.py": "x"}')
 STALE_BASELINE = '{"gone.py": 9}\n'
+NO_FORMAT_VERSION = f"{CHOICE}: missing field 'format_version'"
+ONE_FILE_WITH = (f"; {CHOICE} and {{0}} are the same file; delete both and restore both from the last commit where they "
+                 "were separate files")
+CHOICE_READERS = {"qg status": (status.main, [], 3), "qg-agent-docs": (agent_docs.main, ["--tracker", "github"], 3),
+                  "comment-debt": (comment_debt.main, [], 2), "cc-check": (quality_check.main, ["app.py"], 2),
+                  "crap": (crap.main, ["--lang", "python", "app.py"], 2)}
+PREFIXES = {"qg setup": "qg setup: ", "qg setup --go": "qg setup: ", "qg status": "qg status: ",
+            "qg-agent-docs": "qg-agent-docs: ", "comment-debt": "comment-debt: ", "cc-check": "ERROR: ", "crap": "[crap] "}
+SETUP_READERS = {"qg setup": (setup_choices.main, [], 3), "qg setup --go": (setup_choices.main, ["--go"], 3)}
 NO_COMPONENTS_YET = project_files.choice_text(project_files.Choice(("python",)))
 
 
@@ -716,12 +725,69 @@ class QgSetupOddForms(OddFormCase):
                 code = stop.code
         return code, out.getvalue() + err.getvalue()
 
-    def test_a_choice_file_that_is_no_regular_file_is_named_once_by_every_command_that_reads_it(self):
-        commands = {"qg status": (status.main, [], 3), "qg-agent-docs": (agent_docs.main, ["--tracker", "github"], 3),
-                    "comment-debt": (comment_debt.main, [], 2), "cc-check": (quality_check.main, ["app.py"], 2),
-                    "crap": (crap.main, ["--lang", "python", "app.py"], 2)}
+    def said_by_every_reader_of_the_choice_file(self):
         self.addCleanup(os.chdir, os.getcwd())
-        for name, (run, args, expected) in commands.items():
+        os.chdir(self.repo)
+        before = snapshot(self.repo)
+        said = {}
+        for name, (run, args, expected) in {**SETUP_READERS, **CHOICE_READERS}.items():
+            code, said[name] = self.said_by(run, args)
+            self.assertEqual(code, expected, said[name])
+            self.assertEqual(snapshot(self.repo), before, name)
+        os.chdir(self.tmp)
+        return said
+
+    def assert_every_reader_says(self, line):
+        for name, said in self.said_by_every_reader_of_the_choice_file().items():
+            with self.subTest(name):
+                self.assertEqual([printed for printed in said.splitlines() if CHOICE in printed], [PREFIXES[name] + line])
+
+    def share_the_choice_file(self, make_them_one, baseline, text=STALE_BASELINE):
+        self.installed(SETUP)
+        (self.repo / baseline).write_text(text, encoding="utf-8")
+        make_them_one(self.repo / CHOICE, self.repo / baseline)
+
+    def test_a_choice_file_that_is_one_file_with_any_baseline_is_said_to_be_by_every_command_that_reads_it(self):
+        for baseline in (COMMENT_DEBT, "cc-baseline.json", "crap-baseline.json", SILENCERS):
+            for make_them_one in (link_to, hard_link_to):
+                with self.subTest(baseline, form=make_them_one.__name__):
+                    self.share_the_choice_file(make_them_one, baseline)
+                    self.assert_every_reader_says(NO_FORMAT_VERSION + ONE_FILE_WITH.format(baseline))
+
+    def test_a_choice_file_that_is_one_file_with_two_baselines_is_named_with_comment_debt(self):
+        self.share_the_choice_file(hard_link_to, SILENCERS)
+        hard_link_to(self.repo / COMMENT_DEBT, self.repo / SILENCERS)
+        self.assert_every_reader_says(NO_FORMAT_VERSION + ONE_FILE_WITH.format(COMMENT_DEBT))
+
+    def test_a_shared_choice_file_with_any_other_fault_in_its_content_gets_the_same_ending(self):
+        no_chosen = NO_COMPONENTS_YET.replace('"chosen"', '"picked"')
+        faults = {"{}": NO_FORMAT_VERSION, no_chosen: f"{CHOICE}: components: missing field 'chosen'",
+                  "{bad": f"{{repo}}/{CHOICE}: not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+        for text, reason in faults.items():
+            with self.subTest(text):
+                self.share_the_choice_file(link_to, COMMENT_DEBT, text)
+                self.assert_every_reader_says(reason.format(repo=self.repo) + ONE_FILE_WITH.format(COMMENT_DEBT))
+
+    def test_a_choice_file_of_its_own_that_holds_a_baselines_text_is_not_said_to_be_shared(self):
+        self.installed(SETUP)
+        (self.repo / CHOICE).write_text(STALE_BASELINE, encoding="utf-8")
+        self.assert_every_reader_says(NO_FORMAT_VERSION)
+
+    def test_a_shared_choice_file_that_holds_a_valid_choice_is_read(self):
+        self.share_the_choice_file(link_to, COMMENT_DEBT, NO_COMPONENTS_YET)
+        self.assertEqual(project_files.read_choice(self.repo).languages, ("python",))
+
+    @NEEDS_PERMISSIONS
+    def test_a_shared_choice_file_that_cannot_be_read_keeps_its_plain_reason(self):
+        self.share_the_choice_file(link_to, COMMENT_DEBT)
+        (self.repo / COMMENT_DEBT).chmod(0)
+        with self.assertRaises(project_files.BrokenFileError) as stopped:
+            project_files.read_choice(self.repo)
+        self.assertEqual(str(stopped.exception), f"{self.repo / CHOICE}: cannot be read: Permission denied")
+
+    def test_a_choice_file_that_is_no_regular_file_is_named_once_by_every_command_that_reads_it(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        for name, (run, args, expected) in CHOICE_READERS.items():
             for form in (pipe, folder_in_its_place, link_to_itself):
                 with self.subTest(name, form=form.__name__):
                     self.installed(SETUP)
