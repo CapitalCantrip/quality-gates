@@ -268,8 +268,10 @@ def baseline_problem(preflight, name):
 
 
 def write_problems(preflight, changes, unusable):
+    changing = {*unusable, *project_files.names_to_write(preflight.root, changes)}
     return [*(project_files.path_problem(preflight, PurePosixPath(name), links=True) for name in unusable),
-            *(project_files.change_problem(preflight, change) for change in changes)]
+            *(project_files.change_problem(preflight, change) for change in changes),
+            *project_files.shared_file_problems(preflight, (*RECORDINGS, project_files.CHOICE_FILE), changing)]
 
 
 def unusable_baselines(preflight):

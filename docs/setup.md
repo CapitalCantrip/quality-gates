@@ -368,15 +368,15 @@ line, like any other tool error.
   - is a link leading outside the project or nowhere;
   - is spelled in another case, on a file system that ignores case;
   - cannot be written, or is missing from a project folder that cannot be
-    written.
+    written;
+  - is the same file as another of the three, through a link or a hard link.
 
-  A link to a regular file inside the project is written through and stays a
-  link. When it switches a comment language on, it stops the same way, also
+  A link to any other regular file inside the project is written through and
+  stays a link. A hard link to a file that is not one of the three, inside or
+  outside the project, is written through too. When it switches a comment language on, it stops the same way, also
   without `--go`, on a `comment-debt.json` or `silencer-baseline.json` that is a
   link that loops, a folder or a special file, cannot be read, is not UTF-8
-  text or is not a valid baseline. Not checked yet (#440): one of the three
-  files linked to another of them, or hard-linked to a file outside the
-  project.
+  text or is not a valid baseline.
 
 - `qg-skills` copies from the installed package, not from GitHub, so the
   version you installed decides which skills a project gets. It writes
@@ -414,8 +414,18 @@ line, like any other tool error.
   file problems, with its own block in place of the asking-rule line. For a doc
   file with one of these problems it prints `not written; <problem>`, writes
   the other files and exits 0. It does the same for a doc file that is the same
-  file as its record in `docs/agents/.base/`, through a link or a hard link. Not
-  checked yet (#440): a record linked to another doc. A doc file spelled in another case, such as
+  file as its record in `docs/agents/.base/`, through a link or a hard link, and
+  for a doc file whose record is:
+  - a link to anything inside the project;
+  - the same file as another doc file, another doc's record or the instruction
+    file, through a link or a hard link. The run does not change the file they
+    share: when it would have, that file's own row says `not written` too.
+
+  A doc file that is a link to a file inside the project is written through and
+  stays a link. So is a `docs/agents/.base` that is a link to another folder
+  inside the project, and a file of yours there with a record's name, such as
+  `domain.md`, is replaced. A record hard-linked to a file `qg-agent-docs` does not handle, such as
+  `README.md`, is written through too. A doc file spelled in another case, such as
   `.github/PULL_REQUEST_TEMPLATE.md`, is one of these on a file system that
   ignores case.
   `qg-skills --check` exits 1 if any copy differs from the installed version,

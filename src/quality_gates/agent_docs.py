@@ -165,13 +165,14 @@ def not_written(problem):
     return Decision(f"not written; {problem}")
 
 
-def decide(preflight, name, template):
-    problem = project_files.doc_problem(preflight, name)
+def decide(preflight, name, template, docs):
+    problem = project_files.doc_problem(preflight, name, docs)
     return not_written(problem) if problem else decided(preflight.root, name, template)
 
 
-def held_back(preflight, decision):
-    problems = [project_files.write_problem(preflight, name) for name in decision.writes]
+def held_back(preflight, decision, docs):
+    problems = [check for name in decision.writes for check in (project_files.write_problem(preflight, name),
+                                                                project_files.held_as_a_record(preflight, name, docs))]
     problem = next((problem for problem in problems if problem), None)
     return not_written(problem.text) if problem else decision
 
@@ -182,11 +183,20 @@ def write(root, decision):
 
 
 def decisions_for(preflight, tracker, templates, gates):
-    found = {name: decide(preflight, name, filled(name, (templates / file).read_text(encoding="utf-8"), gates))
-             for name, file in plan(tracker).items()}
+    files = plan(tracker)
+    found = {name: decide(preflight, name, filled(name, (templates / file).read_text(encoding="utf-8"), gates), files)
+             for name, file in files.items()}
     writes = [name for decision in found.values() for name in decision.writes]
     project_files.refuse_any([project_files.project_folder_problem(preflight, writes)], COMMAND)
-    return {name: held_back(preflight, decision) for name, decision in found.items()}
+    return {name: held_back(preflight, decision, files) for name, decision in found.items()}
+
+
+def skills_block_status(preflight, tracker, name, text):
+    if lacks_block_or_pull_requests_section(text):
+        problem = project_files.held_as_a_record(preflight, name, plan(tracker))
+        if problem:
+            return not_written(problem.text).status
+    return add_agent_skills_block(preflight.root, tracker, text)
 
 
 def run(root, tracker, templates=TEMPLATES, gates=()):
@@ -199,7 +209,7 @@ def run(root, tracker, templates=TEMPLATES, gates=()):
     for decision in decisions.values():
         write(root, decision)
     report = [(name.as_posix(), decision.status, decision.detail) for name, decision in decisions.items()]
-    return report + [(f"{instructions.name} Agent skills block", add_agent_skills_block(root, tracker, text), "")]
+    return report + [(f"{instructions.name} Agent skills block", skills_block_status(preflight, tracker, instructions.name, text), "")]
 
 
 def build_parser():

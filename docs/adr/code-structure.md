@@ -35,7 +35,9 @@ every path it will write before its first write (`check_before_install`),
 `qg-skills --check` what it will compare (`check_before_compare`), and
 `qg-agent-docs` its instruction file and each doc file (quality-gates#394), and
 `qg setup --go` each file its planned changes would alter (`change_problem`,
-quality-gates#426);
+quality-gates#426). A doc's record that is a link inside the project, or one
+file with another file the run handles, is never written through, and neither
+are two of setup's three files that are one file (quality-gates#440);
 `files_under`, which lists the files of a skill folder and
 stops on a folder it cannot open, lives here too (quality-gates#370, #371,
 #372).
