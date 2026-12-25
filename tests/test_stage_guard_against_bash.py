@@ -74,7 +74,12 @@ KNOWN_MISSED_ROWS = {
     "git commit -m '(' -a",
 }
 KNOWN_MISSES = KNOWN_MISSED_ROWS | MISSED_AFTER_A_WORD_THAT_IS_GIT
-KNOWN_FALSE_BLOCKS = {"(cd . && (git add a.py)); ls ."}
+KNOWN_FALSE_BLOCKS = {
+    "(cd . && (git add a.py)); ls .",
+    "(cd . && (git add a.py)); ls *",
+    "(cd . && (git add a.py)); ls -A",
+    "(cd . && (git commit -m x)); ls -a",
+}
 BULK = BULK_ROWS_JUDGED_RIGHT | KNOWN_MISSES | generated(FIRST_COMMANDS, BULK_COMMANDS)
 SAFE = SAFE_ROWS_JUDGED_RIGHT | KNOWN_FALSE_BLOCKS | generated(FIRST_COMMANDS, SAFE_COMMANDS)
 
@@ -128,8 +133,10 @@ class TheGuardAgreesWithBash(unittest.TestCase):
     def test_each_git_call_in_a_command_is_recorded_on_its_own(self):
         self.assertEqual(sorted(git_calls("git add a.py; git log")), [["add", "a.py"], ["log"]])
 
-    def test_a_bulk_stage_git_runs_in_each_submodule_is_a_known_miss_the_stub_cannot_show(self):
-        self.assertEqual(verdict("git submodule foreach git add ."), expected_verdict(None))
+    def test_a_bulk_stage_that_git_itself_runs_is_a_known_miss_the_stub_cannot_show(self):
+        for command in ("git submodule foreach git add .", "git bisect run git add ."):
+            with self.subTest(command=command):
+                self.assertEqual(verdict(command), expected_verdict(None))
 
     def test_a_bulk_stage_between_doubled_brackets_is_named_with_the_rest_of_its_command(self):
         self.assertEqual(verdict("(cd . && (git add .)); ls"), expected_verdict("git add . )); ls"))

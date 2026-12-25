@@ -451,15 +451,16 @@ line, like any other tool error.
 
   Known misses when an earlier word is `git` or ends in `/git` (#443):
   `GIT=/usr/bin/git git add .`, `GIT_EDITOR=vendor/git git commit -a`,
-  `env -u git git add .`, `> git git add .` and
-  `git submodule foreach git add .`.
+  `env -u git git add .`, `> git git add .`,
+  `git submodule foreach git add .` and `git bisect run git add .`.
 
   It also refuses some calls that stage nothing in bulk:
   - text outside quotes that reads as one of the forms above, such as
     `echo git add .`, a comment, a heredoc line, a command that would not run
     (`false && git add .`) or a dry run (`git add -n .`);
-  - a `.` after doubled closing brackets, as in
-    `(cd . && (git add a.py)); ls .` (#433). Run the two commands separately.
+  - a word such as `.`, `*`, `-A` or `-a` in the next command after doubled
+    closing brackets, as in `(cd . && (git add a.py)); ls .` (#433). Run the two
+    commands separately.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
   is a link that leads outside the project. `comment-debt --update` writes the
   file the link names.
