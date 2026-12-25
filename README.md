@@ -133,7 +133,7 @@ for loosening a standard also need GitHub (local route:
 
 **Updating.** Each release in [CHANGELOG.md](CHANGELOG.md) says what to do when
 you bump the pin. In general: reinstall with the new tag, run `qg-skills` and
-commit, run `/setup-standards`, then push.
+commit, run `/setup-standards` (on your computer, in a new session), then push.
 
 ## Where to look next
 

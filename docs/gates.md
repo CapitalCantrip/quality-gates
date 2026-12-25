@@ -1,11 +1,14 @@
 # Gate reference
 
-This page holds every rule, flag and exit code of the gates: `comment-debt`, `cc-check` and `crap`, what they score, and how a repo with old debt adopts them. The [README](../README.md#the-gates) has the short version.
+This page holds every rule, flag and exit code of the gates: `comment-debt`,
+`cc-check` and `crap`, what they score, and how a repo with old debt adopts
+them. The [README](../README.md#the-gates) has the short version.
 
 ## Standards
 
 Agent-written code is held to these. A project may tighten them, never loosen
-them. Why each number is what it is: [ADR-001](adr/archive/ADR-001-complexity-standards.md).
+them. Why each number is what it is: [complexity
+standards](adr/counting-complexity.md).
 
 | Gate | Language | Tool | Fails above | Warns above |
 |---|---|---|---|---|

@@ -16,6 +16,7 @@
 - **A resumed `/implement-spec` build merges the current tip of main into its integration branch (#401).** It pauses when the merge conflicts.
 - **The triage labels template names its example issue as `quality-gates#278` (#401).** So it cannot be read as an issue of your own project.
 - **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is not checked yet.
+- **In the review rules, README covers the docs pages it links (#405).** A changed sentence on such a page blocks a merge when it is wrong about an exit code, whether files get written, message text or the pin steps, as it does in the README itself.
 
 ## 0.20.0 — 2026-12-25
 

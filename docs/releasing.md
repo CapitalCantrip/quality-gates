@@ -1,6 +1,7 @@
 # Releasing and developing
 
-This page is for the maintainer: how to cut a release, how to keep the copied skills current, and how to work on this repo.
+This page is for the maintainer: how to cut a release, how to keep the copied
+skills current, and how to work on this repo.
 
 ## Releasing
 
@@ -35,8 +36,8 @@ to a file> --latest`. `gh release list` must then show the new version as
 Latest.
 
 What a consumer receives is released: code, commands, skills, templates and
-reference files. A change only this repo sees (the README, ADRs, CLAUDE.md,
-tests, or a refactor with no change in behaviour) waits for the next release.
+reference files. A change only this repo sees (the README and the docs pages it
+links, ADRs, CLAUDE.md, tests, or a refactor with no change in behaviour) waits for the next release.
 Release at most once a day: tag that day's merged changes together.
 
 The `changelog` workflow fails a pull request that changes
@@ -49,8 +50,8 @@ radon and lizard are pinned to exact versions in `pyproject.toml`, so moving
 one is a release. The `lizard` workflow checks PyPI every Monday and opens an
 issue when it finds a lizard release newer than the last one checked. A lizard
 release can change scores, so read its changelog for Swift and TypeScript
-changes, run the tests against it, and record any counting change in ADR-001
-before moving the pin. Move the pin in `pyproject.toml` and the admission
+changes, run the tests against it, and record any counting change in
+[counting complexity](adr/counting-complexity.md) before moving the pin. Move the pin in `pyproject.toml` and the admission
 record in `components.json` together, set `LAST_SEEN` in
 `.github/workflows/lizard.yml`, and write in the CHANGELOG entry what a consumer
 re-keys.
@@ -93,4 +94,4 @@ This repo runs its own gates and carries no comment debt: `comment-debt.json` is
 `{}`.
 
 How the code is laid out, and where each new piece belongs:
-[ADR-011](adr/archive/ADR-011-code-structure.md).
+[code structure](adr/code-structure.md).

@@ -230,7 +230,7 @@ class ReadmeLinksRules(unittest.TestCase):
         for link in found:
             self.assertTrue((ROOT / link).is_file(), link)
 
-    def test_the_gate_reference_page_links_the_naming_rules_instead_of_restating_them(self):
+    def test_the_gate_reference_page_links_the_naming_rules_and_neither_the_readme_nor_its_four_pages_restate_them(self):
         self.assertIn("references/function-names.md)", text_of(GATES))
         for path in FRONT_AND_PAGES:
             for example in ("path::outer.inner", "path::K.Inner.deep", "path::(anonymous)#2"):
@@ -810,7 +810,7 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_the_reviewers_line_naming_duty_covers_skill_agent_standards_glossary_changelog_readme_and_current_policy_sentences(self):
         step_6 = flat(agent_steps("reviewer.md")[5])
         self.assertIn(
-            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README or a current-policy doc, name the `file:line` that makes it true;",
+            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README (as *Review rounds* defines it) or a current-policy doc, name the `file:line` that makes it true;",
             step_6,
         )
         self.assertNotIn("in a current-policy doc, name the `file:line`", step_6)
@@ -827,6 +827,16 @@ class ReviewRoundsRule(unittest.TestCase):
         rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
         self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
         self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
+
+    def test_the_review_rules_say_readme_covers_the_docs_pages_it_links(self):
+        rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
+        named = rule_12.split("In rules 12 and 13, README means ", 1)[1].split(". Reason", 1)[0]
+        self.assertEqual(re.findall(r"`([^`]+)`", named), [path.relative_to(ROOT).as_posix() for path in FRONT_AND_PAGES])
+        self.assertIn(
+            "In these kinds, README means the project's README and the docs pages in the repo it links, compendium pages and ADRs aside. "
+            "Sort each finding the reviews report into one of five kinds:",
+            flat(skill_text("implement-spec")),
+        )
 
     def test_coding_standards_rule_10_binds_its_tests_to_every_gate_and_every_baseline_a_gate_writes(self):
         rule_10 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n10. ", 1)[1].split("\n12. ", 1)[0])

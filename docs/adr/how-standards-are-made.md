@@ -178,6 +178,12 @@ gate and leaves the file.
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
   by the promotion path.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
+- **In the review rules, README means the README and the docs pages in the repo
+  it links,** compendium pages and ADRs aside. `implement-spec` *Review rounds*
+  says so for its kinds, and this repo's `CODING_STANDARDS.md` names its four
+  pages. **Why:** the exit codes and flags a review checks sit mostly on those
+  pages. **Turned down:** the file `README.md` alone, which leaves a wrong exit
+  code on a docs page unable to block. (quality-gates#405)
 
 ## The escape log
 

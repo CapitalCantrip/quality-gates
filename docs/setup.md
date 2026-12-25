@@ -1,6 +1,9 @@
 # Setup reference
 
-This page holds the detail behind [Get started](../README.md#get-started): what a project needs, setup on your computer and from a cloud session, keeping up to date, the two files that record what is installed and chosen, and what each command does.
+This page holds the detail behind [Get started](../README.md#get-started): what a
+project needs, setup on your computer and from a cloud session, keeping up to
+date, the two files that record what is installed and chosen, and what each
+command does.
 
 ## Requirements
 
@@ -523,10 +526,12 @@ line, like any other tool error.
   call with `run_in_background: true` (or the string `"true"` in any casing),
   because a subagent that ends its turn does not wake for the command. Each
   agent's frontmatter holds two commands under the `Bash` matcher: the first
-  runs the script and is the only one that can refuse; the second never refuses. When the script is missing, the first lets the call through and the
-  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies the script with the stage guard and the label guard, and
-  `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
-  overwritten while shipped and never removed.
+  runs the script and is the only one that can refuse; the second never refuses.
+  When the script is missing, the first lets the call through and the second
+  shows the user a message to run `qg-skills` and commit `.claude/hooks/`.
+  `qg-skills` copies the script with the stage guard and the label guard, and
+  `qg-skills --check` and `qg status` report it when missing or edited. Like
+  every hook, it is overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
   see `/no-comments` and [Adopting the ratchet](gates.md#adopting-the-ratchet).
 - This repo is also a Claude Code plugin, for use outside any one project. A
