@@ -369,7 +369,9 @@ line, like any other tool error.
   - is spelled in another case, on a file system that ignores case;
   - cannot be written, or is missing from a project folder that cannot be
     written;
-  - is the same file as another of the three, through a link or a hard link.
+  - is the same file as another of the three, through a link or a hard link. A
+    `quality-gates.json` that holds a baseline's text this way exits 3, as any
+    choice file that is not valid does.
 
   A link to any other regular file inside the project is written through and
   stays a link. A hard link to a file that is not one of the three, inside or
@@ -424,7 +426,7 @@ line, like any other tool error.
   A doc file that is a link to a file inside the project is written through and
   stays a link. So is a `docs/agents/.base` that is a link to another folder
   inside the project, and a file of yours there with a record's name, such as
-  `domain.md`, is replaced. A record hard-linked to a file `qg-agent-docs` does not handle, such as
+  `domain.md`, is replaced when the run writes that record. A record hard-linked to a file `qg-agent-docs` does not handle, such as
   `README.md`, is written through too. A doc file spelled in another case, such as
   `.github/PULL_REQUEST_TEMPLATE.md`, is one of these on a file system that
   ignores case.

@@ -1335,9 +1335,11 @@ class QgAgentDocsOddForms(OddFormCase):
 
     def assert_the_copy_out_step_parts_them(self, name, other):
         named = [self.repo / path for path in (name, record_of(name), other)]
-        texts = {path: path.read_bytes() for path in named if ".base" not in path.parts}
+        instructions = self.repo / CLAUDE_MD
+        texts = {path: path.read_bytes() for path in (*named, instructions) if ".base" not in path.parts}
         for path in named:
             path.unlink()
+        instructions.write_bytes(texts[instructions])
         self.assert_every_row_is_as_usual()
         for path, text in texts.items():
             path.write_bytes(text)
