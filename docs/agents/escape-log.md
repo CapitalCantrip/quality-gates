@@ -10,7 +10,8 @@ escape's two kinds.
 
 An agent files one with `gh issue create --label escaped`, a title and a body
 that uses the template's four headings, when it fixes a problem a merged
-change introduced.
+change introduced, unless review caught it before the merge and no release has
+had it.
 
 ## Count by stage and by gate
 

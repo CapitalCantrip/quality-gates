@@ -1377,6 +1377,25 @@ ODD_FORMS = (
 )
 
 
+class AnEscapeIsNotFiledForWhatReviewCaught(unittest.TestCase):
+    def test_every_place_that_says_when_to_file_an_escape_states_the_exception(self):
+        sentences = {
+            SKILLS / "standards/SKILL.md": "when you fix a problem that a merged change introduced, unless review caught it "
+            "before the merge and no release has had it.",
+            SKILLS / "standards/principles/file-an-escape.md": "When you fix a problem that a merged change introduced, "
+            "file an escape before you close the fix, unless review caught the problem before the merge and no release has had it.",
+            ROOT / "docs/agents/escape-log.md": "when it fixes a problem a merged change introduced, unless review caught it "
+            "before the merge and no release has had it.",
+            ADR_DIR / "how-standards-are-made.md": "an agent files one when it fixes a problem a merged change introduced, "
+            "unless review caught it before the merge and no release has had it,",
+        }
+        for page, sentence in sentences.items():
+            with self.subTest(page=page.name):
+                text = flat(page.read_text(encoding="utf-8"))
+                self.assertIn(sentence, text)
+                self.assertEqual(text.count("merged change introduced"), 1)
+
+
 class TheReviewerReportsTheStepBackCheck(unittest.TestCase):
     def test_the_reviewer_reports_the_step_back_check_from_round_2_just_before_its_merge_line(self):
         report = agent_report("reviewer.md")

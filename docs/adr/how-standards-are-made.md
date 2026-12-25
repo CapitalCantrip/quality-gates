@@ -200,10 +200,14 @@ Each project on a GitHub tracker has an `escaped` label and an issue template th
 happened, how it was found, the earliest point it could have been stopped (idea,
 spec, module map, ticket brief, build, review, gate) and which gate should have
 caught it (or "none could"); an agent files one when it fixes a problem a merged change introduced,
+unless review caught it before the merge and no release has had it,
 and never applies the builder's labels (`tolerated-growth`, `loosening`). The
 count by stage and by gate comes from `docs/agents/escape-log.md`, which the between-sprints
 retro step runs, and the ADR that changes a threshold or the order of the gates
-quotes it, even when it is zero.
+quotes it, even when it is zero. **Why the exception:** a problem review caught
+did not get past every gate, and until a release has it no consumer meets it.
+**Turned down:** filing #433's false blocks, which review found in PR #434
+before the merge. (quality-gates#445)
 ([ADR-002 addendum 2026-11-26](archive/ADR-002-engineering-standards.md#addendum-2026-11-26-the-escape-log-196))
 
 ## Asking the builder

@@ -54,7 +54,8 @@ your situation below, and read only the files whose trigger matches.
   before a read or command that could return a lot of text, or when the session
   is long.
 - **[File an escape](principles/file-an-escape.md)**: when you fix a problem
-  that a merged change introduced.
+  that a merged change introduced, unless review caught it before the merge and
+  no release has had it.
 - **[Stop and report when a loop runs on](principles/stop-and-report.md)**:
   when an hour has passed without a commit.
 

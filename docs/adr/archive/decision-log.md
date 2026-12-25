@@ -42,3 +42,4 @@ this file and no review checks against it.
 - 2026-12-26 · [How standards are made](../how-standards-are-made.md#the-promotion-path) · `/implement` runs the suite and the gates a second time only when its diff broke a rule · quality-gates#435
 - 2026-12-26 · [Components and setup](../components-and-setup.md#shipped-agents) · from round 2 on the `reviewer` reports the step-back check as a `step back: yes` or `step back: no` line · quality-gates#436
 - 2026-12-26 · [How standards are made](../how-standards-are-made.md#the-promotion-path) · rule 16: a change to code that allows or refuses something explains each weaker verdict with a real run · quality-gates#436
+- 2026-12-26 · [How standards are made](../how-standards-are-made.md#the-escape-log) · a problem review caught before the merge and no release has had is not filed as an escape · quality-gates#445
