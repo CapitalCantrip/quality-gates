@@ -78,8 +78,8 @@ Two principles come from use rather than from pstack.
   filed. After round 4, with a hard finding still
   open, the run stops, leaves the pull request in draft (or the ticket paused)
   and asks the builder to merge with the remaining findings filed and listed
-  in the pull request body, or to keep going, saying what the open findings risk and which it
-  recommends. When two review rounds in a row end with hard findings, a
+  in the pull request body, or to keep going, saying what the open findings
+  risk and which it recommends. When two review rounds in a row end with hard findings, a
   commit or not, the agent runs the step-back check in its round report: where
   each hard finding came from (the original change, a fix made in an earlier
   round, or a gap in the agreed spec); whether any paragraph, or in code any
@@ -89,8 +89,8 @@ Two principles come from use rather than from pstack.
   findings came from earlier fixes or a spec gap, or a paragraph or function is
   being reworked again, the agent stops, leaves the pull request in draft (or
   the ticket paused) and asks the builder, recommending one of those
-  approaches; otherwise it carries on without waiting. A commit does not reset that count, and the
-  round-4 stop still applies. `/retro` is the builder's to start after the
+  approaches; otherwise it carries on without waiting. A commit does not reset
+  that count, and the round-4 stop still applies. `/retro` is the builder's to start after the
   pull request, never a step in the loop.
   **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an
   earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
@@ -115,8 +115,8 @@ Two principles come from use rather than from pstack.
   judgement calls, for the same reason: those fixes fed round 2's findings, and
   the wording work is done better in one fix-up session; reverting the whole
   fix round (it undoes good fixes with the bad one); a separate stop rule
-  for step 8 and for per-ticket review (one rule now covers both); sorting by the label
-  `code-review` gives, or by a list of hard labels with filing exceptions,
+  for step 8 and for per-ticket review (one rule now covers both); sorting by
+  the label `code-review` gives, or by a list of hard labels with filing exceptions,
   which grew an exception each round; blocking on every wording error (spends
   rounds on prose); letting skill and agent text through too (agents would run
   on a stale rule); asking the builder to run `/retro` at two hard rounds and

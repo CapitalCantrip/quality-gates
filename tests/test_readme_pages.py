@@ -97,6 +97,12 @@ class EveryLinkInTheReadmeAndItsPagesResolves(unittest.TestCase):
             with self.subTest(page=path.relative_to(ROOT).as_posix()):
                 self.assertEqual(broken_links(path), [])
 
+    def test_every_relative_link_and_anchor_in_the_compendium_its_decision_log_and_the_adapted_pages_resolves(self):
+        docs = ROOT / "docs"
+        for path in (*sorted((docs / "adr").glob("*.md")), docs / "adr/archive/decision-log.md", *sorted((docs / "adapted").glob("*.md"))):
+            with self.subTest(page=path.relative_to(ROOT).as_posix()):
+                self.assertEqual(broken_links(path), [])
+
     def test_the_readme_links_the_cloud_session_setup_by_its_anchor(self):
         self.assertIn("(docs/setup.md#from-a-cloud-session)", text_of(README))
 

@@ -26,6 +26,12 @@ HOOKS_HEAD = "hooks:\n  PreToolUse:\n    - matcher: Bash\n      hooks:\n"
 COMMAND_HEAD = "        - type: command\n          command: |-\n"
 COMMAND_INDENT = " " * 12
 REFUSAL = "run it in the foreground with a longer timeout; a subagent that ends its turn does not wake for it"
+NOISY_VARIABLES = ("PYTHON", "COVERAGE")
+
+
+def quiet_environment(**added):
+    kept = {name: value for name, value in os.environ.items() if not name.startswith(NOISY_VARIABLES)}
+    return {**kept, **added}
 
 
 def verdict(payload):
@@ -42,7 +48,7 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
     def test_a_bash_call_with_run_in_background_true_is_refused_with_the_foreground_message(self):
         code, message = verdict(bash(run_in_background=True))
         self.assertEqual(code, 2)
-        self.assertEqual(message.strip(), REFUSAL)
+        self.assertEqual(message, REFUSAL + "\n")
 
     def test_a_bash_call_with_run_in_background_false_is_allowed(self):
         self.assertEqual(verdict(bash(run_in_background=False)), (0, ""))
@@ -58,12 +64,12 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
         self.assertEqual(verdict(""), (0, ""))
         self.assertEqual(verdict("[1, 2]"), (0, ""))
 
-    def test_a_string_that_says_true_in_any_case_is_refused_because_claude_code_reads_it_as_true(self):
+    def test_a_string_that_says_true_in_any_case_is_refused(self):
         for text in ("true", "True", "TRUE"):
             with self.subTest(text):
                 code, message = verdict(bash(run_in_background=text))
                 self.assertEqual(code, 2)
-                self.assertEqual(message.strip(), REFUSAL)
+                self.assertEqual(message, REFUSAL + "\n")
 
     def test_a_string_that_says_false_or_anything_else_is_allowed(self):
         for text in ("false", "", "yes"):
@@ -76,7 +82,7 @@ class TheShippedScriptRunsOnItsOwn(unittest.TestCase):
         for fields, code, message in (({"run_in_background": True}, 2, REFUSAL + "\n"), ({}, 0, "")):
             with self.subTest(fields):
                 result = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(bash(**fields)),
-                                        capture_output=True, text=True)
+                                        capture_output=True, text=True, env=quiet_environment())
                 self.assertEqual(result.returncode, code)
                 self.assertEqual(result.stderr, message)
                 self.assertEqual(result.stdout, "")
@@ -103,7 +109,7 @@ def hook_commands(name):
 
 
 def run_command(command, project, payload):
-    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project)}
+    env = quiet_environment(CLAUDE_PROJECT_DIR=str(project))
     return subprocess.run(["sh", "-c", command], input=json.dumps(payload), capture_output=True, text=True, env=env)
 
 
@@ -175,7 +181,7 @@ class TheFrontmatterCommandsRunThroughShellInAProject(unittest.TestCase):
         self.install()
         result = run_command(self.blocking, self.project, bash(run_in_background=True))
         self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stderr.strip(), REFUSAL)
+        self.assertEqual(result.stderr, REFUSAL + "\n")
         self.assertEqual(result.stdout, "")
 
     def test_with_the_script_present_a_foreground_call_goes_through_the_blocking_command_silently(self):

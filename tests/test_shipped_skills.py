@@ -411,6 +411,8 @@ RETRO_NAMES = ("/retro", "retro skill")
 STOP_AND_REPORT_ENTRY = "*Stop and report when a loop runs on*"
 GENERATED_RULE = "standards/references/principles-from-use.md"
 RULE_BLOCK_END = "did not stop a loop before)."
+NEXT_PRINCIPLE = re.compile(r" - \*[A-Z]")
+PRINCIPLES_TAGS = ("<!-- rule:principles-from-use -->", "<!-- /rule:principles-from-use -->")
 RULE_STEP_BACK_CHECK = (
     "When two review rounds in a row end with hard findings, a commit or not, the agent runs the step-back check in its round report: "
     "where each hard finding came from (the original change, a fix made in an earlier round, or a gap in the agreed spec); "
@@ -441,11 +443,21 @@ STEP_BACK_STOP = (
 )
 CARRY_ON_OTHERWISE = "Otherwise carry on without waiting"
 REPORT_HEADING = "**The report, for the hour stop, the round-4 stop and a step-back check that stops:**"
+EACH_STOP_ASKS = (
+    "After the hour stop, ask whether to continue. The round-4 stop and the step-back stop end with their own question, "
+    "set out above. Every question takes the form *ask the builder* sets out."
+)
 NO_RESET_OF_THE_COUNT = "A commit does not reset the two-rounds count"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     GENERATED_RULE,
 )
+
+
+def principles_blocks():
+    opened, closed = PRINCIPLES_TAGS
+    page = (ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")
+    return {"the rule block": flat(page.split(opened, 1)[1].split(closed, 1)[0]), GENERATED_RULE: skill_page(GENERATED_RULE)}
 
 
 def skill_page(name):
@@ -519,7 +531,8 @@ class StopAndReportTriggers(unittest.TestCase):
         if home != GENERATED_RULE:
             return page.split("Turned down", 1)[0].replace(RETRO_AFTER_THE_PR, "")
         entry = page.split(STOP_AND_REPORT_ENTRY, 1)[1]
-        self.assertTrue(entry.endswith(RULE_BLOCK_END), "the cut entry stops short of the end of the rule block")
+        entry = NEXT_PRINCIPLE.split(entry, 1)[0]
+        self.assertTrue(entry.endswith(RULE_BLOCK_END), "the cut entry stops short of its last sentence")
         rule, turned_down = entry.split("**Turned down:**", 1)
         self.assertEqual(sum(turned_down.count(name) for name in RETRO_NAMES), TURNED_DOWN_RETRO_OPTIONS)
         self.assertEqual(rule.count(RETRO_USED_TO_BE_THE_CHECK), 1)
@@ -548,13 +561,17 @@ class StopAndReportTriggers(unittest.TestCase):
         self.assertEqual(page.lower().count(draft), 2)
 
     def test_the_rule_block_and_its_shipped_copy_give_the_whole_step_back_check_the_round_4_stop_and_both_turned_down_retro_options(self):
-        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
-            page = flat(path.read_text(encoding="utf-8"))
-            self.assertIn(RULE_STEP_BACK_CHECK, page, path.name)
-            self.assertIn(RULE_TURNED_DOWN_RETRO_OPTIONS, page, path.name)
+        for home, block in principles_blocks().items():
+            self.assertIn(RULE_STEP_BACK_CHECK, block, home)
+            self.assertIn(RULE_TURNED_DOWN_RETRO_OPTIONS, block, home)
 
     def test_the_report_heading_names_the_three_stops_it_covers(self):
         self.assertIn(REPORT_HEADING, skill_page("standards/principles/stop-and-report.md"))
+
+    def test_only_the_hour_stop_asks_whether_to_continue_and_the_other_two_stops_end_with_their_own_question(self):
+        page = skill_page("standards/principles/stop-and-report.md")
+        self.assertIn(EACH_STOP_ASKS, page)
+        self.assertEqual(page.count("ask whether to continue"), 1)
 
     def test_both_implement_spec_copies_closing_comment_suggests_retro_past_two_review_rounds(self):
         for root in (ROOT / "src/quality_gates/skills", ROOT / ".claude/skills"):
@@ -1663,9 +1680,37 @@ SHOW_LEAD_IN = "Before the builder agrees new sentences for a rule, a skill or o
 CLAUSES_STEP = "every clause, in each section or elsewhere in the repo, that a new sentence contradicts or leaves stale"
 
 
-def boundary_check():
+BULLET = re.compile(r"^- (.+)$", re.MULTILINE)
+
+
+def boundary_section():
     text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
-    return flat(text.split(BOUNDARY_HEADING, 1)[1].split("\n## ", 1)[0])
+    if BOUNDARY_HEADING not in text:
+        raise AssertionError(f"workflow.md has no heading {BOUNDARY_HEADING!r}")
+    return text.split(BOUNDARY_HEADING, 1)[1].split("\n## ", 1)[0]
+
+
+def boundary_check():
+    return flat(boundary_section())
+
+
+def boundary_bullets():
+    return [flat(item).rstrip(";.") for item in BULLET.findall(boundary_section())]
+
+
+class TheCompendiumListsEveryAdaptedSkill(unittest.TestCase):
+    def test_the_copies_and_adapted_skills_entry_names_each_skill_that_has_an_adapted_page(self):
+        listed = compendium_section("components-and-setup.md", "The adapted skills are").split("each has a page", 1)[0]
+        pages = {path.stem for path in (ROOT / "docs/adapted").glob("*.md")} - {"README"}
+        self.assertEqual(set(re.findall(r"`([a-z-]+)`", listed)), pages)
+
+
+class ThisReposOwnCopies(unittest.TestCase):
+    def test_the_claude_folder_of_this_repo_matches_the_shipped_skills_agents_and_hooks(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = skills_sync.check(ROOT / ".claude/skills")
+        self.assertEqual(code, 0, out.getvalue())
 
 
 class SpecAgreedBoundaryCheck(unittest.TestCase):
@@ -1716,18 +1761,13 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         )
         self.assertEqual(holders, ["skills/standards/workflow.md"])
 
-    def test_each_of_the_five_boundary_checks_is_still_written_in_workflow_md(self):
-        boundary = boundary_check()
-        for check in BOUNDARY_CHECKS:
-            with self.subTest(check=check):
-                self.assertIn(check, boundary)
+    def test_the_bullets_of_the_boundary_check_are_exactly_the_five_checks(self):
+        bullets = boundary_bullets()
+        self.assertEqual(len(bullets), len(BOUNDARY_CHECKS), bullets)
+        for bullet, check in zip(bullets, BOUNDARY_CHECKS):
+            self.assertTrue(bullet.startswith(check), bullet)
 
 
-RULE_REWORK_QUESTION = "whether any paragraph, or in code any function, is being reworked for the second time"
-RULE_STEP_BACK_STOP = (
-    "or a paragraph or function is being reworked again, the agent stops, leaves the pull request in draft "
-    "(or the ticket paused) and asks the builder, recommending one of those approaches"
-)
 SHAPING_PAGE = ADR_DIR / "shaping-a-build.md"
 SHIPPED_AGENTS_BULLET = (
     "**The shipped agents refuse a background `Bash` command.** Each declares, in its own frontmatter, a `PreToolUse` hook "
@@ -1746,12 +1786,6 @@ def compendium_section(page, heading):
 
 
 class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
-    def test_the_rule_block_and_its_shipped_copy_ask_about_a_function_reworked_and_leave_the_pull_request_in_draft_at_the_step_back_stop(self):
-        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
-            page = flat(path.read_text(encoding="utf-8"))
-            self.assertIn(RULE_REWORK_QUESTION, page, path.name)
-            self.assertIn(RULE_STEP_BACK_STOP, page, path.name)
-
     def test_the_shaping_page_heads_the_check_boundary_check_spec_agreed_and_cites_all_three_issues(self):
         page = flat(SHAPING_PAGE.read_text(encoding="utf-8"))
         self.assertIn("## Boundary check: spec agreed Source: quality-gates#353, #380 and #379.", page)
@@ -1783,18 +1817,22 @@ class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase
         self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "how-standards-are-made.md", "shaping-a-build.md"])
 
 
-RESUME_REUSES_THE_BRANCH = "Create the integration branch; on a resume from step 0, reuse the one already made."
+RESUME_REUSES_THE_BRANCH = (
+    "Create the integration branch; on a resume from step 0, reuse the one already made and merge the current tip of main "
+    "into it (pause when the merge conflicts)."
+)
 RECUT_RUNS_THE_CHECK_AGAIN = (
     "then resumes from step 0 with the new tickets: the boundary check runs again on them, "
     "and the build waits for the builder's go again."
 )
 STEP_BACK_POINTER = (
-    "The `standards` skill's *stop and report when a loop runs on* principle adds the step-back check to these rounds."
+    "The `standards` skill's *stop and report when a loop runs on* principle adds the step-back check to these rounds; "
+    "when it says stop, let running subagents finish and start nothing that depends on the branch or ticket."
 )
 
 
 class ImplementSpecResumesFromStepZero(unittest.TestCase):
-    def test_step_3_reuses_the_integration_branch_when_the_build_resumes_from_step_0(self):
+    def test_step_3_reuses_the_integration_branch_and_merges_main_into_it_when_the_build_resumes_from_step_0(self):
         self.assertIn(RESUME_REUSES_THE_BRANCH, skill_text("implement-spec"))
 
     def test_a_re_cut_after_a_map_stop_runs_the_boundary_check_again_and_waits_for_the_builders_go_again(self):
@@ -1857,8 +1895,11 @@ class GlossaryNamesTheBoundaryCheckAndTheHooks(unittest.TestCase):
         self.assertEqual(terms[terms.index("Label guard") + 1], "No-background hook")
 
 
-SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)'"
-SUMMARY_NOTE = "`unittest` prints its summary on stderr, after lines some tests print, so the result is grepped rather than tailed."
+SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAIL|ERROR)'"
+SUMMARY_NOTE = (
+    "`unittest` prints its summary on stderr, after lines some tests print, so the result is grepped rather than tailed. "
+    "The exit code is grep's: read `OK` or `FAILED` in the output."
+)
 
 
 class ClaudeMdRunSectionShowsHowToReadTheSuiteResult(unittest.TestCase):
@@ -1879,7 +1920,7 @@ PAGE_NO_BACKGROUND_SCOPE = (
     "so the main session is not affected unless the session itself runs as one of these agents (`claude --agent implementer`). "
     "Claude Code runs an agent's frontmatter hooks only in a project whose folder is trusted; the stage guard, registered in "
     "`.claude/settings.json`, runs either way. It refuses a `Bash` call with `run_in_background: true` "
-    "(or the string `\"true\"` in any casing, which Claude Code reads as true),"
+    "(or the string `\"true\"` in any casing),"
 )
 PAGE_LABEL_GUARD = (
     "- The label guard is a hook in `.claude/hooks/`, registered in `.claude/settings.json`. "

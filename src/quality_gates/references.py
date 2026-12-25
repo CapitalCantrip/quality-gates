@@ -273,7 +273,7 @@ def build_parser():
     parser.add_argument("--adr-dir", type=Path, default=DEFAULT_ADR_DIR, help="default: docs/adr")
     parser.add_argument("--skills", type=Path, default=DEFAULT_SKILLS, help="default: src/quality_gates/skills")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its ADR")
+    mode.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its rule block")
     mode.add_argument("--check-text", type=Path, metavar="FILE",
                       help="exit 1 if FILE holds a word a tagged rule block refuses; needs no ADR or skills folder")
     return parser

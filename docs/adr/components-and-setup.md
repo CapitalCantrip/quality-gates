@@ -144,7 +144,7 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
 - **Copies and adapted skills.** `src/quality_gates/upstream.json` records each
   upstream file under a `copy` or an `adapted` source. The adapted skills are
   `implement`, `implement-spec`, `tdd`, `review-against-spec`, `to-tickets`,
-  `retro` and `setup-standards`, and the pstack principles in `standards`;
+  `triage`, `retro` and `setup-standards`, and the pstack principles in `standards`;
   each has a page in [docs/adapted/](../adapted/README.md) naming the upstream
   commit it was last compared against, and `qg-upstream --compare <skill>`
   prints the diff from upstream's newest version to ours. `qg-upstream` reports copies under

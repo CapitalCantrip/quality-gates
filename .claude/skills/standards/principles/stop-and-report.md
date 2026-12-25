@@ -30,8 +30,9 @@ the step-back check in that round's report:
 When most hard findings came from earlier fixes or a spec gap, or a paragraph
 or function is being reworked again, stop: leave the pull request in draft (or
 the ticket paused) and ask the builder, in the form *ask the builder* sets out,
-recommending one of those approaches. Otherwise carry on without waiting. `/retro` is the builder's to start after the pull request,
-never a step in the loop.
+recommending one of those approaches. Otherwise carry on without waiting.
+`/retro` is the builder's to start after the pull request, never a step in the
+loop.
 
 **Why:** An agent in a loop of fix, review, fix looks busy and productive from
 outside. The builder can't tell polish nobody agreed to from progress, and the
@@ -44,9 +45,11 @@ rounds 3 to 6 came from fixing an earlier judgement call.
 - what is left, and your estimate of it;
 - what you decided along the way that nobody asked for.
 
-Then ask whether to continue, in the form *ask the builder* sets out. A commit
-of a working step resets the hour; so does the builder's answer. A commit does
-not reset the two-rounds count or the review round count.
+After the hour stop, ask whether to continue. The round-4 stop and the
+step-back stop end with their own question, set out above. Every question takes
+the form *ask the builder* sets out. A commit of a working step resets the hour;
+so does the builder's answer. A commit does not reset the two-rounds count or
+the review round count.
 
 **Enforced by:** nothing yet; a judgement call.
 

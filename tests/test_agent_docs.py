@@ -589,9 +589,13 @@ class ShippedTriageLabels(unittest.TestCase):
         "one row per case with its expected outcome, covering failure and partial states "
         "(a CI failure after a clean round, a revert, a half-installed state, a stop after round 4) "
         "as well as the happy paths. The reviewer's real runs confirm the table rather than discover it "
-        "(#278: the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4)."
+        "(quality-gates#278: the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4)."
     )
     TEMPLATE = ROOT / "src/quality_gates/agent_doc_templates/triage-labels.md"
+    BARE_ISSUE = re.compile(r"(?<![\w/])#\d+")
+
+    def test_the_shipped_template_names_no_issue_without_its_repo(self):
+        self.assertEqual(self.BARE_ISSUE.findall(self.TEMPLATE.read_text(encoding="utf-8")), [])
 
     def setUp(self):
         self.repo = Path(tempfile.mkdtemp())
