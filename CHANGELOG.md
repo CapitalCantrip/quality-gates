@@ -26,6 +26,7 @@
   - `qg status` on a hook that is a link that loops: `hook stage_guard.py: a link that loops`.
 
   The [setup page](docs/setup.md#setup-details) says how `qg-skills` treats read-only package files, locked files and hard links.
+- **`/implement` runs the test suite and the gates a second time only when its diff broke a rule (#435).** A diff that breaks none goes straight to the review.
 
 ## 0.20.0 — 2026-12-25
 

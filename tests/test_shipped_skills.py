@@ -1337,8 +1337,8 @@ class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
     def test_a_fix_for_a_broken_rule_goes_through_the_suite_and_the_gates_before_the_review_starts(self):
         steps, check = implement_step(WHOLE_DIFF_CHECK)
         self.assertIn(
-            "Fix each rule the diff breaks, then run the full test suite and the project's gates again, "
-            "and fix what fails before the review starts.",
+            "If the diff breaks a rule, fix it, run the full test suite and the project's gates again, "
+            "and fix what fails before the review starts. If it breaks none, go straight to the review.",
             steps[check],
         )
 

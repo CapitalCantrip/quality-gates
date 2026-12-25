@@ -172,7 +172,8 @@ gate and leaves the file.
   it merges the base branch's tip. `/implement` checks its whole diff against
   the full file too, after the full test suite and before
   `/review-against-spec`, and skips the check when the project has no such
-  file. **Why:** #427 was built with `/implement`, which had no such step, and
+  file. The suite and the gates run a second time only when it fixed a broken
+  rule. **Why:** #427 was built with `/implement`, which had no such step, and
   its review rounds had 12 blocking findings. CLAUDE.md keeps what an author
   needs while working; a rule used only to judge a finished diff lives in
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
