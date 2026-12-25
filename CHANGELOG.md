@@ -4,26 +4,42 @@
 
 ## 0.20.0 — 2026-12-25
 
-**On bumping the pin,** do these in order; one pull request can carry them all.
+**On bumping the pin,** do these in order. One pull request can carry them all.
 
-1. Reinstall with the new tag (the README's install line).
+1. Reinstall with the new tag, using the install line in the README.
 2. If a script of yours passes `--dest` to `qg-skills`, give it a path ending `.claude/skills`.
 3. Run `qg-skills` and commit `.claude/`.
-4. If your project has a device to check on, say in its CLAUDE.md how a build gets onto it.
-5. If `qg setup --go` stops, or `qg-agent-docs` prints `not written` for a file, follow the #426 or #440 entry that gives the line you see.
+4. If you check your project on a real device, say in its CLAUDE.md how a build gets onto it.
 
-Acceptance criteria must be real, unmet ones hold a merge, and real-device checks run when their work merges. `/implement` checks its diff against `CODING_STANDARDS.md` before review. `qg setup --go`, `qg-agent-docs` and `qg-skills` refuse more unsafe writes. The stage guard reads more shell forms, and the setup page lists the ones it is known to miss.
+**What changed in the skills and agents**
 
-- **Acceptance criteria must be real, unmet ones hold a merge, and real-device checks run when their work merges (#410, #442).** `/to-tickets` writes each criterion against something that exists or that this ticket or an earlier one builds, takes a criterion only invented input could meet to the builder as a question, and ends one only a real device shows with `(real device)`; the breakdown it shows the builder lists each ticket's criteria. The `implementer` leaves a criterion it could meet only by inventing something unbuilt, builds the others, and marks each criterion *met*, *not met*, *partly met* or *awaiting the device check*, the last only when the criterion's code is complete and its emulated test, if one is possible, passes. `/implement-spec` holds a merge whose report leaves a criterion not met, partly met or unevidenced, sends the work back once, and asks the builder when the criterion is still not met or meeting it needs a decision. When work with a `(real device)` criterion merges, it puts the build on the builder's device as the project's CLAUDE.md or the docs it points to say, asks for the check while the build goes on, and records the builder's pass or failure on the ticket's issue. A pass lapses when a later commit of the build changes the code it checked, and the check is asked again. For work merged into the integration branch, step 9 waits for the pass unless the builder, asked after review round 4, says merge; that question names each check still awaiting, the PR body lists it, and a failure reported after step 8 is clean reopens step 8. A ticket with its own PR is checked on a build of that PR's base and stays open until the pass, or the builder's acceptance of the fault, is recorded. The `reviewer` gives a `(real device)` criterion the verdict *awaiting the device check* until that pass is recorded, and again once it lapses. On bumping the pin, run `qg-skills` and commit `.claude/`; a project with a device to check on can say in its CLAUDE.md how a build gets onto it.
-- **`/implement` checks its diff against the project's review rules before review (#429).** After the full test suite it checks the whole diff against every rule in `CODING_STANDARDS.md`, fixes what breaks one, and runs the suite and the gates again. A project with no `CODING_STANDARDS.md` skips the step. On bumping the pin, run `qg-skills` and commit `.claude/`.
-- **The stage guard reads the same separators when a command holds an unmatched quote (#430).** After a heredoc whose body holds one apostrophe, `git add .; ls` is blocked and `git add a.py; ls .` is allowed, and the message names only the command that stages everything. With or without that heredoc, `(git status); git add .` and `git commit -m"fix it" -a` are blocked, and `(git add a.py); ls .` is allowed. What the guard refuses is in [setup](docs/setup.md#setup-details). On bumping the pin, run `qg-skills` and commit `.claude/`.
-- **The setup page lists what the stage guard refuses, and the bulk stages it is known to miss (#433, #435).** The guard also blocks a bulk stage that follows doubled closing brackets and names a path ending in `/git`, such as `D=$(basename $(git rev-parse HEAD)); git add vendor/git .`. The list is in [setup](docs/setup.md#setup-details). On bumping the pin, run `qg-skills` and commit `.claude/`.
-- **`qg setup --go` checks the files it would change before it writes (#426).** When a write would be unsafe it exits 2, names every problem in one line and changes nothing; a file it leaves unchanged does not stop it. `qg setup` also stops this way, with or without `--go`, when it switches a comment language on and cannot use a baseline. What it refuses is in [setup](docs/setup.md#setup-details). On bumping the pin there is nothing to run; if `qg setup --go` stops, fix what it names and rerun it.
-- **`qg-agent-docs` leaves a doc alone when it and its record are the same file (#426).** The doc's row reads `not written; <doc> and its record <record> are the same file`, and the run exits 0. On bumping the pin, if you see that row, copy the doc's text somewhere else, delete the doc and its record (and `docs/agents/.base` too, when that folder is a link), rerun `qg-agent-docs`, and put your text back in the doc.
-- **`qg-skills` refuses a `--dest` that is not directly in a `.claude` folder (#426).** `qg-skills` and `qg-skills --check` exit 2 with the same line, which names the folder, and change nothing. On bumping the pin, if a script of yours passes `--dest`, give it a path ending `.claude/skills`.
-- **A `quality-gates.json` that is a special file, such as a pipe, is named and stops the command (#426).** `qg setup`, `qg status` and `qg-agent-docs` exit 3, and `comment-debt`, `cc-check` and `crap` exit 2. Nothing to do on bumping the pin.
-- **`qg-agent-docs` never writes through a record that is a link inside the project or is shared with another file it handles (#440).** The doc's row reads `not written; <problem>`, where the problem names the record and any file it is shared with; the run exits 0. What it refuses is in [setup](docs/setup.md#setup-details). On bumping the pin, if you see such a row, copy the text of the doc and of every other file the row names somewhere else and delete those files. If one was `CLAUDE.md` or `AGENTS.md`, put its text back now. Rerun `qg-agent-docs`, then put your text back in the docs, not in the records under `docs/agents/.base`.
-- **`qg setup --go` stops when two of `quality-gates.json`, `comment-debt.json` and `silencer-baseline.json` are one file and it would change either (#440).** It exits 2 with a line that names both and changes nothing. What it refuses is in [setup](docs/setup.md#setup-details). On bumping the pin there is nothing to run; if you see that line, find the last commit where they were separate files, delete both, restore both from it (`git checkout <commit> -- <both files>`) and rerun `qg setup --go`. A `quality-gates.json` that holds a baseline's text, because the two are one file, exits 3 as a choice file that is not valid; the same step fixes it. If there is no such commit, or `qg tolerated` then stops on a bad baseline because your default branch holds the link, ask the builder.
+- **Acceptance criteria rest on something real (#410).** `/to-tickets` writes each criterion against something that exists or that this ticket or an earlier one builds. It asks the builder about a criterion that only invented input could meet. The `implementer` leaves such a criterion unbuilt, builds the others, and marks each one *met*, *not met*, *partly met* or *awaiting the device check*.
+- **An unmet criterion holds the merge (#410, #442).** So does one that is partly met or has no evidence. `/implement-spec` sends the work back once. It asks the builder when the criterion is still not met or needs a decision.
+- **Real-device checks run when their work merges (#410, #442).** `/to-tickets` ends a criterion that only a real device shows with `(real device)`. When that work merges, `/implement-spec` puts the build on the builder's device, asks for the check and carries on with other tickets. It asks again when a later commit changes the code that was checked. The build is not done until the builder passes the check or, asked after review round 4, says merge. The full rules are in the `implement-spec` skill, *Criteria before a merge* and *Device checks*.
+- **`/implement` checks its diff against `CODING_STANDARDS.md` before review (#429).** It fixes what breaks a rule, then runs the test suite and the gates again. A project without that file skips the step.
+- **The stage guard blocks more bulk stages (#430, #433).** It now blocks `(git status); git add .` and `git commit -m"fix it" -a`, and allows `(git add a.py); ls .`. A heredoc that holds one apostrophe no longer changes what it reads in `git add .; ls` or `git add a.py; ls .`. The [setup page](docs/setup.md#setup-details) lists what it refuses and the bulk stages it is known to miss.
+
+**What changed in the commands**
+
+- **`qg setup --go` checks every file it would change before it writes (#426, #440).** On an unsafe write it exits 2, names every problem in one line and changes nothing. Two of `quality-gates.json`, `comment-debt.json` and `silencer-baseline.json` being one file is such a problem. `qg setup` without `--go` also stops this way when it switches a comment language on and cannot use a baseline.
+- **`qg-agent-docs` leaves a doc alone when writing its record could overwrite another file (#426, #440).** This covers a record that is a link inside the project, or that is the same file as its doc or as another file the command handles. The doc's row reads `not written; <problem>`, and the run exits 0.
+- **`qg-skills` refuses a `--dest` that is not directly in a `.claude` folder (#426).** `qg-skills` and `qg-skills --check` exit 2, name the folder and change nothing.
+- **Every command that reads `quality-gates.json` names it and stops when it is a special file, such as a pipe (#426).** `qg setup`, `qg status` and `qg-agent-docs` exit 3. `comment-debt`, `cc-check` and `crap` exit 2.
+
+The [setup page](docs/setup.md#setup-details) lists every path these commands refuse.
+
+**If `qg setup` stops**
+
+- **It says two files are the same file.** Find the last commit where they were separate. Delete both files, restore both with `git checkout <commit> -- <both files>`, and rerun the command. Do the same when it exits 3 because `quality-gates.json` is one file with a baseline and holds the baseline's text. Ask the builder if there is no such commit, or if `qg tolerated` then stops on a bad baseline because your default branch holds the link.
+- **It names anything else.** Fix what it names and rerun the command.
+
+**If `qg-agent-docs` prints `not written` and names a record**
+
+1. Copy the text of the doc, and of every other file the row names, to somewhere outside the project.
+2. Delete those files. If the row says the doc and its own record are the same file, and `docs/agents/.base` is a link, delete that link too.
+3. If you deleted `CLAUDE.md` or `AGENTS.md`, put its text back now.
+4. Rerun `qg-agent-docs`.
+5. Put your text back in the docs, not in the records under `docs/agents/.base`.
 
 ## 0.19.0 — 2026-12-25
 
