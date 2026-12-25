@@ -71,6 +71,16 @@ class QgTolerated(unittest.TestCase):
     def test_an_unchanged_tree_has_no_growth_against_a_ref(self):
         self.assertEqual(tolerated.growth(self.root, "main"), ())
 
+    def test_a_choice_file_that_is_one_file_with_a_baseline_did_not_run_and_exits_2_saying_how_to_part_them(self):
+        (self.root / "quality-gates.json").write_text(choice(), encoding="utf-8")
+        git(self.root, "add", "quality-gates.json")
+        git(self.root, "commit", "-q", "-m", "choice")
+        (self.root / "quality-gates.json").unlink()
+        os.link(self.root / "cc-baseline.json", self.root / "quality-gates.json")
+        self.assertEqual(run(["tolerated", "--against", "main"]), (
+            2, "", "qg tolerated: quality-gates.json: missing field 'format_version'; quality-gates.json and cc-baseline.json "
+                   "are the same file; delete both and restore both from the last commit where they were separate files\n"))
+
     def test_qg_help_lists_the_tolerated_subcommand(self):
         code, out, _ = run(["--help"])
         self.assertEqual(code, 0)
