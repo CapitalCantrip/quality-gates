@@ -26,7 +26,8 @@ STATUS_PREFIX = 3
 MESSAGE = (
     "Blocked by the stage guard: `{segment}` stages every changed file, which sweeps in "
     "build output and other sessions' unfinished work. Stage the files this change touched, "
-    "by name: git add path/to/one path/to/two"
+    "by name: git add path/to/one path/to/two. "
+    "If this is text inside a script, write it to a file with the Write tool."
 )
 
 

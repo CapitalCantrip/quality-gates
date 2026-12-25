@@ -37,6 +37,10 @@ class BulkStagingIsBlocked(unittest.TestCase):
         self.assertEqual(code, 2, command)
         self.assertIn("Stage the files this change touched, by name", message)
 
+    def test_the_message_says_what_to_do_when_the_command_is_text_inside_a_script(self):
+        _, message = verdict("git add .")
+        self.assertIn("If this is text inside a script, write it to a file with the Write tool.", message)
+
     def test_git_add_all_in_every_spelling_is_blocked(self):
         for subcommand in ("add", "stage"):
             for everything in ("-A", "--all", "-u", "--update", "--no-ignore-removal", ".", "./", ":/", ":.", "*",

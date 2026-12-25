@@ -21,8 +21,7 @@ The step fails the pull request when the tolerated list grew (a baseline
 entry new or raised, a new or wider `exclude` or `settings.no-comments.exclude`
 prefix) unless it carries the builder's `tolerated-growth` label, or
 `loosening` on a loosening pull request. It reads the labels from
-`QG_PR_LABELS`. An agent never applies either label itself: the label is the
-builder's yes on record.
+`QG_PR_LABELS`.
 
 Give the workflow's `pull_request` trigger these types, so that adding or
 removing a label runs the check again; a re-run of an old job still sees the

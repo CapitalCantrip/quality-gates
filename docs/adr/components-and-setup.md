@@ -137,6 +137,10 @@ Consumers get it by bumping their pin; their `qg-skills --check` test fails
 until they rerun `qg-skills`, so a stale copy cannot pass CI.
 <!-- /rule:vendored-skills -->
 
+- **The `standards` skill opens with an index by situation.** It links every
+  file in the skill with the moment to read it, and a test names any file that
+  is missing. **Why:** a file with no trigger goes unread. **Turned down:** an
+  index in a separate file, which is one more file to open. (quality-gates#423)
 - **Copies and adapted skills.** `src/quality_gates/upstream.json` records each
   upstream file under a `copy` or an `adapted` source. The adapted skills are
   `implement`, `implement-spec`, `tdd`, `review-against-spec`, `to-tickets`,

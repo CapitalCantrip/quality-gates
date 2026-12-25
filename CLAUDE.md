@@ -55,7 +55,7 @@ result is grepped rather than tailed.
 because some tests import their neighbours by bare name.
 
 Shell is zsh: an unquoted `$VAR` stays one word, so pass file lists with
-`xargs -0`. Stage files by name; the guard blocks `-a`, `-u` and `-A`.
+`xargs -0`.
 
 ## Issues
 
