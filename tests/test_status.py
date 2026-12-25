@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,25 @@ class Status(unittest.TestCase):
             skills_sync.main(["--dest", str(self.repo / ".claude" / "skills")], self.source, self.hooks, self.agents)
         self.write(self.repo / "crap-baseline.json", "{}")
         self.write(self.repo / ".github" / "workflows" / "tests.yml", "steps:\n  - run: crap --lang python src\n")
+
+    def test_a_hook_that_is_a_link_that_loops_is_said_to_loop_not_to_be_missing(self):
+        self.set_up()
+        for name in ("stage_guard.py", "no_background.py"):
+            with self.subTest(name):
+                hook = self.repo / ".claude/hooks" / name
+                kept = hook.read_bytes()
+                hook.unlink()
+                hook.symlink_to(name)
+                code, table = self.run_status()
+                self.assertEqual(code, 0)
+                self.assertIn(f"hook {name}: a link that loops", table)
+                self.assertNotIn(f"hook {name}: missing", table)
+                report = json.loads(self.run_status("--json")[1])
+                self.assertEqual(part(report, "core", "hook", name)["status"], "a link that loops")
+                self.assertEqual(component(report, "core")["status"], "partly installed")
+                self.assertEqual(os.readlink(hook), name)
+                hook.unlink()
+                hook.write_bytes(kept)
 
     def run_status(self, *flags, manifest=MANIFEST):
         out = io.StringIO()

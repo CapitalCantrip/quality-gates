@@ -15,6 +15,7 @@ MISSING = "missing"
 DIFFERENT = "different"
 UNKNOWN = "unknown"
 PARTLY = "partly installed"
+A_LOOP = "a link that loops"
 NOT_APPLICABLE = "not applicable"
 PROVIDED = "provided by quality-gates"
 DECLINED = "offered, declined"
@@ -99,7 +100,10 @@ def stale_agent_parts(project, component):
 
 
 def copied_hook_status(project, name):
-    return COPY_STATES[project_files.copied_hook(project_files.hooks_dir(project.claude_dir), name, project.hooks)]
+    hooks = project_files.hooks_dir(project.claude_dir)
+    if project_files.loops(hooks / name):
+        return A_LOOP
+    return COPY_STATES[project_files.copied_hook(hooks, name, project.hooks)]
 
 
 def guard_status(project, guard):

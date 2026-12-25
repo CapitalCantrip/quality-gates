@@ -257,7 +257,8 @@ line, like any other tool error.
   It lists every component with one of these words, a line on what it does and
   where it came from: *installed*, *missing*, *different* (a copied file was
   edited, so it no longer matches the release), *partly installed*, *unknown*
-  (it could not read something), *not applicable* (the component is for a
+  (it could not read something; a hook that is a link that loops is named as
+  one, and its component reads *partly installed*), *not applicable* (the component is for a
   language the project does not use), *offered, declined* or *not yet offered*
   (the choice file declines the component, or does not list it). Either stays
   as it is whatever is installed; when some of it is installed, the table
@@ -407,13 +408,34 @@ line, like any other tool error.
   - a folder or a special file where an agent no longer shipped was;
   - a file or folder there it cannot read, or cannot write when the run would
     change it;
-  - a `.claude/settings.json` that is not UTF-8, not valid JSON, or has the
-    wrong layout;
+  - a `.claude/settings.json` that is not UTF-8, not valid JSON (one nested too
+    deeply to read counts as not valid), or has the wrong layout;
   - an instruction file (`CLAUDE.md`, or `AGENTS.md` when that is the one
     present) that is a link leading outside the project, nowhere or in a loop,
     is not a regular file, cannot be read, is not UTF-8 text, or cannot be
     written when it needs the asking-rule line. A link to a file inside the
     project is written through.
+
+  Five cases go differently from what you might expect:
+  - When the installed package's own files are read-only (mode 444), the first
+    `qg-skills` copies them as read-only. The second exits 2, naming its copies
+    as ones it cannot write.
+  - A file of yours inside a shipped skill's folder that is locked with `uchg`
+    on macOS stops the run partway. It exits 2 with `File exists`, and some
+    files may already be written. So does a shipped skill's folder with an
+    access list that denies delete.
+  - A hook hard-linked to another file is written through to that file.
+  - A hook another user owns that you can write to is not checked yet
+    (quality-gates#460).
+  - With two links into one locked folder, `qg-skills --check` names only the
+    first. Fix that one and rerun it to see the next.
+
+  When a write fails partway, at a file size limit for example, `qg-skills` and
+  `qg-agent-docs` exit 2, name the project file they were writing and say that
+  some files may already be written. Run from a folder that was deleted,
+  `qg-skills` exits 2 and says it cannot read the current folder. When
+  `qg-agent-docs --root` names something that is not a folder, it exits 2, names
+  it and writes nothing.
 
   `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
   file problems, with its own block in place of the asking-rule line. For a doc
@@ -512,8 +534,6 @@ line, like any other tool error.
   beside it. Without that file it exits 1 and the command runs. `qg-skills
   --check` and `qg status` report either script when it is missing, edited or
   not registered.
-- Not checked yet (#428): a hook in `.claude/hooks/` hard-linked to another
-  file. `qg-skills` writes the hook's text into both.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
   is a link that leads outside the project. `comment-debt --update` writes the
   file the link names.

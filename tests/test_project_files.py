@@ -401,7 +401,6 @@ class ProjectModuleOwnsTheKeptFiles(unittest.TestCase):
 
 
 OPENS_ALLOWED = {
-    "skills_sync.sync": "copies the shipped skills into the project's skills folder",
     "skills_sync.skill_differences": "compares the skill copies with the shipped skills",
 }
 

@@ -30,7 +30,9 @@ and its record stay inside the project. One classifier, `what_is_at`, says what
 is at a path (absent, a regular file, a folder, a special file, a link and
 where it leads, unreadable or unwritable), and the checks `qg-skills`,
 `qg-agent-docs` and `qg setup --go` make before a write use it; a link that
-loops is never absent. `qg-skills` checks
+loops is never absent. A write by `qg-skills` or `qg-agent-docs` that fails
+partway names the project file it was writing, never the installed package's
+copy (quality-gates#428). `qg-skills` checks
 every path it will write before its first write (`check_before_install`),
 `qg-skills --check` what it will compare (`check_before_compare`), and
 `qg-agent-docs` its instruction file and each doc file (quality-gates#394), and
