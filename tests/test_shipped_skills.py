@@ -1923,6 +1923,10 @@ class OneHomeForEachRule(unittest.TestCase):
             self.assertNotIn(rule, standards, "a CLAUDE.md rule is copied into CODING_STANDARDS.md")
 
 
+def criteria_bullet():
+    return skill_text("implement-spec").split("- **Criteria before a merge.**", 1)[1].split("- **Device checks.**", 1)[0]
+
+
 def device_checks_bullet():
     return skill_text("implement-spec").split("- **Device checks.**", 1)[1].split("- **The map.**", 1)[0]
 
@@ -1936,14 +1940,14 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         self.assertIn("End a criterion that only a real device shows, such as a finger dragging on a phone, with `(real device)`.", text)
         self.assertIn("Is each `(real device)` criterion one that only a real device shows, and is any missing?", text)
 
-    def test_the_implementer_stops_on_a_criterion_only_invention_could_meet(self):
-        self.assertIn("When a criterion can be met only by inventing what the spec and the code do not have (a format version, data or a case nothing produces), stop and report the criterion and what meeting it would invent; build none of it.", agent_page("implementer.md"))
+    def test_the_implementer_leaves_a_criterion_only_invention_could_meet_unbuilt_and_builds_the_others(self):
+        self.assertIn("When a criterion can be met only by inventing what the spec and the code do not have (a format version, data or a case nothing produces), leave that criterion unbuilt, build the others, and mark it *not met* with what meeting it would invent.", agent_page("implementer.md"))
 
     def test_the_implementer_marks_each_criterion_met_not_met_partly_met_or_awaiting_the_device_check(self):
         self.assertIn("Mark each criterion *met*, *not met* or *partly met*; for a `(real device)` criterion, *awaiting the device check*", agent_page("implementer.md"))
 
     def test_implement_spec_holds_a_merge_on_a_criterion_not_met_partly_met_or_without_evidence(self):
-        bullet = skill_text("implement-spec").split("- **Criteria before a merge.**", 1)[1].split("- **Device checks.**", 1)[0]
+        bullet = criteria_bullet()
         self.assertIn("Before step 5 merges an implementer's work", bullet)
         self.assertIn("A criterion marked *not met* or *partly met*, or with no evidence, or a gap the report names against one (a case \"not handled\"), holds the merge.", bullet)
 
@@ -1951,19 +1955,19 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         bullet = device_checks_bullet()
         self.assertIn("When work with a `(real device)` criterion merges", bullet)
         self.assertIn("Keep working the frontier meanwhile", bullet)
-        self.assertIn("step 9 waits until every `(real device)` criterion has the builder's pass", bullet)
+        self.assertIn("step 9 waits until every `(real device)` criterion of such a ticket has the builder's pass", bullet)
 
     def test_a_real_device_criterion_awaiting_its_check_is_not_an_unmet_criterion_in_review(self):
         self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet)", skill_text("implement-spec"))
-        self.assertIn("A `(real device)` criterion's verdict is *awaiting the device check* until the builder's pass is recorded as a comment on the ticket's issue", agent_page("reviewer.md"))
+        self.assertIn("A `(real device)` criterion's verdict is *awaiting the device check* until the builder's pass is recorded as a comment on the ticket's issue, and again once a later comment records that the pass lapsed.", agent_page("reviewer.md"))
 
     def test_implement_spec_records_each_device_check_result_on_the_ticket_the_reviewer_reads(self):
         self.assertIn("Record each pass or failure the builder reports as a comment on the ticket's issue.", device_checks_bullet())
 
-    def test_an_own_pr_ticket_is_checked_on_its_base_and_stays_open_until_the_builders_pass(self):
+    def test_an_own_pr_ticket_is_checked_on_its_base_and_stays_open_until_the_builders_pass_or_acceptance_of_the_fault(self):
         bullet = device_checks_bullet()
         self.assertIn("put a build of the branch it merged into (the integration branch, or an own-PR ticket's base) on the builder's device", bullet)
-        self.assertIn("is resolved on the builder's recorded pass, not when its PR merges, so its PR names the ticket without a closing keyword", bullet)
+        self.assertIn("is resolved on the builder's recorded pass, or their acceptance of the fault, recorded on the ticket's issue, not when its PR merges, so its PR names the ticket without a closing keyword", bullet)
         self.assertIn("a failed check is fixed on a new branch cut from that PR's base", bullet)
         self.assertIn("resolve each ticket when its PR merges (one with a `(real device)` criterion as **Device checks** says).", skill_text("implement-spec"))
 
@@ -1977,14 +1981,66 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
     def test_the_compendium_states_the_criteria_and_device_check_rules(self):
         rules = compendium_section("shaping-a-build.md", "## Acceptance criteria and device checks")
         for rule in (
-            "`/to-tickets` takes one that only invented input could meet to the builder as a question, and an `implementer` that still meets one stops and reports it.",
+            "`/to-tickets` takes one that only invented input could meet to the builder as a question, and an `implementer` that still meets one leaves it unbuilt, builds the others and marks it *not met*.",
+            "sends an unmet one back once, and then asks the builder.",
             "**A criterion that is not met, is partly met or has no evidence holds the merge.**",
-            "**A criterion only a real device shows is checked when its work merges.** It is tagged `(real device)`; it does not hold the merge",
+            "**A criterion only a real device shows is checked when its work merges.** It is tagged `(real device)`; it does not hold the merge once its code is complete",
             "the build is not done until the builder has passed it or, asked after review round 4, says merge.",
             "The builder's pass or failure is recorded on the ticket's issue.",
-            "A ticket with its own pull request is checked on a build of that pull request's base and stays open until the pass is recorded.",
+            "A ticket with its own pull request is checked on a build of that pull request's base and stays open until the pass, or the builder's acceptance of the fault, is recorded.",
+            "A pass lapses when a later commit of the build changes the code it checked, and the check is asked again; a failure after a clean final review reopens that review.",
         ):
             self.assertIn(rule, rules)
+
+    def test_to_tickets_writes_each_criterion_against_what_exists_or_what_this_ticket_or_an_earlier_one_builds(self):
+        self.assertIn("Write each acceptance criterion against something that exists, or that this ticket or an earlier one builds.", skill_text("to-tickets"))
+
+    def test_the_breakdown_shows_each_criterion_and_asks_the_builder_about_invented_input(self):
+        breakdown = skill_text("to-tickets").split("### 4. Quiz the user", 1)[1].split("### 5.", 1)[0]
+        self.assertIn("- **Acceptance criteria**: each one, with its `(real device)` tag when it has one", breakdown)
+        self.assertIn("- Could any criterion be met only with invented input?", breakdown)
+
+    def test_the_implementer_marks_a_half_built_device_criterion_partly_met_and_an_unbuilt_one_not_met(self):
+        self.assertIn("Use *awaiting the device check* only when the criterion's code is complete and its emulated test, if one is possible, passes; otherwise mark it *partly met*, or *not met* when none of it is built.", agent_report("implementer.md"))
+
+    def test_the_implementer_is_done_without_a_device_pass_and_with_an_invention_only_criterion_left_unbuilt(self):
+        self.assertIn("Done when every acceptance criterion has a passing test and evidence (a `(real device)` criterion: its emulated test, if one is possible, and what the builder checks on the device; a criterion left unbuilt because only invention could meet it: its *not met* mark and what meeting it would invent), the suite and gates are green", agent_page("implementer.md"))
+
+    def test_implement_spec_sends_an_unmet_criterion_back_once_and_then_asks_the_builder(self):
+        bullet = criteria_bullet()
+        self.assertIn("Send it back once, to the same branch, in one `implementer` subagent, with the criterion and what is missing; the docs the criterion needs are in its doc scope.", bullet)
+        self.assertIn("When it is still not met, or meeting it needs a decision, ask the builder (`standards` skill, *ask the builder*), record the answer on the ticket's issue and send it back with that answer.", bullet)
+
+    def test_a_criterion_the_builder_drops_no_longer_holds_the_merge(self):
+        self.assertIn("When the answer drops the criterion, it no longer holds the merge and nothing is sent back for it.", criteria_bullet())
+
+    def test_a_criterion_awaiting_the_device_check_does_not_hold_the_merge(self):
+        self.assertIn("A `(real device)` criterion marked *awaiting the device check* goes to **Device checks** and does not hold the merge.", criteria_bullet())
+
+    def test_a_device_pass_lapses_when_the_build_changes_its_code_and_is_asked_again_before_the_build_is_done(self):
+        self.assertIn("A pass lapses when a later commit of this build changes the code it checked: record that on the ticket's issue and put the criterion in the next ask, made at the latest before the build is reported done.", device_checks_bullet())
+
+    def test_a_device_failure_on_integration_branch_work_is_a_hard_finding_and_step_9_waits_for_that_work_only(self):
+        self.assertIn("For a ticket merged into the integration branch, a problem that fails a criterion is a hard finding for the next fix round (step 7's or step 8's), and step 9 waits until every `(real device)` criterion of such a ticket has", device_checks_bullet())
+
+    def test_a_failed_device_check_the_builder_merges_over_is_listed_in_the_pr_body(self):
+        self.assertIn("which covers a failed device check too: its issue is listed in the PR body like any remaining finding.", device_checks_bullet())
+
+    def test_the_round_4_question_names_each_device_check_still_awaiting(self):
+        self.assertIn("The question names each device check still awaiting, and the PR body lists it.", device_checks_bullet())
+
+    def test_a_device_failure_after_step_8_is_clean_reopens_step_8(self):
+        self.assertIn("For such a ticket, a failure reported after step 8 is clean reopens step 8: fix it as a blocking finding, which adds a round, and one reported after the builder said merge", device_checks_bullet())
+
+    def test_a_device_failure_after_the_builder_said_merge_reopens_nothing(self):
+        self.assertIn("and one reported after the builder said merge is filed and reopens nothing.", device_checks_bullet())
+
+    def test_a_failed_check_on_an_own_pr_ticket_is_fixed_in_its_own_pr_unless_the_builder_accepts_the_fault(self):
+        self.assertIn("unless the builder accepts the fault, a failed check is fixed on a new branch cut from that PR's base, which ships as its own PR with its own review rounds, and is then checked again.", device_checks_bullet())
+
+    def test_the_section_intro_and_the_compendium_list_criteria_before_a_merge_and_device_checks(self):
+        self.assertIn("The concurrency setting, criteria before a merge, device checks, where reviews run and what a hard failure triggers follow.", skill_text("implement-spec"))
+        self.assertIn("the concurrency setting (`serial` unless the kickoff says otherwise), criteria before a merge, device checks, review before merge", compendium_section("components-and-setup.md", "- **`implement-spec` ends with a section of ours,**"))
 
 
 if __name__ == "__main__":

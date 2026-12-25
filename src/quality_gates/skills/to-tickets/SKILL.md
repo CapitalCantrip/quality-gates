@@ -48,6 +48,7 @@ Present the proposed breakdown as a numbered list. For each ticket, show:
 - **Title**: short descriptive name
 - **Blocked by**: which other tickets (if any) must complete first
 - **What it delivers**: the end-to-end behaviour this ticket makes work
+- **Acceptance criteria**: each one, with its `(real device)` tag when it has one
 - **Rules to watch**: the `CODING_STANDARDS.md` rule numbers that apply to what the ticket touches (for example "rules 2, 3 and 13"); none when the project has no `CODING_STANDARDS.md`
 
 Ask the user:
@@ -55,6 +56,7 @@ Ask the user:
 - Does the granularity feel right? (too coarse / too fine)
 - Are the blocking edges correct: does each ticket only depend on tickets that genuinely gate it?
 - Should any tickets be merged or split further?
+- Could any criterion be met only with invented input?
 - Is each `(real device)` criterion one that only a real device shows, and is any missing?
 
 Iterate until the user approves the breakdown.

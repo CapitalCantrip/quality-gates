@@ -201,32 +201,39 @@ copy none of it.
 
 ## Acceptance criteria and device checks
 
-Source: quality-gates#410. The rules are in the `to-tickets` skill (step 3),
-the *Criteria before a merge* and *Device checks* bullets of the
+Source: quality-gates#410 and #442. The rules are in the `to-tickets` skill
+(steps 3 and 4), the *Criteria before a merge* and *Device checks* bullets of the
 `implement-spec` section of ours, and the `implementer` and `reviewer` agents.
 
 - **A criterion rests on something real.** `/to-tickets` takes one that only
   invented input could meet to the builder as a question, and an `implementer`
-  that still meets one stops and reports it.
+  that still meets one leaves it unbuilt, builds the others and marks it
+  *not met*.
   **Why:** on a consumer's 13-ticket build, a criterion about upgrading a
   format version nothing had written made the `implementer` invent the format,
-  which a review then withdrew.
+  which a review then withdrew. **Turned down:** stopping the whole ticket for
+  it, since the other criteria can still be built.
 - **A criterion that is not met, is partly met or has no evidence holds the
   merge.** The orchestrator reads the `implementer`'s criterion list before
-  merging its work.
+  merging its work, sends an unmet one back once, and then asks the builder.
   **Why:** on the same build, two pull requests merged with a criterion their
   own report left unhandled or unevidenced. **Turned down:** leaving such a
   criterion to the final review, which is where both were found, after the
-  merge.
+  merge; sending it back without a limit, since a second miss usually needs a
+  decision.
 - **A criterion only a real device shows is checked when its work merges.** It
-  is tagged `(real device)`; it does not hold the merge, other tickets carry on
-  while the builder checks it, and the build is not done until the builder has
-  passed it or, asked after review round 4, says merge. The builder's pass or
-  failure is recorded on the ticket's issue. A ticket with its own pull request
-  is checked on a build of that pull request's base and stays open until the
-  pass is recorded.
+  is tagged `(real device)`; it does not hold the merge once its code is complete,
+  other tickets carry on while the builder checks it, and the build is not done
+  until the builder has passed it or, asked after review round 4, says merge.
+  The builder's pass or failure is recorded on the ticket's issue. A pass lapses
+  when a later commit of the build changes the code it checked, and the check is
+  asked again; a failure after a clean final review reopens that review. A
+  ticket with its own pull request is checked on a build of that pull request's
+  base and stays open until the pass, or the builder's acceptance of the fault,
+  is recorded.
   **Why:** on the same build, the real-phone check ran after the build was
-  reported done, and its one bug cost two more review rounds. **Turned down:**
+  reported done, and its one bug cost two more review rounds. A pass on code
+  that has since changed shows nothing about the new code. **Turned down:**
   one device check at the end of the build, for that reason; a failed check
   that holds the build even after the builder says merge, since the builder
   already knows of the fault when they decide.

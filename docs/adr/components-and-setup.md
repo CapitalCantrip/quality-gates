@@ -155,9 +155,10 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
   prevention first). (quality-gates#325)
 - **`implement-spec` ends with a section of ours,** appended after his
   steps: the shipped agents, the module map, the parallel rule, shape checks,
-  the concurrency setting (`serial` unless the kickoff says otherwise), review
-  before merge for a ticket with its own pull request, and the `diagnoser`
-  hand-off for a failure the `implementer` cannot explain
+  the concurrency setting (`serial` unless the kickoff says otherwise),
+  criteria before a merge, device checks, review before merge for a ticket with
+  its own pull request, and the `diagnoser` hand-off for a failure the
+  `implementer` cannot explain
   ([Shaping a build](shaping-a-build.md)). An update re-appends it.
   ([ADR-003 addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-a-section-of-ours-in-implement-spec),
   [second addendum 2026-11-30](archive/ADR-003-vendor-pocock-skills.md#addendum-2026-11-30-concurrency-per-pr-review-and-the-diagnoser-hand-off-in-implement-spec))
