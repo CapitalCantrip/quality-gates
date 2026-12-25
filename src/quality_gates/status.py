@@ -102,17 +102,17 @@ def copied_hook_status(project, name):
     return COPY_STATES[project_files.copied_hook(project_files.hooks_dir(project.claude_dir), name, project.hooks)]
 
 
-def stage_guard_status(project):
-    registered = project_files.stage_guard_registered(project_files.settings_file(project.claude_dir))
-    return INSTALLED if registered else MISSING
+def guard_status(project, guard):
+    settings = project_files.read_settings(project_files.settings_file(project.claude_dir))
+    return MISSING if guard in project_files.unregistered_guards(settings) else INSTALLED
 
 
 def hook_status(project, part):
     try:
         found = copied_hook_status(project, part.id)
-        if found != INSTALLED or part.id != project_files.STAGE_GUARD:
+        if found != INSTALLED or part.id not in project_files.GUARDS:
             return found
-        return stage_guard_status(project)
+        return guard_status(project, part.id)
     except (project_files.SettingsError, project_files.Unreadable, OSError, UnicodeDecodeError):
         return UNKNOWN
 

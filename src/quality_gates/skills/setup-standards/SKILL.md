@@ -153,8 +153,9 @@ From here on, do only the blocks for the languages the file records, and only
 for chosen components.
 
 - **All projects:** run `qg-skills`: it copies the skills, the agents, the
-  stage guard and the no-background hook into `.claude/`, registers the guard in `.claude/settings.json`,
-  and adds the asking-rule line to `CLAUDE.md`. When it stops on a project
+  stage guard, the label guard and the no-background hook into `.claude/`,
+  registers both guards in `.claude/settings.json`, and adds the asking-rule
+  line to `CLAUDE.md`. When it stops on a project
   agent that has a shipped agent's name (as its filename or its frontmatter
   `name:`), ask the builder: rename the project's
   agent and keep both, or delete it and take the shipped one. Recommend
@@ -295,15 +296,18 @@ running `--update`; the pull request then needs the builder's
 3. Add a `SessionStart` hook to `.claude/settings.json` that runs
    `git config core.hooksPath .githooks`, so cloud sessions get the hook too.
    Merge into the existing settings; leave other hooks alone.
-4. The stage guard and the no-background hook came with `qg-skills` in step 2.
+4. The stage guard, the label guard and the no-background hook came with
+   `qg-skills` in step 2.
    Prove they work: pipe `{"tool_input":{"command":"git add -A"}}` to
    `python3 .claude/hooks/stage_guard.py` and see exit code 2, then pipe
    `{"tool_input":{"command":"true","run_in_background":true}}` to
    `python3 .claude/hooks/no_background.py` and see exit code 2. The second
    proves the script refuses; the agents run it only in a trusted project folder.
+   Pipe `{"tool_input":{"command":"gh pr edit 1 --add-label loosening"}}` to
+   `python3 .claude/hooks/label_guard.py` and see exit code 2.
 
 Done when a commit runs the fast gates, the stage guard blocks `git add -A`,
-the no-background script refuses a background call, and the hook path is set
+the label guard blocks adding `loosening`, the no-background script refuses a background call, and the hook path is set
 for local and cloud sessions.
 
 ## 5. CI
@@ -365,8 +369,8 @@ new tests, every gate the hooks run also runs in CI, and `qg setup` prints no
 ## 6. The asking rule
 
 `qg-skills` added the line in step 2. Run `qg-skills --check`; it exits 0 only
-when the skills, the stage guard, its registration, the no-background hook and
-the asking-rule line are all current. If the line sits under an unrelated heading, move it to just
+when the skills, the stage guard and the label guard, their registrations, the
+no-background hook and the asking-rule line are all current. If the line sits under an unrelated heading, move it to just
 below the file's opening paragraph; `qg-skills` keeps it where it is from then
 on.
 

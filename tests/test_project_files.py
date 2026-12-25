@@ -42,11 +42,12 @@ class ProjectFiles(unittest.TestCase):
     def settings(self):
         return json.loads((self.claude / "settings.json").read_text())
 
-    def test_a_bare_project_lacks_the_guard_its_registration_and_the_asking_line(self):
+    def test_a_bare_project_lacks_the_guard_both_registrations_and_the_asking_line(self):
         self.assertEqual(self.differences(), [
             "hooks/no_background.py: missing",
             "hooks/stage_guard.py: missing",
             "settings.json: the stage guard is not registered as a PreToolUse hook",
+            "settings.json: the label guard is not registered as a PreToolUse hook",
             "CLAUDE.md: the asking-rule line is missing or out of date",
         ])
 
@@ -91,17 +92,52 @@ class ProjectFiles(unittest.TestCase):
         self.assertEqual(settings["model"], "x")
         self.assertEqual(settings["hooks"]["SessionStart"], existing["hooks"]["SessionStart"])
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"], "lint")
-        self.assertEqual(settings["hooks"]["PreToolUse"][1], {
+        self.assertEqual(settings["hooks"]["PreToolUse"][1:], [{
             "matcher": "Bash",
-            "hooks": [{"type": "command", "command": 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/stage_guard.py"'}],
-        })
+            "hooks": [{"type": "command", "command": f'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/{name}"'}],
+        } for name in ("stage_guard.py", "label_guard.py")])
 
     def test_a_guard_registered_by_hand_is_not_registered_twice(self):
         self.claude.mkdir()
-        mine = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"command": "python3 .claude/hooks/stage_guard.py"}]}]}}
+        mine = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+            {"command": "python3 .claude/hooks/stage_guard.py"}, {"command": "python3 .claude/hooks/label_guard.py"}]}]}}
         (self.claude / "settings.json").write_text(json.dumps(mine))
         self.sync()
         self.assertEqual(self.settings(), mine)
+
+    def test_a_project_that_registers_only_the_stage_guard_lacks_the_label_guard_until_a_sync_adds_it_after_its_own_hooks(self):
+        self.sync()
+        settings = self.settings()
+        stage_guard = settings["hooks"]["PreToolUse"][0]
+        own = {"matcher": "Bash", "hooks": [{"type": "command", "command": "lint"}]}
+        settings["hooks"]["PreToolUse"] = [stage_guard, own]
+        (self.claude / "settings.json").write_text(json.dumps(settings))
+        self.assertEqual(self.differences(), ["settings.json: the label guard is not registered as a PreToolUse hook"])
+        self.sync()
+        self.assertEqual(self.differences(), [])
+        self.assertEqual(self.settings()["hooks"]["PreToolUse"][:2], [stage_guard, own])
+        self.assertIn("label_guard.py", self.settings()["hooks"]["PreToolUse"][2]["hooks"][0]["command"])
+
+    def registered(self, command):
+        settings = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}]}}
+        return pf.LABEL_GUARD not in pf.unregistered_guards(settings)
+
+    def test_a_guard_named_in_a_file_name_an_argument_or_a_comment_is_not_registered(self):
+        for command in ("python3 tools/pr_label_guard.py", "python3 .claude/hooks/my_label_guard.py",
+                        "python3 tools/label_guard.py", "echo .claude/hooks/label_guard.py",
+                        "python3 lint.py .claude/hooks/label_guard.py", "true # python3 .claude/hooks/label_guard.py"):
+            with self.subTest(command):
+                self.assertFalse(self.registered(command))
+
+    def test_a_guard_run_as_the_command_or_by_python_is_registered(self):
+        for command in (pf.GUARD_COMMAND.format(pf.LABEL_GUARD), "python3 .claude/hooks/label_guard.py",
+                        "/usr/bin/python3 -B .claude/hooks/label_guard.py", '"$CLAUDE_PROJECT_DIR"/.claude/hooks/label_guard.py',
+                        'cd "$CLAUDE_PROJECT_DIR" && python3 .claude/hooks/label_guard.py',
+                        "PYTHONUTF8=1 python3 .claude/hooks/label_guard.py", "python3 -X utf8 .claude/hooks/label_guard.py",
+                        "/usr/bin/env python3 .claude/hooks/label_guard.py", "exec python3 .claude/hooks/label_guard.py",
+                        "uv run python .claude/hooks/label_guard.py", "uv run .claude/hooks/label_guard.py"):
+            with self.subTest(command):
+                self.assertTrue(self.registered(command))
 
     def test_invalid_settings_json_is_reported_and_left_untouched(self):
         self.claude.mkdir()

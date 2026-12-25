@@ -994,7 +994,15 @@ class QgSkillsOddForms(OddFormCase):
                 self.assert_refuses(SKILLS, f"{path}: cannot be written: Permission denied")
 
     @NEEDS_PERMISSIONS
-    def test_a_read_only_settings_json_is_refused_only_when_the_guard_is_not_registered(self):
+    def test_a_read_only_settings_json_that_registers_only_the_stage_guard_is_refused_before_anything_is_written(self):
+        self.installed(SKILLS)
+        settings = self.repo / ".claude/settings.json"
+        settings.write_text(settings.read_text(encoding="utf-8").replace("label_guard.py", "another.py"), encoding="utf-8")
+        settings.chmod(0o444)
+        self.assert_refuses(SKILLS, ".claude/settings.json: cannot be written: Permission denied")
+
+    @NEEDS_PERMISSIONS
+    def test_a_read_only_settings_json_is_refused_only_when_a_guard_is_not_registered(self):
         self.installed(SKILLS)
         (self.repo / ".claude/settings.json").chmod(0o444)
         self.assertEqual(self.run_command(SKILLS)[0], 0)

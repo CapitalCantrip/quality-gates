@@ -384,7 +384,7 @@ line, like any other tool error.
   version you installed decides which skills a project gets. It writes
   `.claude/skills/` at the top of the git repo, or in the folder `--dest`
   names, which must sit directly in a `.claude` folder, plus the agents in `.claude/agents/`, the stage guard, the
-  no-background hook and the asking-rule line in `CLAUDE.md`.
+  label guard, the no-background hook and the asking-rule line in `CLAUDE.md`.
   Outside a git repo and without `--dest`, it stops with exit 2 and says so. It touches only the skills it ships; the project's own
   skills are left alone. It records the agents it copied in
   `.claude/agents/.shipped-by-quality-gates` and overwrites or removes only
@@ -473,6 +473,42 @@ line, like any other tool error.
   - a word such as `.`, `*`, `-A` or `-a` in the next command after doubled
     closing brackets, as in `(cd . && (git add a.py)); ls .` (#433). Run the two
     commands separately.
+- The label guard is a hook in `.claude/hooks/`, registered in
+  `.claude/settings.json`. It refuses a `Bash` command that adds the
+  `tolerated-growth` or `loosening` label. It exits 2 with a message that names
+  the command and the label, for these forms:
+  - `gh pr edit` or `gh issue edit` with `--add-label`;
+  - `gh pr create` or `gh pr new` with `--label` or `-l`;
+  - `gh api` on `…/issues/N/labels` or `…/issues/N` with a `labels` field given
+    by `-f`, `-F`, `--raw-field` or `--field`, when the method is `POST`, `PUT`
+    or `PATCH`, or is left out, which `gh` sends as `POST`.
+
+  A label in a comma list, in quotes, in another letter case or in a repeated
+  option counts. So does a command that spans lines, follows another command or
+  takes the pull request's number from `$(...)`.
+
+  It reads the command as text and does not run it. It does not stop:
+  - another tool, such as an MCP server or the GitHub page;
+  - `gh api graphql`;
+  - a `gh api` call that reads its fields from a file (`--input`, or a value
+    that starts with `@`);
+  - a workflow that sets `QG_PR_LABELS`;
+  - a label held in a variable, and a command inside a quoted string or
+    backticks, such as `bash -c '...'`;
+  - a `gh api` path in quotes that holds a `$(...)` with brackets of its own;
+  - a label after a value that is only a separator or a bracket, such as
+    `--title ";"`, or after `2>&1`;
+  - a label after a heredoc body that holds both a quoted separator and an
+    apostrophe.
+
+  It also refuses text outside quotes that reads as one of the forms above, such
+  as `echo gh pr edit 5 --add-label loosening`, a comment, a heredoc line, a
+  command that would not run (`false && ...`) or `gh pr create --dry-run`.
+
+  It reads commands with the stage guard's code, so it needs `stage_guard.py`
+  beside it. Without that file it exits 1 and the command runs. `qg-skills
+  --check` and `qg status` report either script when it is missing, edited or
+  not registered.
 - Not checked yet (#428): a hook in `.claude/hooks/` hard-linked to another
   file. `qg-skills` writes the hook's text into both.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
@@ -489,7 +525,7 @@ line, like any other tool error.
   not wake for the command. Each agent's frontmatter holds two commands under the `Bash` matcher:
   the first runs the script and is the only one that can refuse; the second never
   refuses. When the script is missing, the first lets the call through and the
-  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies the script with the stage guard, and
+  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies the script with the stage guard and the label guard, and
   `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
   overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,

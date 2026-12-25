@@ -156,8 +156,14 @@ often.
   pull request, read from `QG_PR_LABELS` that the CI step fills; the
   `pull_request` trigger lists `labeled` and `unlabeled` so the label re-runs
   it, and `qg setup` says what to add when either is missing. An agent never
-  applies either label: the label is the builder's yes on record, not a lock,
-  since a pull request can set `QG_PR_LABELS` in its own workflow.
+  applies either label: the label is the builder's yes on record. The label
+  guard, a hook in `.claude/settings.json`, refuses a `Bash` command that adds
+  either one with `gh pr create`, `gh pr edit`, `gh issue edit` or a `gh api`
+  call that writes labels. It is not a lock: it does not stop another tool,
+  `gh api graphql`, a `gh api` call that reads its fields from a file, or a
+  workflow that sets `QG_PR_LABELS`. Why: agents run `gh` as the builder's own
+  account. Turned down: refusing every `gh` command that mentions a label,
+  which blocks harmless reads and comments.
   ([ADR-009 addendum 2026-11-26](archive/ADR-009-recorded-reasons-and-loosening.md#addendum-2026-11-26-the-tolerated-check-as-built---update-will-not-recreate-mains-baseline))
 - **Decided, not built yet (quality-gates#115): recorded reasons are part
   of the tolerated list.** A new record needs the builder's label on its pull
