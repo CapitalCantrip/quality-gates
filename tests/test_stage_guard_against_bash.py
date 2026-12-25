@@ -58,6 +58,7 @@ MISSED_AFTER_A_WORD_THAT_IS_GIT = {
 KNOWN_MISSED_ROWS = {
     after_heredoc("don't", "git add .\n" + after_heredoc("won't", "")),
     after_heredoc("don't", 'git commit -m "title\n\nbody" -a'),
+    after_heredoc("don't", 'git commit -m "title\nbody" -a'),
     "git add \\\n.",
     "`git add .`",
     'echo "$(git add .)"',

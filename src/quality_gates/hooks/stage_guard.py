@@ -56,15 +56,19 @@ def tokens(command):
     return [token for line in command.split("\n") for token in (*words(line), ";")]
 
 
-def segments(command):
-    current = []
-    for token in tokens(command):
-        if token in SEPARATORS:
-            yield current
-            current = []
+def split_at(is_separator, words_and_separators):
+    part = []
+    for token in words_and_separators:
+        if is_separator(token):
+            yield part
+            part = []
         else:
-            current.append(token)
-    yield current
+            part.append(token)
+    yield part
+
+
+def segments(command):
+    return split_at(SEPARATORS.__contains__, tokens(command))
 
 
 def is_git(token):
@@ -139,14 +143,7 @@ def stages_everything(segment):
 
 def whole_then_parts(segment):
     yield segment
-    part = []
-    for token in segment:
-        if JOINED_SEPARATORS.fullmatch(token):
-            yield part
-            part = []
-        else:
-            part.append(token)
-    yield part
+    yield from split_at(JOINED_SEPARATORS.fullmatch, segment)
 
 
 def staging_part(segment):

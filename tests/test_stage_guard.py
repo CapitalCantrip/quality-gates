@@ -59,6 +59,12 @@ class BulkStagingIsBlocked(unittest.TestCase):
                         "git --no-pager commit -a"]:
             self.assertBlocked(command)
 
+    def test_text_that_reads_as_a_bulk_stage_is_blocked_though_nothing_is_staged(self):
+        for command in ["echo git add .", "ls # git add .", after_heredoc("git add .", "ls"),
+                        "false && git add .", "git add -n ."]:
+            with self.subTest(command=command):
+                self.assertBlocked(command)
+
     def test_the_message_names_the_command_that_was_blocked(self):
         _, message = verdict("cd src && git add -A")
         self.assertIn("`git add -A`", message)

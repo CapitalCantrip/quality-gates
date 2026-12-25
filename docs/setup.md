@@ -436,14 +436,15 @@ line, like any other tool error.
   stages. Known misses (#433):
   - `git add .` between two heredocs whose bodies each hold one apostrophe;
   - after a heredoc whose body holds one apostrophe, `git commit -m` with a
-    message that holds a blank line, then `-a`;
+    message that spans lines, then `-a`;
   - `git add \`, with the `.` on the next line;
   - a bulk stage in backticks, or in `$(...)` inside double quotes, such as
     `echo "$(git add .)"`;
   - `-a` or `.` after an unquoted argument that holds `$(...)`, `<(...)` or
     nested arithmetic brackets, such as `git commit -m v$(date +%F) -a`,
     `git add <(ls) .` and `git commit -m v$((1+(1))) -a`;
-  - `-a` after a quoted `$(...)` with brackets in quotes of its own, such as
+  - `-a` after some quoted `$(...)` that hold a bracket in quotes of their own,
+    such as
     `git commit -m "$(git log -1 --format="%s (x)")" -a`;
   - `-a` after a message that is only a separator or a bracket, such as
     `git commit -m ";" -a`, or after `2>&1`.
@@ -453,8 +454,12 @@ line, like any other tool error.
   `env -u git git add .`, `> git git add .` and
   `git submodule foreach git add .`.
 
-  It also refuses one safe form (#433): `(cd . && (git add a.py)); ls .`, where a
-  `.` follows doubled closing brackets. Run the two commands separately.
+  It also refuses some calls that stage nothing in bulk:
+  - text outside quotes that reads as one of the forms above, such as
+    `echo git add .`, a comment, a heredoc line, a command that would not run
+    (`false && git add .`) or a dry run (`git add -n .`);
+  - a `.` after doubled closing brackets, as in
+    `(cd . && (git add a.py)); ls .` (#433). Run the two commands separately.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
   is a link that leads outside the project. `comment-debt --update` writes the
   file the link names.
