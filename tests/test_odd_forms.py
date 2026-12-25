@@ -540,7 +540,8 @@ class QgSetupOddForms(OddFormCase):
                     if CHOICE in (one, other) and other != CHOICE:
                         self.assert_the_choice_file_ends_it(SETUP)
                         continue
-                    err = self.assert_refuses(SETUP, f"{first} and {second} are the same file")
+                    err = self.assert_refuses(SETUP, f"{first} and {second} are the same file; delete both and restore both "
+                                                     "from the last commit where they were separate files")
                     self.assertEqual("bad baseline" in err, other == CHOICE, err)
 
     def test_a_shared_setup_file_is_named_in_the_same_line_as_another_problem(self):

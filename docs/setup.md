@@ -473,6 +473,8 @@ line, like any other tool error.
   - a word such as `.`, `*`, `-A` or `-a` in the next command after doubled
     closing brackets, as in `(cd . && (git add a.py)); ls .` (#433). Run the two
     commands separately.
+- Not checked yet (#428): a hook in `.claude/hooks/` hard-linked to another
+  file. `qg-skills` writes the hook's text into both.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
   is a link that leads outside the project. `comment-debt --update` writes the
   file the link names.

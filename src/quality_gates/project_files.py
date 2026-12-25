@@ -177,6 +177,7 @@ LINK_THAT_LOOPS = "{} is a link that loops"
 NOT_THAT_KIND = "{} is {}, not {}"
 IS_A_LINK = "{} is a link, not {}"
 SAME_FILE = "{} and {} are the same file"
+RESTORE_BOTH = "; delete both and restore both from the last commit where they were separate files"
 CANNOT_BE_READ_AS_TEXT = "{} cannot be read as text"
 PROJECT_FOLDER = PurePosixPath()
 PROJECT_FOLDER_SHOWN = "the project folder"
@@ -1939,7 +1940,7 @@ def change_problem(preflight, change):
 
 
 def shared_file_problems(preflight, names, changing):
-    return [Problem(SAME_FILE.format(preflight.shown(one), preflight.shown(other)))
+    return [Problem(SAME_FILE.format(preflight.shown(one), preflight.shown(other)) + RESTORE_BOTH)
             for one, other in combinations(names, 2)
             if not changing.isdisjoint((one, other)) and one_file(preflight.root / one, preflight.root / other)]
 
