@@ -2167,8 +2167,18 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         self.assertIn("step 9 waits until every `(real device)` criterion of such a ticket has the builder's pass", bullet)
 
     def test_a_real_device_criterion_awaiting_its_check_is_not_an_unmet_criterion_in_review(self):
-        self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet)", skill_text("implement-spec"))
+        self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet, nor is one the builder dropped, as recorded on the ticket's issue)", skill_text("implement-spec"))
         self.assertIn("A `(real device)` criterion's verdict is *awaiting the device check* until the builder's pass is recorded as a comment on the ticket's issue, and again once a later comment records that the pass lapsed.", agent_page("reviewer.md"))
+
+    def test_both_summaries_say_a_criterion_that_needs_a_decision_goes_to_the_builder(self):
+        self.assertIn(
+            "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision",
+            compendium_section("shaping-a-build.md", "## Acceptance criteria and device checks"),
+        )
+        self.assertIn(
+            "sending an unmet one back once and asking the builder when it is still unmet or needs a decision",
+            flat((ROOT / "docs/adapted/implement-spec.md").read_text(encoding="utf-8")),
+        )
 
     def test_implement_spec_records_each_device_check_result_on_the_ticket_the_reviewer_reads(self):
         self.assertIn("Record each pass or failure the builder reports as a comment on the ticket's issue.", device_checks_bullet())
@@ -2191,7 +2201,7 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         rules = compendium_section("shaping-a-build.md", "## Acceptance criteria and device checks")
         for rule in (
             "`/to-tickets` takes one that only invented input could meet to the builder as a question, and an `implementer` that still meets one leaves it unbuilt, builds the others and marks it *not met*.",
-            "sends an unmet one back once, and then asks the builder.",
+            "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision.",
             "**A criterion that is not met, is partly met or has no evidence holds the merge.**",
             "**A criterion only a real device shows is checked when its work merges.** It is tagged `(real device)`; it does not hold the merge once its code is complete",
             "the build is not done until the builder has passed it or, asked after review round 4, says merge.",

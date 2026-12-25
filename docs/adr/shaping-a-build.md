@@ -215,7 +215,9 @@ Source: quality-gates#410 and #442. The rules are in the `to-tickets` skill
   it, since the other criteria can still be built.
 - **A criterion that is not met, is partly met or has no evidence holds the
   merge.** The orchestrator reads the `implementer`'s criterion list before
-  merging its work, sends an unmet one back once, and then asks the builder.
+  merging its work, sends an unmet one back once, and asks the builder when it
+  is still unmet or needs a decision. One the builder drops, as recorded on the
+  ticket's issue, is no finding in review.
   **Why:** on the same build, two pull requests merged with a criterion their
   own report left unhandled or unevidenced. **Turned down:** leaving such a
   criterion to the final review, which is where both were found, after the
