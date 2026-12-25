@@ -1,10 +1,8 @@
 import re
 import unittest
-from pathlib import Path
 
-from doc_pages import RELEASING, text_of
+from doc_pages import RELEASING, ROOT, text_of
 
-ROOT = Path(__file__).resolve().parents[1]
 UNSLOP = ROOT / ".claude/skills/unslop"
 SHIPPED_SKILLS = ROOT / "src/quality_gates/skills"
 COMPENDIUM_PAGE = ROOT / "docs/adr/how-standards-are-made.md"
@@ -48,6 +46,10 @@ class WritingPasses(unittest.TestCase):
     def test_the_compendium_points_at_the_rule_and_the_release_step(self):
         page = flat(COMPENDIUM_PAGE)
         self.assertIn("Which text gets which pass is rule 17 of [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md)", page)
+        self.assertIn("a release note gets both before the tag, as [the releasing page](../releasing.md#releasing) says", page)
+
+    def test_the_compendium_has_a_skill_checked_before_review(self):
+        page = flat(COMPENDIUM_PAGE)
         self.assertIn("A new or changed skill is checked against that list before review.", page)
 
     def test_an_agent_can_start_unslop(self):

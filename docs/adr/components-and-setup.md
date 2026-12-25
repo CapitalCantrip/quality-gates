@@ -12,7 +12,7 @@ or admit an outside tool or skill.
   CI step, baseline, explainer), switched on or off together.
   ([ADR-005](archive/ADR-005-direction-idea-to-release.md#core-and-components))
 - **`components.json` says what a consumer can install;** `upstream.json`
-  records which upstream commit each copied file came from. The manifest is a
+  records which upstream commit each shipped copy came from. The manifest is a
   contract with a format version; a shape change needs a new version and a
   CHANGELOG note. ([ADR-005 addendum 2026-10-25](archive/ADR-005-direction-idea-to-release.md#addendum-2026-10-25-the-component-manifest-and-qg-status))
 - **`qg status` is a report, not a gate:** read-only, offline, exit 0, except

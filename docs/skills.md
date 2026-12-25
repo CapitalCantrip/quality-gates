@@ -163,8 +163,8 @@ Three commands support the skills:
   adopt it, except for `CODING_STANDARDS.md`, which is kept and reported in
   one line. A template named `escaped` that it did not write is kept and
   reported.
-- `qg-upstream` reports what changed upstream in the files this repo copies
-  or adapts from Pocock and pstack: copies under *Replace*, adapted skills
+- `qg-upstream` reports what changed upstream in the shipped files this repo
+  copies or adapts from Pocock and pstack: copies under *Replace*, adapted skills
   under *Consider*; see
   [Keeping the copied skills current](releasing.md#keeping-the-copied-skills-current).
   Exit 0: nothing changed. Exit 1: changes, printed as Markdown. Exit 2:
