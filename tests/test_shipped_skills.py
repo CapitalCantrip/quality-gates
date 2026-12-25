@@ -1967,7 +1967,7 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
     def test_an_own_pr_ticket_is_checked_on_its_base_and_stays_open_until_the_builders_pass_or_acceptance_of_the_fault(self):
         bullet = device_checks_bullet()
         self.assertIn("put a build of the branch it merged into (the integration branch, or an own-PR ticket's base) on the builder's device", bullet)
-        self.assertIn("is resolved on the builder's recorded pass, or their recorded acceptance of the fault, not when its PR merges, so its PR names the ticket without a closing keyword", bullet)
+        self.assertIn("is resolved on the builder's recorded pass, or their acceptance of the fault, recorded on the ticket's issue, not when its PR merges, so its PR names the ticket without a closing keyword", bullet)
         self.assertIn("a failed check is fixed on a new branch cut from that PR's base", bullet)
         self.assertIn("resolve each ticket when its PR merges (one with a `(real device)` criterion as **Device checks** says).", skill_text("implement-spec"))
 
@@ -2030,10 +2030,10 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         self.assertIn("The question names each device check still awaiting, and the PR body lists it.", device_checks_bullet())
 
     def test_a_device_failure_after_step_8_is_clean_reopens_step_8(self):
-        self.assertIn("A failure reported after step 8 is clean reopens step 8: fix it as a blocking finding, which adds a round.", device_checks_bullet())
+        self.assertIn("For such a ticket, a failure reported after step 8 is clean reopens step 8: fix it as a blocking finding, which adds a round, and one reported after the builder said merge", device_checks_bullet())
 
     def test_a_device_failure_after_the_builder_said_merge_reopens_nothing(self):
-        self.assertIn("A failure reported after the builder said merge is filed and reopens nothing.", device_checks_bullet())
+        self.assertIn("and one reported after the builder said merge is filed and reopens nothing.", device_checks_bullet())
 
     def test_a_failed_check_on_an_own_pr_ticket_is_fixed_in_its_own_pr_unless_the_builder_accepts_the_fault(self):
         self.assertIn("unless the builder accepts the fault, a failed check is fixed on a new branch cut from that PR's base, which ships as its own PR with its own review rounds, and is then checked again.", device_checks_bullet())
