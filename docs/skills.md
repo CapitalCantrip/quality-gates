@@ -1,6 +1,8 @@
 # Skills and commands
 
-This page lists every skill, agent and support command that ships with quality-gates, and how the working method is built from them. The [README](../README.md#from-idea-to-release-and-back) shows where to start.
+This page lists every skill, agent and support command that ships with
+quality-gates, and how the working method is built from them. The
+[README](../README.md#from-idea-to-release-and-back) shows where to start.
 
 ## From idea to release
 
@@ -35,7 +37,9 @@ someone reading the code:
 
 ## The three layers
 
-The table of layers is in [three layers](../src/quality_gates/skills/standards/references/three-layers.md). Why it is shaped this way: [ADR-002](adr/archive/ADR-002-engineering-standards.md).
+The table of layers is in [three
+layers](../src/quality_gates/skills/standards/references/three-layers.md). Why it
+is shaped this way: [ADR-002](adr/archive/ADR-002-engineering-standards.md).
 
 A fourth layer, **Understanding**, is planned: a project map of the outcome and
 the key forks, a plain-words checkpoint at each stage boundary, fixed teaching
@@ -182,7 +186,9 @@ Three commands support the skills:
   `qg-references --check-text <file>` instead checks a draft against the words a
   tagged rule block refuses, and needs no compendium or skills folder: exit 0
   none, exit 1 each match printed with its line, exit 2 the file is missing or
-  unreadable.
+  unreadable. A phrase split by a blockquote marker or a zero-width space is
+  not checked yet
+  ([#461](https://github.com/CapitalCantrip/quality-gates/issues/461)).
   It runs in this repo at each release; a consumer gets the files through
   `qg-skills`.
 

@@ -1,11 +1,14 @@
 # Gate reference
 
-This page holds every rule, flag and exit code of the gates: `comment-debt`, `cc-check` and `crap`, what they score, and how a repo with old debt adopts them. The [README](../README.md#the-gates) has the short version.
+This page holds every rule, flag and exit code of the gates: `comment-debt`,
+`cc-check` and `crap`, what they score, and how a repo with old debt adopts
+them. The [README](../README.md#the-gates) has the short version.
 
 ## Standards
 
 Agent-written code is held to these. A project may tighten them, never loosen
-them. Why each number is what it is: [ADR-001](adr/archive/ADR-001-complexity-standards.md).
+them. Why each number is what it is: [complexity
+standards](adr/counting-complexity.md).
 
 | Gate | Language | Tool | Fails above | Warns above |
 |---|---|---|---|---|
@@ -205,7 +208,10 @@ is still not scored, and the gate says so in one line on stderr, such as
 `Skipped gen/b.py: git ignores it, ...`. Outside any git repo, both stop
 with exit 2 and say so. They also stop with exit 2 when `quality-gates.json` is
 malformed or cannot be read, with one line naming the problem, such as `cc-check`'s
-`ERROR: quality-gates.json: missing field 'languages'`.
+`ERROR: quality-gates.json: missing field 'languages'`. When it holds a
+baseline's text because it is the same file as that baseline, through a link or
+a hard link, the line also names the baseline and says to delete both and
+restore both from the last commit where they were separate files.
 
 A Python function's line range runs from its `def` line to the end of its last
 statement, taken from the syntax tree, so a function whose body ends in a nested

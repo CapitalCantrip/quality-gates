@@ -2,13 +2,39 @@
 
 ## Unreleased
 
-**On bumping the pin,** run `qg-skills` and commit `.claude/`.
+**On bumping the pin,** do these in order. One pull request can carry them all.
+
+1. Run `qg-skills` and commit `.claude/`.
+2. Run `qg-agent-docs --tracker <github|gitlab|local>` and commit the files it updates. If you edited `docs/agents/triage-labels.md`, it keeps your file and prints the template's change for you to adopt or not.
 
 - **An agent's command that adds the `tolerated-growth` or `loosening` label is refused (#421).** A new hook, the label guard, exits 2 and tells the agent to ask the builder, who adds the label on the pull request's GitHub page. Commands that only read or remove the labels run as before. It also fires in your own Claude Code session. It is not a lock: the [setup page](docs/setup.md#setup-details) lists the commands it refuses and what it does not stop.
 - **A guard counts as registered only when a hook command runs it (#421).** `qg-skills`, `qg-skills --check` and `qg status` look in `.claude/settings.json` for a command that runs `.claude/hooks/stage_guard.py` or `.claude/hooks/label_guard.py`. A comment or another script with a similar name does not count.
 - **The `standards` skill opens with an index by situation (#423).** It links every file in the skill under the moment to read it: starting work, before a build, during a build, reviewing, reporting, asking the builder, or changing the standards.
 - **What a hook refuses is explained in the hook's message (#422).** The `implementer`, the `debt-payer`, `/module-map`, the CI page of `/setup-standards` and the gate skills' *complexity ceiling* page leave it to that message, which says what to do instead. The rule against applying the builder's labels is in *ask the builder*.
 - **The stage guard's message covers text inside a script (#422).** It adds: "If this is text inside a script, write it to a file with the Write tool."
+- **Each stop in a review loop ends with its own question (#401).** After an hour without a commit, the agent asks whether to continue. After review round 4 it asks whether to merge or keep going, and after a step-back check it asks which approach to take. When the step-back check says stop, `/implement-spec` lets running subagents finish and starts nothing that depends on the branch or ticket.
+- **A resumed `/implement-spec` build merges the current tip of main into its integration branch (#401).** It pauses when the merge conflicts.
+- **The triage labels template names its example issue as `quality-gates#278` (#401).** So it cannot be read as an issue of your own project.
+- **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is not checked yet.
+- **In the review rules, README covers the docs pages it links (#405).** A changed sentence on such a page blocks a merge when it is wrong about an exit code, whether files get written, message text or the pin steps, as it does in the README itself.
+- **On a fix round, the `implementer` writes the CHANGELOG line itself (#413).** It does so only when the fix changes what a consumer sees or does. Its term search marks a stale sentence outside the fix's scope *proposed*, for the orchestrator to file.
+- **`qg-skills` and `qg-agent-docs` name the project file and the right remedy when a run fails (#428).** The first four below exit 2; `qg status` exits 0.
+  - A write that fails partway: `<the project's file>: <reason>. Some files may already be written; …`.
+  - `qg-agent-docs --root nope`: `nope: cannot be read: No such file or directory`.
+  - `qg-skills` with no `--dest`, run from a deleted folder: `the current folder: cannot be read: No such file or directory`.
+  - `qg-skills` with a `.claude/settings.json` nested too deeply to read: `.claude/settings.json is not valid JSON`.
+  - `qg status` on a hook that is a link that loops: `hook stage_guard.py: a link that loops`.
+
+  The [setup page](docs/setup.md#setup-details) says how `qg-skills` treats read-only package files, locked files and hard links.
+- **`/implement` runs the test suite and the gates a second time only when its diff broke a rule (#435).** A diff that breaks none goes straight to the review.
+- **From round 2 on, the `reviewer` reports the step-back check (#436).** Its report says which hard findings an earlier fix caused, and has a `step back: yes` or `step back: no` line just before its last line, **merge** or **fix first**. The review `/implement` runs does not use this agent, so it does not report the check.
+- **A problem that review caught before the merge is not filed as an escape, unless a release has had it (#445).** The `standards` skill says so in its index and in *File an escape*.
+- **A criterion the builder dropped does not block in review (#450).** The answer must be recorded on the ticket's issue. In `/implement-spec`, *Device checks* is now a list, with the same sentences.
+- **A `quality-gates.json` that is the same file as a baseline is said to be (#448).** When it holds a baseline's text, these commands print the reason and then how to part the two: `qg setup`, `qg setup --go`, `qg status` and `qg-agent-docs`, which exit 3, and `comment-debt`, `cc-check` and `crap`, which exit 2. The line after each command's own prefix:
+
+  ```
+  quality-gates.json: missing field 'format_version'; quality-gates.json and comment-debt.json are the same file; delete both and restore both from the last commit where they were separate files
+  ```
 
 ## 0.20.0 — 2026-12-25
 

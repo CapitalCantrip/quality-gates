@@ -537,6 +537,15 @@ class CheckText(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:1: a tagged rule block refuses see below"])
 
+    def test_a_phrase_split_by_a_no_break_space_a_line_separator_or_a_blank_line_is_refused(self):
+        for gap in ("\u00a0", "\u2028", "\n\n"):
+            for phrase in SPLITTABLE_PHRASES:
+                for wrapped in split_at_each_space(phrase, gap):
+                    with self.subTest(repr(wrapped)):
+                        code, out = self.check_text(f"Read {wrapped} here.\n")
+                        self.assertEqual(code, 1)
+                        self.assertEqual(out.splitlines(), [f"{self.repo.root / 'draft.md'}:1: a tagged rule block refuses {phrase}"])
+
     def test_a_match_that_holds_a_line_break_is_printed_on_one_line_with_single_spaces(self):
         code, out = self.check_text("It was filed on\n2026-12-07.\n")
         self.assertEqual(code, 1)

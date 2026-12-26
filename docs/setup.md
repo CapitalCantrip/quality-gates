@@ -1,6 +1,9 @@
 # Setup reference
 
-This page holds the detail behind [Get started](../README.md#get-started): what a project needs, setup on your computer and from a cloud session, keeping up to date, the two files that record what is installed and chosen, and what each command does.
+This page holds the detail behind [Get started](../README.md#get-started): what a
+project needs, setup on your computer and from a cloud session, keeping up to
+date, the two files that record what is installed and chosen, and what each
+command does.
 
 ## Requirements
 
@@ -254,7 +257,8 @@ line, like any other tool error.
   It lists every component with one of these words, a line on what it does and
   where it came from: *installed*, *missing*, *different* (a copied file was
   edited, so it no longer matches the release), *partly installed*, *unknown*
-  (it could not read something), *not applicable* (the component is for a
+  (it could not read something; a hook that is a link that loops is named as
+  one, and its component reads *partly installed*), *not applicable* (the component is for a
   language the project does not use), *offered, declined* or *not yet offered*
   (the choice file declines the component, or does not list it). Either stays
   as it is whatever is installed; when some of it is installed, the table
@@ -371,7 +375,8 @@ line, like any other tool error.
     written;
   - is the same file as another of the three, through a link or a hard link. A
     `quality-gates.json` that holds a baseline's text this way exits 3, as any
-    choice file that is not valid does.
+    choice file that is not valid does, and the line says which baseline it is
+    the same file as and how to part them.
 
   A link to any other regular file inside the project is written through and
   stays a link. A hard link to a file that is not one of the three, inside or
@@ -404,13 +409,35 @@ line, like any other tool error.
   - a folder or a special file where an agent no longer shipped was;
   - a file or folder there it cannot read, or cannot write when the run would
     change it;
-  - a `.claude/settings.json` that is not UTF-8, not valid JSON, or has the
-    wrong layout;
+  - a `.claude/settings.json` that is not UTF-8, not valid JSON (one nested too
+    deeply to read counts as not valid), or has the wrong layout;
   - an instruction file (`CLAUDE.md`, or `AGENTS.md` when that is the one
     present) that is a link leading outside the project, nowhere or in a loop,
     is not a regular file, cannot be read, is not UTF-8 text, or cannot be
     written when it needs the asking-rule line. A link to a file inside the
     project is written through.
+
+  Five cases go differently from what you might expect:
+  - When the installed package's own files are read-only (mode 444), the first
+    `qg-skills` copies them as read-only. The second exits 2, naming its copies
+    as ones it cannot write.
+  - A file of yours inside a shipped skill's folder that is locked with `uchg`
+    on macOS stops the run partway. It exits 2 with `File exists`, and some
+    files may already be written. So does a shipped skill's folder with an
+    access list that denies delete.
+  - A hook hard-linked to another file is written through to that file.
+  - A hook another user owns that you can write to is not checked yet
+    (quality-gates#460).
+  - With two links into one locked folder, `qg-skills --check` names only the
+    first. Fix that one and rerun it to see the next.
+
+  When a write fails partway, at a file size limit for example, `qg-skills` and
+  `qg-agent-docs` exit 2, name the project file they were writing and say that
+  some files may already be written. Run from a folder that was deleted, with no
+  `--dest` or a relative one, `qg-skills` exits 2 and says it cannot read the
+  current folder. When
+  `qg-agent-docs --root` names something that is not a folder, it exits 2, names
+  it and writes nothing.
 
   `qg-agent-docs` stops with exit 2 and writes nothing for the same instruction
   file problems, with its own block in place of the asking-rule line. For a doc
@@ -509,8 +536,6 @@ line, like any other tool error.
   beside it. Without that file it exits 1 and the command runs. `qg-skills
   --check` and `qg status` report either script when it is missing, edited or
   not registered.
-- Not checked yet (#428): a hook in `.claude/hooks/` hard-linked to another
-  file. `qg-skills` writes the hook's text into both.
 - Not checked yet (#138): what a gate's `--update` does when its baseline file
   is a link that leads outside the project. `comment-debt --update` writes the
   file the link names.
@@ -520,14 +545,15 @@ line, like any other tool error.
   these agents (`claude --agent implementer`). Claude Code runs an agent's
   frontmatter hooks only in a project whose folder is trusted; the stage guard,
   registered in `.claude/settings.json`, runs either way. It refuses a `Bash`
-  call with `run_in_background: true` (or the string `"true"` in any casing,
-  which Claude Code reads as true), because a subagent that ends its turn does
-  not wake for the command. Each agent's frontmatter holds two commands under the `Bash` matcher:
-  the first runs the script and is the only one that can refuse; the second never
-  refuses. When the script is missing, the first lets the call through and the
-  second shows the user a message to run `qg-skills` and commit `.claude/hooks/`. `qg-skills` copies the script with the stage guard and the label guard, and
-  `qg-skills --check` and `qg status` report it when missing or edited. Like every hook, it is
-  overwritten while shipped and never removed.
+  call with `run_in_background: true` (or the string `"true"` in any casing),
+  because a subagent that ends its turn does not wake for the command. Each
+  agent's frontmatter holds two commands under the `Bash` matcher: the first
+  runs the script and is the only one that can refuse; the second never refuses.
+  When the script is missing, the first lets the call through and the second
+  shows the user a message to run `qg-skills` and commit `.claude/hooks/`.
+  `qg-skills` copies the script with the stage guard and the label guard, and
+  `qg-skills --check` and `qg status` report it when missing or edited. Like
+  every hook, it is overwritten while shipped and never removed.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
   see `/no-comments` and [Adopting the ratchet](gates.md#adopting-the-ratchet).
 - This repo is also a Claude Code plugin, for use outside any one project. A

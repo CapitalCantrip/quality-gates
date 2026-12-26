@@ -3,9 +3,12 @@ import errno
 import io
 import itertools
 import os
+import resource
 import shutil
 import signal
+import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from dataclasses import dataclass
@@ -18,6 +21,8 @@ from test_install_preflight import (NEEDS_PERMISSIONS, TEMPLATE_NAMES, entry_of,
                                     snapshot)
 
 SECONDS_BEFORE_A_RUN_COUNTS_AS_HUNG = 20
+SMALL_FILE_LIMIT = 16_384
+TOO_LARGE = "x" * (2 * SMALL_FILE_LIMIT)
 NOT_UTF8 = b"caf\xe9\n"
 CLAUDE_MD = "CLAUDE.md"
 TAIL = "Nothing was changed. Remove or rename each one"
@@ -41,6 +46,16 @@ def stopped_when_hung():
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGALRM, previous)
+
+
+@contextlib.contextmanager
+def files_no_larger_than(size):
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (size, hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
 
 
 class Sources:
@@ -81,6 +96,15 @@ COMMENT_DEBT, SILENCERS, CHOICE = "comment-debt.json", "silencer-baseline.json",
 SETUP_FILES = (COMMENT_DEBT, SILENCERS, CHOICE)
 UNUSABLE_BASELINES = ("{bad", "[]", '{"a.py": "x"}')
 STALE_BASELINE = '{"gone.py": 9}\n'
+NO_FORMAT_VERSION = f"{CHOICE}: missing field 'format_version'"
+ONE_FILE_WITH = (f"; {CHOICE} and {{0}} are the same file; delete both and restore both from the last commit where they "
+                 "were separate files")
+CHOICE_READERS = {"qg status": (status.main, [], 3), "qg-agent-docs": (agent_docs.main, ["--tracker", "github"], 3),
+                  "comment-debt": (comment_debt.main, [], 2), "cc-check": (quality_check.main, ["app.py"], 2),
+                  "crap": (crap.main, ["--lang", "python", "app.py"], 2)}
+PREFIXES = {"qg setup": "qg setup: ", "qg setup --go": "qg setup: ", "qg status": "qg status: ",
+            "qg-agent-docs": "qg-agent-docs: ", "comment-debt": "comment-debt: ", "cc-check": "ERROR: ", "crap": "[crap] "}
+SETUP_READERS = {"qg setup": (setup_choices.main, [], 3), "qg setup --go": (setup_choices.main, ["--go"], 3)}
 NO_COMPONENTS_YET = project_files.choice_text(project_files.Choice(("python",)))
 
 
@@ -701,12 +725,69 @@ class QgSetupOddForms(OddFormCase):
                 code = stop.code
         return code, out.getvalue() + err.getvalue()
 
-    def test_a_choice_file_that_is_no_regular_file_is_named_once_by_every_command_that_reads_it(self):
-        commands = {"qg status": (status.main, [], 3), "qg-agent-docs": (agent_docs.main, ["--tracker", "github"], 3),
-                    "comment-debt": (comment_debt.main, [], 2), "cc-check": (quality_check.main, ["app.py"], 2),
-                    "crap": (crap.main, ["--lang", "python", "app.py"], 2)}
+    def said_by_every_reader_of_the_choice_file(self):
         self.addCleanup(os.chdir, os.getcwd())
-        for name, (run, args, expected) in commands.items():
+        os.chdir(self.repo)
+        before = snapshot(self.repo)
+        said = {}
+        for name, (run, args, expected) in {**SETUP_READERS, **CHOICE_READERS}.items():
+            code, said[name] = self.said_by(run, args)
+            self.assertEqual(code, expected, said[name])
+            self.assertEqual(snapshot(self.repo), before, name)
+        os.chdir(self.tmp)
+        return said
+
+    def assert_every_reader_says(self, line):
+        for name, said in self.said_by_every_reader_of_the_choice_file().items():
+            with self.subTest(name):
+                self.assertEqual([printed for printed in said.splitlines() if CHOICE in printed], [PREFIXES[name] + line])
+
+    def share_the_choice_file(self, make_them_one, baseline, text=STALE_BASELINE):
+        self.installed(SETUP)
+        (self.repo / baseline).write_text(text, encoding="utf-8")
+        make_them_one(self.repo / CHOICE, self.repo / baseline)
+
+    def test_a_choice_file_that_is_one_file_with_any_baseline_is_said_to_be_by_every_command_that_reads_it(self):
+        for baseline in (COMMENT_DEBT, "cc-baseline.json", "crap-baseline.json", SILENCERS):
+            for make_them_one in (link_to, hard_link_to):
+                with self.subTest(baseline, form=make_them_one.__name__):
+                    self.share_the_choice_file(make_them_one, baseline)
+                    self.assert_every_reader_says(NO_FORMAT_VERSION + ONE_FILE_WITH.format(baseline))
+
+    def test_a_choice_file_that_is_one_file_with_two_baselines_is_named_with_comment_debt(self):
+        self.share_the_choice_file(hard_link_to, SILENCERS)
+        hard_link_to(self.repo / COMMENT_DEBT, self.repo / SILENCERS)
+        self.assert_every_reader_says(NO_FORMAT_VERSION + ONE_FILE_WITH.format(COMMENT_DEBT))
+
+    def test_a_shared_choice_file_with_any_other_fault_in_its_content_gets_the_same_ending(self):
+        no_chosen = NO_COMPONENTS_YET.replace('"chosen"', '"picked"')
+        faults = {"{}": NO_FORMAT_VERSION, no_chosen: f"{CHOICE}: components: missing field 'chosen'",
+                  "{bad": f"{{repo}}/{CHOICE}: not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"}
+        for text, reason in faults.items():
+            with self.subTest(text):
+                self.share_the_choice_file(link_to, COMMENT_DEBT, text)
+                self.assert_every_reader_says(reason.format(repo=self.repo) + ONE_FILE_WITH.format(COMMENT_DEBT))
+
+    def test_a_choice_file_of_its_own_that_holds_a_baselines_text_is_not_said_to_be_shared(self):
+        self.installed(SETUP)
+        (self.repo / CHOICE).write_text(STALE_BASELINE, encoding="utf-8")
+        self.assert_every_reader_says(NO_FORMAT_VERSION)
+
+    def test_a_shared_choice_file_that_holds_a_valid_choice_is_read(self):
+        self.share_the_choice_file(link_to, COMMENT_DEBT, NO_COMPONENTS_YET)
+        self.assertEqual(project_files.read_choice(self.repo).languages, ("python",))
+
+    @NEEDS_PERMISSIONS
+    def test_a_shared_choice_file_that_cannot_be_read_keeps_its_plain_reason(self):
+        self.share_the_choice_file(link_to, COMMENT_DEBT)
+        (self.repo / COMMENT_DEBT).chmod(0)
+        with self.assertRaises(project_files.BrokenFileError) as stopped:
+            project_files.read_choice(self.repo)
+        self.assertEqual(str(stopped.exception), f"{self.repo / CHOICE}: cannot be read: Permission denied")
+
+    def test_a_choice_file_that_is_no_regular_file_is_named_once_by_every_command_that_reads_it(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        for name, (run, args, expected) in CHOICE_READERS.items():
             for form in (pipe, folder_in_its_place, link_to_itself):
                 with self.subTest(name, form=form.__name__):
                     self.installed(SETUP)
@@ -808,21 +889,146 @@ class QgSkillsOddForms(OddFormCase):
         self.assertEqual(self.run_from(self.repo, ".CLAUDE/skills")[0], 2)
         self.assertEqual(snapshot(self.repo), before)
 
-    def test_a_dest_given_from_a_folder_that_is_gone_ends_in_one_line_that_says_so(self):
+    def test_a_run_from_a_folder_that_is_gone_ends_in_one_line_that_says_so(self):
         self.addCleanup(os.chdir, os.getcwd())
         for flags in ((), ("--check",)):
-            for dest in (["--dest", "."], ["--dest", ".."]):
+            for dest in (["--dest", "."], ["--dest", ".."], ["--dest", "skills"], []):
                 with self.subTest(dest=dest, flags=flags):
                     self.installed(SKILLS)
                     gone = self.repo / ".claude/skills/gone"
                     gone.mkdir()
                     os.chdir(gone)
                     gone.rmdir()
+                    before = snapshot(self.repo)
                     code, out, err = run_skills([*dest, *flags], self.sources.skills, self.sources.hooks,
                                                 self.sources.agents)
                     os.chdir(self.tmp)
                     self.assertEqual((code, out), (2, ""))
                     self.assertEqual(err, "qg-skills: the current folder: cannot be read: No such file or directory\n")
+                    self.assertEqual(snapshot(self.repo), before)
+
+    def assert_a_write_past_the_size_limit_names(self, command, path):
+        with files_no_larger_than(SMALL_FILE_LIMIT):
+            code, out, err = self.run_command(command)
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(err, f"{command.name}: {self.repo / path}: File too large. Some files may already be written; "
+                              f"fix this, then rerun {command.name}.\n")
+        self.assertEqual((self.repo / path).stat().st_size, SMALL_FILE_LIMIT)
+
+    def test_a_write_that_fails_partway_names_the_projects_copy_not_the_packages_file(self):
+        shipped = {".claude/hooks/no_background.py": self.sources.hooks / "no_background.py",
+                   ".claude/skills/crap/references/list.md": self.sources.skills / "crap/references/list.md",
+                   ".claude/agents/reviewer.md": self.sources.agents / "reviewer.md"}
+        for path, source in shipped.items():
+            with self.subTest(path):
+                self.fresh()
+                small = source.read_text(encoding="utf-8")
+                source.write_text(TOO_LARGE, encoding="utf-8")
+                self.assert_a_write_past_the_size_limit_names(SKILLS, path)
+                source.write_text(small, encoding="utf-8")
+
+    def test_a_write_that_fails_partway_names_the_file_of_the_projects_own_it_adds_to(self):
+        own = {".claude/settings.json": '{"ours": "' + TOO_LARGE + '"}\n', CLAUDE_MD: TOO_LARGE}
+        for path, text in own.items():
+            with self.subTest(path):
+                self.fresh()
+                (self.repo / ".claude").mkdir()
+                (self.repo / path).write_text(text, encoding="utf-8")
+                self.assert_a_write_past_the_size_limit_names(SKILLS, path)
+
+    def test_settings_nested_too_deeply_to_read_are_refused_as_not_valid_json(self):
+        for flags in ((), ("--check",)):
+            with self.subTest(flags):
+                self.installed(SKILLS)
+                (self.repo / ".claude/settings.json").write_text("[" * 200_000, encoding="utf-8")
+                self.assert_refuses(SKILLS, ".claude/settings.json is not valid JSON", *flags)
+
+    def test_settings_that_can_be_read_but_are_nested_too_deeply_to_write_back_are_refused_before_any_write(self):
+        self.fresh()
+        with mock.patch.object(project_files, "settings_text", side_effect=RecursionError("too deep")):
+            self.assert_refuses(SKILLS, ".claude/settings.json is not valid JSON (too deep)")
+
+    def test_a_link_to_a_folder_inside_the_project_where_an_agent_no_longer_shipped_was_goes_and_the_folder_stays(self):
+        def link_to_a_folder_inside(path, outside):
+            path.unlink()
+            (self.repo / "ours").mkdir()
+            (self.repo / "ours/kept.md").write_text("kept\n", encoding="utf-8")
+            path.symlink_to(self.repo / "ours")
+
+        self.with_an_agent_no_longer_shipped(link_to_a_folder_inside)
+        code, out, _ = self.run_command(SKILLS, "--check")
+        self.assertEqual((code, "agents/old.md: not shipped" in out), (1, True), out)
+        self.assertEqual(self.run_command(SKILLS)[0], 0)
+        self.assertFalse(os.path.lexists(self.repo / ".claude/agents/old.md"))
+        self.assertEqual((self.repo / "ours/kept.md").read_text(encoding="utf-8"), "kept\n")
+
+    @NEEDS_PERMISSIONS
+    def test_a_file_with_no_permissions_where_an_agent_no_longer_shipped_was_is_removed(self):
+        self.with_an_agent_no_longer_shipped(no_permissions)
+        self.assertEqual(self.run_command(SKILLS, "--check")[0], 1)
+        self.assertEqual(self.run_command(SKILLS)[0], 0)
+        self.assertFalse(os.path.lexists(self.repo / ".claude/agents/old.md"))
+
+    @NEEDS_PERMISSIONS
+    def test_check_passes_on_a_skill_folder_that_cannot_be_written(self):
+        self.installed(SKILLS)
+        (self.repo / ".claude/skills/crap").chmod(0o555)
+        self.assertEqual(self.run_command(SKILLS, "--check")[0], 0)
+
+    @NEEDS_PERMISSIONS
+    def test_a_file_beside_the_agents_without_md_in_its_name_is_passed_over_before_it_is_looked_at(self):
+        for flags in ((), ("--check",)):
+            with self.subTest(flags):
+                self.installed(SKILLS)
+                self.link_into_a_locked_folder(".claude/agents/x.txt")
+                self.assertEqual(self.run_command(SKILLS, *flags)[::2], (0, ""))
+
+    @NEEDS_PERMISSIONS
+    def test_read_only_files_in_the_package_make_the_second_run_refuse_its_own_copies(self):
+        self.fresh()
+        shipped = self.sources.skills / "crap/SKILL.md"
+        shipped.chmod(0o444)
+        self.assertEqual(self.run_command(SKILLS)[0], 0)
+        self.assert_refuses(SKILLS, ".claude/skills/crap/SKILL.md: cannot be written: Permission denied")
+
+    @unittest.skipUnless(hasattr(os, "chflags"), "only macOS and BSD lock a file with a flag")
+    def test_a_file_of_the_projects_own_locked_with_uchg_inside_a_shipped_skill_stops_the_run_partway(self):
+        self.installed(SKILLS)
+        locked = self.repo / ".claude/skills/crap/ours.md"
+        locked.write_text("ours\n", encoding="utf-8")
+        os.chflags(locked, stat.UF_IMMUTABLE)
+        self.addCleanup(os.chflags, locked, 0)
+        code, _, err = self.run_command(SKILLS)
+        self.assertEqual((code, err), (2, f"qg-skills: {self.repo}/.claude/skills/crap: File exists. Some files may already "
+                                          "be written; fix this, then rerun qg-skills.\n"))
+        self.assertEqual(locked.read_text(encoding="utf-8"), "ours\n")
+
+    @unittest.skipUnless(sys.platform == "darwin", "only macOS sets an access list with chmod")
+    def test_a_shipped_skills_folder_whose_access_list_denies_delete_stops_the_run_partway(self):
+        self.installed(SKILLS)
+        folder = self.repo / ".claude/skills/crap"
+        subprocess.run(["chmod", "+a", "everyone deny delete", str(folder)], check=True)
+        self.addCleanup(subprocess.run, ["chmod", "-N", str(folder)], check=True)
+        code, _, err = self.run_command(SKILLS)
+        self.assertEqual((code, err), (2, f"qg-skills: {folder}: File exists. Some files may already "
+                                          "be written; fix this, then rerun qg-skills.\n"))
+
+    def test_a_hook_hard_linked_to_another_file_is_written_through(self):
+        self.installed(SKILLS)
+        hook, theirs = self.repo / ".claude/hooks/no_background.py", self.outside / "theirs.py"
+        theirs.write_text("theirs\n", encoding="utf-8")
+        hook.unlink()
+        os.link(theirs, hook)
+        self.assertEqual(self.run_command(SKILLS)[0], 0)
+        self.assertEqual(theirs.read_text(encoding="utf-8"), "no_background.py v1\n")
+
+    @NEEDS_PERMISSIONS
+    def test_check_names_only_the_first_of_two_links_into_one_locked_folder(self):
+        self.installed(SKILLS)
+        self.link_into_a_locked_folder(".claude/skills/crap/x.md")
+        (self.repo / ".claude/skills/crap/y.md").symlink_to(self.outside / "locked/f")
+        err = self.assert_refuses(SKILLS, ": cannot be read: Permission denied", "--check")
+        self.assertEqual(sum(f"crap/{name}.md" in err for name in "xy"), 1, err)
 
     def link_into_a_locked_folder(self, name):
         locked = self.outside / "locked"
@@ -1135,6 +1341,39 @@ def hard_link_to(path, target):
 
 
 class QgAgentDocsOddForms(OddFormCase):
+    def test_a_write_that_fails_partway_names_the_project_file_it_was_writing(self):
+        for path in (DOCS[2], CLAUDE_MD):
+            with self.subTest(path):
+                self.fresh()
+                template = self.sources.templates / "domain.md"
+                small = template.read_text(encoding="utf-8")
+                (template if path == DOCS[2] else self.repo / CLAUDE_MD).write_text(TOO_LARGE, encoding="utf-8")
+                with files_no_larger_than(SMALL_FILE_LIMIT):
+                    code, out, err = self.run_command(AGENT_DOCS)
+                template.write_text(small, encoding="utf-8")
+                self.assertEqual((code, out), (2, ""))
+                self.assertEqual(err, f"qg-agent-docs: {self.repo / path}: File too large. Some files may already be "
+                                      "written; fix this, then rerun qg-agent-docs.\n")
+                self.assertEqual((self.repo / path).stat().st_size, SMALL_FILE_LIMIT)
+
+    def test_a_root_that_is_no_folder_ends_in_one_line_that_does_not_say_files_may_be_written(self):
+        reasons = {"nope": "nope: cannot be read: No such file or directory",
+                   "file": "file: cannot be read: Not a directory", "loop": "loop is a link that loops"}
+        for name, reason in reasons.items():
+            with self.subTest(name):
+                self.fresh()
+                (self.repo / "file").write_text("x\n", encoding="utf-8")
+                (self.repo / "loop").symlink_to("loop")
+                before = snapshot(self.repo)
+                here = os.getcwd()
+                os.chdir(self.repo)
+                try:
+                    said = qg_agent_docs(self.sources, name)
+                finally:
+                    os.chdir(here)
+                self.assertEqual(said, (2, "", f"qg-agent-docs: {reason}\n"))
+                self.assertEqual(snapshot(self.repo), before)
+
     def older(self):
         self.installed(AGENT_DOCS)
         for path in (f for f in AGENT_DOCS.files if f != CLAUDE_MD):

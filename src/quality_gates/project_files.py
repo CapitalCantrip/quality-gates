@@ -105,6 +105,7 @@ CC_BASELINE = "cc-baseline.json"
 CRAP_BASELINE = "crap-baseline.json"
 SILENCER_BASELINE = "silencer-baseline.json"
 BASELINES = (CC_BASELINE, CRAP_BASELINE, COMMENT_DEBT_BASELINE, SILENCER_BASELINE)
+BASELINES_NAMED_FIRST_TO_LAST = (COMMENT_DEBT_BASELINE, CC_BASELINE, CRAP_BASELINE, SILENCER_BASELINE)
 CHOICE_FILE = "quality-gates.json"
 CHOICE_FORMAT_VERSION = 1
 CHOICE_REQUIRED = ("format_version", "languages", "exclude", "components", "commit_time_limit_seconds", "settings")
@@ -221,6 +222,14 @@ def unreadable_as(raises, shown):
         yield
     except OSError as error:
         raise raises(problem_reading(shown, error)) from error
+
+
+@contextmanager
+def named_when_a_write_fails(path):
+    try:
+        yield
+    except OSError as error:
+        raise OSError(error.errno, reason_of(error), str(error.filename2 or error.filename or path)) from error
 
 
 def stat_or_none(path, follow=True):
@@ -382,10 +391,22 @@ def hook_differences(dest, source=HOOKS_SOURCE):
     return found
 
 
+def copy_shipped(shipped, copy):
+    with named_when_a_write_fails(copy):
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(shipped, copy)
+
+
+def copy_skill(shipped, copy):
+    copy.mkdir()
+    for file in sorted(files_under(shipped)):
+        copy_shipped(shipped / file, copy / file)
+        shutil.copymode(shipped / file, copy / file)
+
+
 def sync_hooks(dest, source=HOOKS_SOURCE):
-    dest.mkdir(parents=True, exist_ok=True)
     for name in hook_names(source):
-        shutil.copyfile(source / name, dest / name)
+        copy_shipped(source / name, dest / name)
         (dest / name).chmod(0o755)
 
 
@@ -810,10 +831,9 @@ def sync_agents(dest, source=AGENTS_SOURCE):
     names = agent_names(source)
     for name in sorted(shipped_agents(dest) - set(names)):
         agent_file(dest, name).unlink(missing_ok=True)
-    dest.mkdir(parents=True, exist_ok=True)
     for name in names:
-        shutil.copyfile(agent_file(source, name), agent_file(dest, name))
-    (dest / SHIPPED_AGENTS_LIST).write_text("".join(f"{name}\n" for name in names), encoding="utf-8")
+        copy_shipped(agent_file(source, name), agent_file(dest, name))
+    write_kept(dest, SHIPPED_AGENTS_LIST, "".join(f"{name}\n" for name in names))
     return names
 
 
@@ -821,10 +841,15 @@ def settings_from(path):
     return json.loads(path.read_text(encoding="utf-8")) if is_a_file(path) else {}
 
 
+def settings_text(settings):
+    return json.dumps(settings, indent=2) + "\n"
+
+
 def settings_fault(path):
     try:
         settings = settings_from(path)
-    except ValueError as error:
+        settings_text(settings)
+    except (ValueError, RecursionError) as error:
         return f" is not valid JSON ({error})"
     if not isinstance(settings, dict):
         return " must hold a JSON object"
@@ -878,8 +903,7 @@ def register_guards(path):
     if not missing:
         return
     settings.setdefault("hooks", {}).setdefault("PreToolUse", []).extend(map(guard_entry, missing))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    write_kept(path.parent, path.name, settings_text(settings))
 
 
 def instruction_file(root):
@@ -913,7 +937,7 @@ def add_asking_line(root):
     if has_asking_line(root):
         return None
     text = path.read_text(encoding="utf-8") if is_a_file(path) else ""
-    path.write_text(with_asking_line(text), encoding="utf-8")
+    write_kept(path.parent, path.name, with_asking_line(text))
     return path
 
 
@@ -964,8 +988,9 @@ def read_kept(root, name):
 
 def write_kept(root, name, text):
     path = root / name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    with named_when_a_write_fails(path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
 
 
 def claims_the_escaped_name(path):
@@ -1125,6 +1150,11 @@ def git_root(start=None):
     if found is None:
         raise ToolError(NOT_A_GIT_REPO)
     return found
+
+
+def default_skills_folder():
+    here = os.getcwd()
+    return os.path.relpath(git_root() / SKILLS_DEST, here)
 
 
 def commit_of(root, ref):
@@ -1908,6 +1938,11 @@ def choice_from(data, where=CHOICE_FILE):
                   comment_gate_exclude, conventions)
 
 
+def shared_with_a_baseline(root):
+    shared = next((name for name in BASELINES_NAMED_FIRST_TO_LAST if one_file(root / CHOICE_FILE, root / name)), None)
+    return f"; {SAME_FILE.format(CHOICE_FILE, shared)}{RESTORE_BOTH}" if shared else ""
+
+
 def read_choice(root):
     path = Path(root) / CHOICE_FILE
     with unreadable_as(BrokenFileError, path):
@@ -1916,7 +1951,12 @@ def read_choice(root):
         return None
     if kind_of(found) == SPECIAL_FILE:
         raise BrokenFileError(NOT_THAT_KIND.format(path, SPECIAL_FILE, REGULAR_FILE))
-    return choice_from(read_json(path))
+    try:
+        return choice_from(read_json(path))
+    except BrokenFileError as error:
+        if isinstance(error.__cause__, OSError):
+            raise
+        raise BrokenFileError(f"{error}{shared_with_a_baseline(Path(root))}") from error
 
 
 def choice_text(choice):

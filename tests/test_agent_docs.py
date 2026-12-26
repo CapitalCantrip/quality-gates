@@ -589,9 +589,17 @@ class ShippedTriageLabels(unittest.TestCase):
         "one row per case with its expected outcome, covering failure and partial states "
         "(a CI failure after a clean round, a revert, a half-installed state, a stop after round 4) "
         "as well as the happy paths. The reviewer's real runs confirm the table rather than discover it "
-        "(#278: the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4)."
+        "(quality-gates#278: the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4)."
+    )
+    ODD_FORM_ROWS = (
+        "A brief for code that writes into a project carries one scenario row for each odd form in the project's rule "
+        "on writing into a project, giving the exit code and what is on disk afterwards."
     )
     TEMPLATE = ROOT / "src/quality_gates/agent_doc_templates/triage-labels.md"
+    BARE_ISSUE = re.compile(r"(?<![\w/])#\d+")
+
+    def test_the_shipped_template_names_no_issue_without_its_repo(self):
+        self.assertEqual(self.BARE_ISSUE.findall(self.TEMPLATE.read_text(encoding="utf-8")), [])
 
     def setUp(self):
         self.repo = Path(tempfile.mkdtemp())
@@ -626,6 +634,11 @@ class ShippedTriageLabels(unittest.TestCase):
             with self.subTest(path.name):
                 self.assertIn(self.BORROWED_EXAMPLE, self.before_ready_for_agent(path))
 
+    def test_the_template_and_this_repos_triage_labels_doc_ask_for_a_scenario_row_per_odd_form(self):
+        for path in (self.TEMPLATE, self.ROOT / "docs/agents/triage-labels.md"):
+            with self.subTest(path.name):
+                self.assertIn(self.ODD_FORM_ROWS, self.before_ready_for_agent(path))
+
     def test_the_shipped_template_tells_a_brief_that_changes_a_skill_an_agent_loop_or_a_hook_to_carry_a_scenario_table(self):
         self.assertIn(self.SCENARIO_TABLE, self.before_ready_for_agent(self.TEMPLATE))
 
@@ -637,7 +650,8 @@ class ShippedTriageLabels(unittest.TestCase):
         self.assertIn(
             "The triage-labels template adds a section, *Before `ready-for-agent`*, telling a brief that borrows a rule "
             "from another step or skill to say what the rule leads to here when that differs, and a brief that changes "
-            "a skill's steps, an agent's loop or a hook to carry a scenario table |",
+            "a skill's steps, an agent's loop or a hook to carry a scenario table, and a brief for code that writes into a "
+            "project to carry a scenario row for each odd form |",
             text,
         )
         self.assertIn("On #278 the reviewer's scratch-repo runs found the design gaps in rounds 1, 2 and 4 (#365). |", text)

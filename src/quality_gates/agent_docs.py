@@ -1,5 +1,6 @@
 import argparse
 import difflib
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -224,10 +225,18 @@ def build_parser():
     return parser
 
 
+def root_of(given):
+    if given is None:
+        return project_files.git_root()
+    with project_files.unreadable_as(ToolError, given):
+        os.stat(os.path.join(given, os.curdir))
+    return given
+
+
 def main(argv=None, templates=TEMPLATES, manifest=None):
     args = build_parser().parse_args(argv)
     try:
-        root = args.root or project_files.git_root()
+        root = root_of(args.root)
         gates = gates_of(root, manifest or load_components())
         report = run(root, args.tracker, templates, gates)
     except ToolError as error:

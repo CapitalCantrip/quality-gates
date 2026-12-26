@@ -43,7 +43,7 @@ file.
    in its scenario table.
 
    Reason: PR #238 needed two review rounds and 15 fixes, two of them data
-   loss; #343, #356, #370 to #372 and #394 each then found a form no test
+   loss, and most round-2 findings were in round-1 fixes; #343, #356, #370 to #372 and #394 each then found a form no test
    covered. In #427, a fix made `qg-skills --check` and `qg-skills` print
    different lines for the same path, though the spec said they match, and no
    test compared the two.
@@ -114,7 +114,9 @@ file.
     test that makes it true.** A sentence about what an outside tool does
     (lizard, clippy, SwiftLint, coverage.py, GitHub) names the real run that
     shows it. A missing line blocks review only as kind 1 of
-    `/implement-spec` *Review rounds* says.
+    `/implement-spec` *Review rounds* says. In rules 12 and 13, README means
+    `README.md`, `docs/gates.md`, `docs/skills.md`, `docs/setup.md` and
+    `docs/releasing.md`.
     Reason: in sprint 3a, #192, #236, #244 and #255 each shipped or nearly
     shipped a sentence the code or the tool contradicted; the reviewer
     found each by a real run.
@@ -152,6 +154,14 @@ file.
     scope missing (F1, N1, J9) or left stale beside the one that changed (K2,
     J10).
     Source: #412 retro (2026-12-20).
+
+16. **A change to code that allows or refuses something runs the old and new
+    versions on the same inputs, and explains each verdict that got weaker
+    with a real run.**
+    Reason: a random comparison before round 2 of #434 showed newly allowed
+    commands. A sample was read and judged harmless, not run in bash. Round 2
+    found three real misses.
+    Source: #434 retro (2026-12-25).
 
 17. **New prose gets the pass for its reader before review.** Text in a
     skill, an agent, `CLAUDE.md`, `CODING_STANDARDS.md`, the glossary or the

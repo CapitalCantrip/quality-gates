@@ -1,7 +1,8 @@
 # File an escape
 
 When you fix a problem that a merged change introduced, file an escape before
-you close the fix.
+you close the fix, unless review caught the problem before the merge and no
+release has had it.
 
 **Why:** A gate that never hears what it missed cannot improve. The count of
 escapes by stage and by gate is the evidence for changing a gate's threshold or the order

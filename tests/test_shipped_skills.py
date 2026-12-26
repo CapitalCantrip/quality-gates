@@ -230,7 +230,7 @@ class ReadmeLinksRules(unittest.TestCase):
         for link in found:
             self.assertTrue((ROOT / link).is_file(), link)
 
-    def test_the_gate_reference_page_links_the_naming_rules_instead_of_restating_them(self):
+    def test_the_gate_reference_page_links_the_naming_rules_and_neither_the_readme_nor_its_four_pages_restate_them(self):
         self.assertIn("references/function-names.md)", text_of(GATES))
         for path in FRONT_AND_PAGES:
             for example in ("path::outer.inner", "path::K.Inner.deep", "path::(anonymous)#2"):
@@ -411,6 +411,8 @@ RETRO_NAMES = ("/retro", "retro skill")
 STOP_AND_REPORT_ENTRY = "*Stop and report when a loop runs on*"
 GENERATED_RULE = "standards/references/principles-from-use.md"
 RULE_BLOCK_END = "did not stop a loop before)."
+NEXT_PRINCIPLE = re.compile(r" - \*[A-Z]")
+PRINCIPLES_TAGS = ("<!-- rule:principles-from-use -->", "<!-- /rule:principles-from-use -->")
 RULE_STEP_BACK_CHECK = (
     "When two review rounds in a row end with hard findings, a commit or not, the agent runs the step-back check in its round report: "
     "where each hard finding came from (the original change, a fix made in an earlier round, or a gap in the agreed spec); "
@@ -441,11 +443,21 @@ STEP_BACK_STOP = (
 )
 CARRY_ON_OTHERWISE = "Otherwise carry on without waiting"
 REPORT_HEADING = "**The report, for the hour stop, the round-4 stop and a step-back check that stops:**"
+EACH_STOP_ASKS = (
+    "After the hour stop, ask whether to continue. The round-4 stop and the step-back stop end with their own question, "
+    "set out above. Every question takes the form *ask the builder* sets out."
+)
 NO_RESET_OF_THE_COUNT = "A commit does not reset the two-rounds count"
 TWO_ROUNDS_HOMES = (
     "standards/principles/stop-and-report.md",
     GENERATED_RULE,
 )
+
+
+def principles_blocks():
+    opened, closed = PRINCIPLES_TAGS
+    page = (ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")
+    return {"the rule block": flat(page.split(opened, 1)[1].split(closed, 1)[0]), GENERATED_RULE: skill_page(GENERATED_RULE)}
 
 
 def skill_page(name):
@@ -519,7 +531,8 @@ class StopAndReportTriggers(unittest.TestCase):
         if home != GENERATED_RULE:
             return page.split("Turned down", 1)[0].replace(RETRO_AFTER_THE_PR, "")
         entry = page.split(STOP_AND_REPORT_ENTRY, 1)[1]
-        self.assertTrue(entry.endswith(RULE_BLOCK_END), "the cut entry stops short of the end of the rule block")
+        entry = NEXT_PRINCIPLE.split(entry, 1)[0]
+        self.assertTrue(entry.endswith(RULE_BLOCK_END), "the cut entry stops short of its last sentence")
         rule, turned_down = entry.split("**Turned down:**", 1)
         self.assertEqual(sum(turned_down.count(name) for name in RETRO_NAMES), TURNED_DOWN_RETRO_OPTIONS)
         self.assertEqual(rule.count(RETRO_USED_TO_BE_THE_CHECK), 1)
@@ -548,13 +561,17 @@ class StopAndReportTriggers(unittest.TestCase):
         self.assertEqual(page.lower().count(draft), 2)
 
     def test_the_rule_block_and_its_shipped_copy_give_the_whole_step_back_check_the_round_4_stop_and_both_turned_down_retro_options(self):
-        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
-            page = flat(path.read_text(encoding="utf-8"))
-            self.assertIn(RULE_STEP_BACK_CHECK, page, path.name)
-            self.assertIn(RULE_TURNED_DOWN_RETRO_OPTIONS, page, path.name)
+        for home, block in principles_blocks().items():
+            self.assertIn(RULE_STEP_BACK_CHECK, block, home)
+            self.assertIn(RULE_TURNED_DOWN_RETRO_OPTIONS, block, home)
 
     def test_the_report_heading_names_the_three_stops_it_covers(self):
         self.assertIn(REPORT_HEADING, skill_page("standards/principles/stop-and-report.md"))
+
+    def test_only_the_hour_stop_asks_whether_to_continue_and_the_other_two_stops_end_with_their_own_question(self):
+        page = skill_page("standards/principles/stop-and-report.md")
+        self.assertIn(EACH_STOP_ASKS, page)
+        self.assertEqual(page.count("ask whether to continue"), 1)
 
     def test_both_implement_spec_copies_closing_comment_suggests_retro_past_two_review_rounds(self):
         for root in (ROOT / "src/quality_gates/skills", ROOT / ".claude/skills"):
@@ -793,7 +810,7 @@ class ReviewRoundsRule(unittest.TestCase):
     def test_the_reviewers_line_naming_duty_covers_skill_agent_standards_glossary_changelog_readme_and_current_policy_sentences(self):
         step_6 = flat(agent_steps("reviewer.md")[5])
         self.assertIn(
-            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README or a current-policy doc, name the `file:line` that makes it true;",
+            "For every sentence the diff adds or changes in a skill, agent, `CODING_STANDARDS.md` or GLOSSARY file, a CHANGELOG, a README (as *Review rounds* defines it) or a current-policy doc, name the `file:line` that makes it true;",
             step_6,
         )
         self.assertNotIn("in a current-policy doc, name the `file:line`", step_6)
@@ -810,6 +827,16 @@ class ReviewRoundsRule(unittest.TestCase):
         rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
         self.assertIn("A missing line blocks review only as kind 1 of `/implement-spec` *Review rounds* says.", rule_12)
         self.assertIn("names, in the report, the code line or test that makes it true.", rule_12)
+
+    def test_the_review_rules_say_readme_covers_the_docs_pages_it_links(self):
+        rule_12 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n12. ", 1)[1].split("\n13. ", 1)[0])
+        named = rule_12.split("In rules 12 and 13, README means ", 1)[1].split(". Reason", 1)[0]
+        self.assertEqual(re.findall(r"`([^`]+)`", named), [path.relative_to(ROOT).as_posix() for path in FRONT_AND_PAGES])
+        self.assertIn(
+            "In these kinds, README means the project's README and the docs pages in the repo it links, compendium pages and ADRs aside. "
+            "Sort each finding the reviews report into one of five kinds:",
+            flat(skill_text("implement-spec")),
+        )
 
     def test_coding_standards_rule_10_binds_its_tests_to_every_gate_and_every_baseline_a_gate_writes(self):
         rule_10 = flat((ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8").split("\n10. ", 1)[1].split("\n12. ", 1)[0])
@@ -1296,6 +1323,13 @@ def implement_step(phrase):
     return steps, step_index(steps, phrase)
 
 
+STEP_BACK_REPORT = (
+    "From round 2 on, say which hard findings an earlier fix caused. When this round and the one before both have hard "
+    "findings, answer the step-back check in `.claude/skills/standards/principles/stop-and-report.md`. Just before the "
+    "final merge line, write `step back: yes` when that page says to stop and ask the builder, otherwise `step back: no`."
+)
+
+
 def coding_standards_rule(number, next_heading):
     text = (ROOT / "CODING_STANDARDS.md").read_text(encoding="utf-8")
     return flat(text.split(f"\n{number}. ", 1)[1].split(f"\n{next_heading}", 1)[0])
@@ -1310,8 +1344,8 @@ class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
     def test_a_fix_for_a_broken_rule_goes_through_the_suite_and_the_gates_before_the_review_starts(self):
         steps, check = implement_step(WHOLE_DIFF_CHECK)
         self.assertIn(
-            "Fix each rule the diff breaks, then run the full test suite and the project's gates again, "
-            "and fix what fails before the review starts.",
+            "If the diff breaks a rule, fix it, run the full test suite and the project's gates again, "
+            "and fix what fails before the review starts. If it breaks none, go straight to the review.",
             steps[check],
         )
 
@@ -1334,7 +1368,74 @@ class ImplementChecksTheProjectRulesBeforeReview(unittest.TestCase):
         )
 
 
+ODD_FORMS = (
+    "- **the name:** one that differs only in case, and every other way the tool names the same thing",
+    "- **the path:** one containing a folder separator or `..`, a link leading outside the project, leading nowhere or looping, "
+    "and every other spelling of the same path;",
+    "- **what is there:** a folder or special file where a file is expected, or a file or folder the process cannot read or write;",
+    "- **the content:** unreadable bytes, or valid syntax with the wrong layout.",
+)
+
+
+class AnEscapeIsNotFiledForWhatReviewCaught(unittest.TestCase):
+    def test_every_place_that_says_when_to_file_an_escape_states_the_exception(self):
+        sentences = {
+            SKILLS / "standards/SKILL.md": "when you fix a problem that a merged change introduced, unless review caught it "
+            "before the merge and no release has had it.",
+            SKILLS / "standards/principles/file-an-escape.md": "When you fix a problem that a merged change introduced, "
+            "file an escape before you close the fix, unless review caught the problem before the merge and no release has had it.",
+            ROOT / "docs/agents/escape-log.md": "when it fixes a problem a merged change introduced, unless review caught it "
+            "before the merge and no release has had it.",
+            ADR_DIR / "how-standards-are-made.md": "an agent files one when it fixes a problem a merged change introduced, "
+            "unless review caught it before the merge and no release has had it,",
+        }
+        for page, sentence in sentences.items():
+            with self.subTest(page=page.name):
+                text = flat(page.read_text(encoding="utf-8"))
+                self.assertIn(sentence, text)
+                self.assertEqual(text.count("merged change introduced"), 1)
+
+
+class TheReviewerReportsTheStepBackCheck(unittest.TestCase):
+    def test_the_reviewer_reports_the_step_back_check_from_round_2_just_before_its_merge_line(self):
+        report = agent_report("reviewer.md")
+        self.assertIn(STEP_BACK_REPORT + " End with one line: **merge**, or **fix first**", report)
+
+    def test_the_step_back_page_the_reviewer_names_ships_and_holds_the_check(self):
+        page = STEP_BACK_REPORT.split("step-back check in `.claude/skills/", 1)[1].split("`", 1)[0]
+        text = flat((SKILLS / page).read_text(encoding="utf-8"))
+        self.assertIn("Is any paragraph, or in code any function, being reworked for the second time?", text)
+        self.assertIn(
+            "**Enforced by:** the `reviewer` agent reports the step-back check. A review without that agent, such as the "
+            "one `/implement` runs, does not report it. The rest is a judgement call.",
+            text,
+        )
+
+    def test_the_step_back_questions_stay_out_of_the_reviewer(self):
+        self.assertNotIn("being reworked", agent_page("reviewer.md"))
+
+    def test_the_compendium_says_where_the_step_back_check_is_reported(self):
+        self.assertIn(
+            "From round 2 on, the reviewer's report ends with a `step back: yes` or `step back: no` line before its merge "
+            "line. `/implement` reviews without this agent, so nothing reports the check there.",
+            flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8")),
+        )
+
+
 class ARefusalListHasOneHome(unittest.TestCase):
+    def test_coding_standards_rule_16_asks_for_a_real_run_behind_each_weaker_verdict(self):
+        rule_16 = coding_standards_rule(16, "17. ")
+        self.assertIn(
+            "**A change to code that allows or refuses something runs the old and new versions on the same inputs, and "
+            "explains each verdict that got weaker with a real run.**",
+            rule_16,
+        )
+        self.assertIn("Source: #434 retro (2026-12-25).", rule_16)
+        self.assertIn(
+            "rule 16, covers a change to code that allows or refuses something.",
+            flat((ADR_DIR / "how-standards-are-made.md").read_text(encoding="utf-8")),
+        )
+
     def test_coding_standards_rule_14_keeps_the_full_refusal_list_on_the_docs_page(self):
         rule_14 = coding_standards_rule(14, "15. ")
         self.assertIn(
@@ -1349,6 +1450,18 @@ class ARefusalListHasOneHome(unittest.TestCase):
         self.assertIn(
             "When a spec says two outputs match, one test compares them for every form in its scenario table.",
             coding_standards_rule(2, "3. "),
+        )
+
+    def test_coding_standards_rule_2_names_every_odd_form_and_why_fixes_need_the_same_tests(self):
+        rule_2 = coding_standards_rule(2, "3. ")
+        for form in ODD_FORMS:
+            self.assertIn(form, rule_2)
+        self.assertIn("two of them data loss, and most round-2 findings were in round-1 fixes;", rule_2)
+
+    def test_coding_standards_rule_14_lets_a_refusal_sentence_name_only_the_cases_a_test_covers(self):
+        self.assertIn(
+            "**A CHANGELOG or docs-page sentence about what a command refuses names only the cases a test covers.**",
+            coding_standards_rule(14, "15. "),
         )
 
 
@@ -1428,9 +1541,14 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             rule,
         )
 
+    def test_step_8_hands_the_re_check_the_doc_scope_sentences_through_its_args(self):
+        self.assertIn(
+            "The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.",
+            step_eight(),
+        )
+
     def test_step_8_has_the_re_check_verify_that_each_fix_commit_doc_edit_is_one_a_finding_named_or_a_fix_made_false(self):
         step_8 = step_eight()
-        self.assertIn("The args also carry the doc-edit check below with the two **Fix briefs** sentences that state the doc scope written out.", step_8)
         self.assertIn("that each doc edit in the fix commits is one inside the **Fix briefs** doc scope, and that the fixes brought in no new issue.", step_8)
 
     def test_on_a_fix_round_the_implementer_edits_only_the_doc_sentences_a_finding_names_or_its_fix_made_false(self):
@@ -1441,6 +1559,18 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             section,
         )
         self.assertIn("each proposed doc change: the sentence and why.", agent_report("implementer.md"))
+
+    def test_on_a_fix_round_the_agent_making_the_fix_writes_the_changelog_line_the_doc_scope_includes(self):
+        rules = flat(agent_page("implementer.md").split("## Rules", 1)[1].split("## Fix rounds", 1)[0])
+        self.assertIn(
+            "Leave version numbers, CHANGELOG, install lines and tags to the orchestrator; put suggested CHANGELOG text in your report. "
+            "On a fix round, write the CHANGELOG line yourself when the doc scope includes one.",
+            rules,
+        )
+        self.assertIn(
+            DOC_SCOPE_CHANGELOG + " The agent making the fix writes that line,",
+            flat((ROOT / COMPENDIUM_PAGE).read_text(encoding="utf-8")),
+        )
 
     def test_on_round_2_and_later_the_reviewer_reports_as_kind_1_a_fix_commit_doc_edit_no_finding_named_and_no_fix_made_false(self):
         step_7 = flat(agent_steps("reviewer.md")[6])
@@ -1458,14 +1588,17 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             step_5,
         )
 
-    def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_or_still_true(self):
+    def test_on_a_fix_round_the_implementer_searches_every_term_a_finding_names_and_marks_each_hit_changed_still_true_or_proposed(self):
         section = fix_rounds_section("implementer.md")
         self.assertIn("Search every term a finding names", section)
         self.assertIn(
             "the changed files and every doc that repeats it: the project's decisions compendium when it has one, else its ADRs, and its skills, glossary, README and changelog",
             section,
         )
-        self.assertIn("*changed*, or *still true*", section)
+        self.assertIn(
+            "Decide each hit: *changed*, *still true* with the reason, or *proposed* when the sentence is stale but outside the doc scope.",
+            section,
+        )
 
     def test_on_a_fix_round_the_implementer_commits_each_findings_fix_on_its_own_as_the_last_bullet(self):
         section = fix_rounds_section("implementer.md")
@@ -1479,13 +1612,13 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_implementers_report_lists_the_search_hits_and_the_clause_comparison(self):
         report = agent_report("implementer.md")
-        self.assertIn("each searched term with its hits marked *changed* or *still true*", report.lower())
+        self.assertIn("each searched term with its hits marked *changed*, *still true* or, on a fix round, *proposed*", report.lower())
         self.assertIn("the clause-by-clause comparison", report)
 
     def test_the_implementers_report_lists_the_search_hits_on_a_fix_round_and_on_a_ticket_that_changes_a_rule_or_a_definition(self):
         report = agent_report("implementer.md")
         self.assertIn(
-            "- Each searched term with its hits marked *changed* or *still true*, on a fix round and on a ticket that changes a rule or a definition. "
+            "- Each searched term with its hits marked *changed*, *still true* or, on a fix round, *proposed*, on a fix round and on a ticket that changes a rule or a definition. "
             "On a fix round also, for each moved or restructured sentence, the clause-by-clause comparison.",
             report,
         )
@@ -1578,14 +1711,20 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
 
     def test_the_compendium_bullet_lets_a_fix_that_changes_what_a_consumer_sees_add_a_changelog_line_to_the_doc_scope(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding names or its fix made false.**", 1)[1].split(" - **One implementer", 1)[0]
         self.assertIn(DOC_SCOPE, bullet)
         self.assertIn(DOC_SCOPE_CHANGELOG, bullet)
         self.assertIn(DOC_SCOPE_PROPOSED, bullet)
 
+    def test_the_decision_log_records_the_limit_on_a_fixers_doc_edits(self):
+        lines = (ADR_DIR / "archive/decision-log.md").read_text(encoding="utf-8").splitlines()
+        recorded = [line for line in lines if line.startswith("- 2026-12-14 ") and line.endswith("quality-gates#397")]
+        self.assertEqual(len(recorded), 1)
+        self.assertIn("a fixer edits a doc sentence only where a finding names it or its fix made the sentence false", recorded[0])
+
     def test_the_compendium_says_a_ticket_that_changes_a_rule_or_a_definition_runs_the_same_term_search(self):
         text = flat((ADR_DIR / "components-and-setup.md").read_text(encoding="utf-8"))
-        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding or its fix touches.**", 1)[1].split(" - **One implementer", 1)[0]
+        bullet = text.split("- **The implementer checks its own fixes on a fix round, and edits only the docs a finding names or its fix made false.**", 1)[1].split(" - **One implementer", 1)[0]
         self.assertIn("gives it to the re-check.", bullet)
         self.assertIn("A ticket that changes a rule or a definition runs the same term search. **Why:**", bullet)
         self.assertIn(
@@ -1611,6 +1750,7 @@ class TheImplementerChecksItsFixes(unittest.TestCase):
             "Every fix brief (steps 7 and 8, per-PR rounds) hands over each finding as its problem and failure scenario, "
             "suggested wording as a hint, and asks the implementer for its fix-round report, which the re-check reads, "
             "and limits the fixer's doc edits to sentences a finding names or its fix made false, "
+            "plus a CHANGELOG line when the fix changes what a consumer sees or does, which the re-check checks, "
             "in a *Fix briefs* bullet of ours",
         )
         self.assertIn("On #312 suggested wording pasted as the fix missed a second filing exception (#346).", cells[2])
@@ -1663,9 +1803,37 @@ SHOW_LEAD_IN = "Before the builder agrees new sentences for a rule, a skill or o
 CLAUSES_STEP = "every clause, in each section or elsewhere in the repo, that a new sentence contradicts or leaves stale"
 
 
-def boundary_check():
+BULLET = re.compile(r"^- (.+)$", re.MULTILINE)
+
+
+def boundary_section():
     text = (STANDARDS / "workflow.md").read_text(encoding="utf-8")
-    return flat(text.split(BOUNDARY_HEADING, 1)[1].split("\n## ", 1)[0])
+    if BOUNDARY_HEADING not in text:
+        raise AssertionError(f"workflow.md has no heading {BOUNDARY_HEADING!r}")
+    return text.split(BOUNDARY_HEADING, 1)[1].split("\n## ", 1)[0]
+
+
+def boundary_check():
+    return flat(boundary_section())
+
+
+def boundary_bullets():
+    return [flat(item).rstrip(";.") for item in BULLET.findall(boundary_section())]
+
+
+class TheCompendiumListsEveryAdaptedSkill(unittest.TestCase):
+    def test_the_copies_and_adapted_skills_entry_names_each_skill_that_has_an_adapted_page(self):
+        listed = compendium_section("components-and-setup.md", "The adapted skills are").split("each has a page", 1)[0]
+        pages = {path.stem for path in (ROOT / "docs/adapted").glob("*.md")} - {"README"}
+        self.assertEqual(set(re.findall(r"`([a-z-]+)`", listed)), pages)
+
+
+class ThisReposOwnCopies(unittest.TestCase):
+    def test_the_claude_folder_of_this_repo_matches_the_shipped_skills_agents_and_hooks(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = skills_sync.check(ROOT / ".claude/skills")
+        self.assertEqual(code, 0, out.getvalue())
 
 
 class SpecAgreedBoundaryCheck(unittest.TestCase):
@@ -1716,18 +1884,13 @@ class SpecAgreedBoundaryCheck(unittest.TestCase):
         )
         self.assertEqual(holders, ["skills/standards/workflow.md"])
 
-    def test_each_of_the_five_boundary_checks_is_still_written_in_workflow_md(self):
-        boundary = boundary_check()
-        for check in BOUNDARY_CHECKS:
-            with self.subTest(check=check):
-                self.assertIn(check, boundary)
+    def test_the_bullets_of_the_boundary_check_are_exactly_the_five_checks(self):
+        bullets = boundary_bullets()
+        self.assertEqual(len(bullets), len(BOUNDARY_CHECKS), bullets)
+        for bullet, check in zip(bullets, BOUNDARY_CHECKS):
+            self.assertTrue(bullet.startswith(check), bullet)
 
 
-RULE_REWORK_QUESTION = "whether any paragraph, or in code any function, is being reworked for the second time"
-RULE_STEP_BACK_STOP = (
-    "or a paragraph or function is being reworked again, the agent stops, leaves the pull request in draft "
-    "(or the ticket paused) and asks the builder, recommending one of those approaches"
-)
 SHAPING_PAGE = ADR_DIR / "shaping-a-build.md"
 SHIPPED_AGENTS_BULLET = (
     "**The shipped agents refuse a background `Bash` command.** Each declares, in its own frontmatter, a `PreToolUse` hook "
@@ -1746,12 +1909,6 @@ def compendium_section(page, heading):
 
 
 class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase):
-    def test_the_rule_block_and_its_shipped_copy_ask_about_a_function_reworked_and_leave_the_pull_request_in_draft_at_the_step_back_stop(self):
-        for path in (ADR_DIR / "how-standards-are-made.md", SKILLS / "standards/references/principles-from-use.md"):
-            page = flat(path.read_text(encoding="utf-8"))
-            self.assertIn(RULE_REWORK_QUESTION, page, path.name)
-            self.assertIn(RULE_STEP_BACK_STOP, page, path.name)
-
     def test_the_shaping_page_heads_the_check_boundary_check_spec_agreed_and_cites_all_three_issues(self):
         page = flat(SHAPING_PAGE.read_text(encoding="utf-8"))
         self.assertIn("## Boundary check: spec agreed Source: quality-gates#353, #380 and #379.", page)
@@ -1783,18 +1940,22 @@ class TheCompendiumNamesTheBoundaryCheckAndTheNoBackgroundHook(unittest.TestCase
         self.assertEqual(pages, ["components-and-setup.md", "how-standards-are-made.md", "how-standards-are-made.md", "shaping-a-build.md"])
 
 
-RESUME_REUSES_THE_BRANCH = "Create the integration branch; on a resume from step 0, reuse the one already made."
+RESUME_REUSES_THE_BRANCH = (
+    "Create the integration branch; on a resume from step 0, reuse the one already made and merge the current tip of main "
+    "into it (pause when the merge conflicts)."
+)
 RECUT_RUNS_THE_CHECK_AGAIN = (
     "then resumes from step 0 with the new tickets: the boundary check runs again on them, "
     "and the build waits for the builder's go again."
 )
 STEP_BACK_POINTER = (
-    "The `standards` skill's *stop and report when a loop runs on* principle adds the step-back check to these rounds."
+    "The `standards` skill's *stop and report when a loop runs on* principle adds the step-back check to these rounds; "
+    "when it says stop, let running subagents finish and start nothing that depends on the branch or ticket."
 )
 
 
 class ImplementSpecResumesFromStepZero(unittest.TestCase):
-    def test_step_3_reuses_the_integration_branch_when_the_build_resumes_from_step_0(self):
+    def test_step_3_reuses_the_integration_branch_and_merges_main_into_it_when_the_build_resumes_from_step_0(self):
         self.assertIn(RESUME_REUSES_THE_BRANCH, skill_text("implement-spec"))
 
     def test_a_re_cut_after_a_map_stop_runs_the_boundary_check_again_and_waits_for_the_builders_go_again(self):
@@ -1857,8 +2018,11 @@ class GlossaryNamesTheBoundaryCheckAndTheHooks(unittest.TestCase):
         self.assertEqual(terms[terms.index("Label guard") + 1], "No-background hook")
 
 
-SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAILED)'"
-SUMMARY_NOTE = "`unittest` prints its summary on stderr, after lines some tests print, so the result is grepped rather than tailed."
+SUITE_LINE = ".venv/bin/python -m unittest discover -s tests 2>&1 | grep -E '^(Ran|OK|FAIL|ERROR)'"
+SUMMARY_NOTE = (
+    "`unittest` prints its summary on stderr, after lines some tests print, so the result is grepped rather than tailed. "
+    "The exit code is grep's: read `OK` or `FAILED` in the output."
+)
 
 
 class ClaudeMdRunSectionShowsHowToReadTheSuiteResult(unittest.TestCase):
@@ -1879,7 +2043,7 @@ PAGE_NO_BACKGROUND_SCOPE = (
     "so the main session is not affected unless the session itself runs as one of these agents (`claude --agent implementer`). "
     "Claude Code runs an agent's frontmatter hooks only in a project whose folder is trusted; the stage guard, registered in "
     "`.claude/settings.json`, runs either way. It refuses a `Bash` call with `run_in_background: true` "
-    "(or the string `\"true\"` in any casing, which Claude Code reads as true),"
+    "(or the string `\"true\"` in any casing),"
 )
 PAGE_LABEL_GUARD = (
     "- The label guard is a hook in `.claude/hooks/`, registered in `.claude/settings.json`. "
@@ -2003,8 +2167,18 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         self.assertIn("step 9 waits until every `(real device)` criterion of such a ticket has the builder's pass", bullet)
 
     def test_a_real_device_criterion_awaiting_its_check_is_not_an_unmet_criterion_in_review(self):
-        self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet)", skill_text("implement-spec"))
+        self.assertIn("an unmet acceptance criterion (a `(real device)` criterion awaiting the builder's device check is not unmet, nor is one the builder dropped, as recorded on the ticket's issue)", skill_text("implement-spec"))
         self.assertIn("A `(real device)` criterion's verdict is *awaiting the device check* until the builder's pass is recorded as a comment on the ticket's issue, and again once a later comment records that the pass lapsed.", agent_page("reviewer.md"))
+
+    def test_both_summaries_say_a_criterion_that_needs_a_decision_goes_to_the_builder(self):
+        self.assertIn(
+            "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision",
+            compendium_section("shaping-a-build.md", "## Acceptance criteria and device checks"),
+        )
+        self.assertIn(
+            "sending an unmet one back once and asking the builder when it is still unmet or needs a decision",
+            flat((ROOT / "docs/adapted/implement-spec.md").read_text(encoding="utf-8")),
+        )
 
     def test_implement_spec_records_each_device_check_result_on_the_ticket_the_reviewer_reads(self):
         self.assertIn("Record each pass or failure the builder reports as a comment on the ticket's issue.", device_checks_bullet())
@@ -2027,7 +2201,7 @@ class CriteriaAreRealAndDeviceChecksComeEarly(unittest.TestCase):
         rules = compendium_section("shaping-a-build.md", "## Acceptance criteria and device checks")
         for rule in (
             "`/to-tickets` takes one that only invented input could meet to the builder as a question, and an `implementer` that still meets one leaves it unbuilt, builds the others and marks it *not met*.",
-            "sends an unmet one back once, and then asks the builder.",
+            "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision.",
             "**A criterion that is not met, is partly met or has no evidence holds the merge.**",
             "**A criterion only a real device shows is checked when its work merges.** It is tagged `(real device)`; it does not hold the merge once its code is complete",
             "the build is not done until the builder has passed it or, asked after review round 4, says merge.",

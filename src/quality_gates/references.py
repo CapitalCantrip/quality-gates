@@ -22,21 +22,25 @@ SECTION_SEPARATOR = " › "
 ANY_WHITESPACE = r"\s+"
 
 
-def refused(pattern, flags=0):
-    return re.compile(pattern.replace(" ", ANY_WHITESPACE), flags)
+def phrase(*words):
+    return ANY_WHITESPACE.join(words)
 
 
+DATE_WORDS = "(?:on|since|of|from|before|until|after)"
+BELOW_OR_ABOVE = "(?:below|above)"
 OUTSIDE_POINTERS = [
-    refused(r"\b(?:on|since|of|from|before|until|after) 20\d\d-\d\d-\d\d\b", re.IGNORECASE),
-    refused(r"\baddend(?:um|a)\b", re.IGNORECASE),
-    refused(r"(?<![\w`])#\d+"),
-    refused(r"\((?:see )?(?:below|above)\)|\bsee (?:below|above)\b|\bthe text (?:below|above)\b"),
-    refused(r"\b(?:see|under) Rejected\b"),
-    refused(r"\bADR-\d{3}\b"),
-    refused(r"\bGLOSSARY\.md\b|\bREADME\b|\bCHANGELOG\b|\bupstream\.json\b"),
-    refused(r"(?<![\w/.-])docs/"),
-    refused(r"\bthis (?:repo|ADR|note)\b"),
-    refused(r"\]\(#"),
+    re.compile(r"\b" + phrase(DATE_WORDS, r"20\d\d-\d\d-\d\d") + r"\b", re.IGNORECASE),
+    re.compile(r"\baddend(?:um|a)\b", re.IGNORECASE),
+    re.compile(r"(?<![\w`])#\d+"),
+    re.compile(r"\((?:" + phrase("see", "") + ")?" + BELOW_OR_ABOVE + r"\)"
+               r"|\b" + phrase("see", BELOW_OR_ABOVE) + r"\b"
+               r"|\b" + phrase("the", "text", BELOW_OR_ABOVE) + r"\b"),
+    re.compile(r"\b" + phrase("(?:see|under)", "Rejected") + r"\b"),
+    re.compile(r"\bADR-\d{3}\b"),
+    re.compile(r"\bGLOSSARY\.md\b|\bREADME\b|\bCHANGELOG\b|\bupstream\.json\b"),
+    re.compile(r"(?<![\w/.-])docs/"),
+    re.compile(r"\b" + phrase("this", "(?:repo|ADR|note)") + r"\b"),
+    re.compile(r"\]\(#"),
 ]
 
 Rule = namedtuple("Rule", "name adr section text where")
@@ -273,7 +277,7 @@ def build_parser():
     parser.add_argument("--adr-dir", type=Path, default=DEFAULT_ADR_DIR, help="default: docs/adr")
     parser.add_argument("--skills", type=Path, default=DEFAULT_SKILLS, help="default: src/quality_gates/skills")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its ADR")
+    mode.add_argument("--check", action="store_true", help="exit 1 if any reference file differs from its rule block")
     mode.add_argument("--check-text", type=Path, metavar="FILE",
                       help="exit 1 if FILE holds a word a tagged rule block refuses; needs no ADR or skills folder")
     return parser

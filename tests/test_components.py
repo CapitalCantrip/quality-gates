@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from doc_pages import SKILLS_PAGE, text_of  # noqa: E402
 from quality_gates import comment_debt  # noqa: E402
 from quality_gates import manifest  # noqa: E402
 from quality_gates import quality_check  # noqa: E402
@@ -19,7 +20,6 @@ SOURCES = manifest.load_sources()
 PYPROJECT = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 TESTS_WORKFLOW = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
 LIZARD_WORKFLOW = (ROOT / ".github/workflows/lizard.yml").read_text(encoding="utf-8")
-SKILLS_PAGE = (ROOT / "docs/skills.md").read_text(encoding="utf-8")
 
 HOOK_SECTION = "\n## 4. Hooks\n"
 UPSTREAM_LABELS = {"mattpocock/skills": "Pocock"}
@@ -108,7 +108,7 @@ def skill_md_is_adapted(skill):
 
 
 def skills_page_from_column():
-    skills_section = SKILLS_PAGE.split("\n## Skills\n", 1)[1].split("\n## ", 1)[0]
+    skills_section = text_of(SKILLS_PAGE).split("\n## Skills\n", 1)[1].split("\n## ", 1)[0]
     rows = re.findall(r"^\| `/?([\w-]+)` \| ([^|]+?) \|", skills_section, re.MULTILINE)
     return dict(rows), [name for name, _ in rows]
 

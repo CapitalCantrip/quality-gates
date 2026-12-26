@@ -78,8 +78,8 @@ Two principles come from use rather than from pstack.
   filed. After round 4, with a hard finding still
   open, the run stops, leaves the pull request in draft (or the ticket paused)
   and asks the builder to merge with the remaining findings filed and listed
-  in the pull request body, or to keep going, saying what the open findings risk and which it
-  recommends. When two review rounds in a row end with hard findings, a
+  in the pull request body, or to keep going, saying what the open findings
+  risk and which it recommends. When two review rounds in a row end with hard findings, a
   commit or not, the agent runs the step-back check in its round report: where
   each hard finding came from (the original change, a fix made in an earlier
   round, or a gap in the agreed spec); whether any paragraph, or in code any
@@ -89,8 +89,8 @@ Two principles come from use rather than from pstack.
   findings came from earlier fixes or a spec gap, or a paragraph or function is
   being reworked again, the agent stops, leaves the pull request in draft (or
   the ticket paused) and asks the builder, recommending one of those
-  approaches; otherwise it carries on without waiting. A commit does not reset that count, and the
-  round-4 stop still applies. `/retro` is the builder's to start after the
+  approaches; otherwise it carries on without waiting. A commit does not reset
+  that count, and the round-4 stop still applies. `/retro` is the builder's to start after the
   pull request, never a step in the loop.
   **Why:** on one build every hard finding in rounds 3 to 6 came from fixing an
   earlier judgement call, and rounds 5 to 7 cost about 4% of the weekly budget
@@ -115,8 +115,8 @@ Two principles come from use rather than from pstack.
   judgement calls, for the same reason: those fixes fed round 2's findings, and
   the wording work is done better in one fix-up session; reverting the whole
   fix round (it undoes good fixes with the bad one); a separate stop rule
-  for step 8 and for per-ticket review (one rule now covers both); sorting by the label
-  `code-review` gives, or by a list of hard labels with filing exceptions,
+  for step 8 and for per-ticket review (one rule now covers both); sorting by
+  the label `code-review` gives, or by a list of hard labels with filing exceptions,
   which grew an exception each round; blocking on every wording error (spends
   rounds on prose); letting skill and agent text through too (agents would run
   on a stale rule); asking the builder to run `/retro` at two hard rounds and
@@ -172,12 +172,25 @@ gate and leaves the file.
   it merges the base branch's tip. `/implement` checks its whole diff against
   the full file too, after the full test suite and before
   `/review-against-spec`, and skips the check when the project has no such
-  file. **Why:** #427 was built with `/implement`, which had no such step, and
+  file. The suite and the gates run a second time only when it fixed a broken
+  rule. **Why:** #427 was built with `/implement`, which had no such step, and
   its review rounds had 12 blocking findings. CLAUDE.md keeps what an author
   needs while working; a rule used only to judge a finished diff lives in
   `CODING_STANDARDS.md`, never in both. Outside sources join the baseline only
   by the promotion path.
   ([ADR-002 addendum 2026-11-30](archive/ADR-002-engineering-standards.md#addendum-2026-11-30-the-fix-order-and-the-review-checks-201-228-183-125-229))
+- **In the review rules, README means the README and the docs pages in the repo
+  it links,** compendium pages and ADRs aside. `implement-spec` *Review rounds*
+  says so for its kinds, and this repo's `CODING_STANDARDS.md` names its four
+  pages. **Why:** the exit codes and flags a review checks sit mostly on those
+  pages. **Turned down:** the file `README.md` alone, which leaves a wrong exit
+  code on a docs page unable to block. (quality-gates#405)
+- **A changed verdict is explained by a real run.** This repo's
+  `CODING_STANDARDS.md`, rule 16, covers a change to code that allows or
+  refuses something. **Why:** before round 2 of PR #434 a comparison showed
+  commands the stage guard newly allowed, and reading a sample of them missed
+  three real misses. **Turned down:** reading a sample of the changed verdicts.
+  (quality-gates#436)
 
 ## The escape log
 
@@ -187,10 +200,14 @@ Each project on a GitHub tracker has an `escaped` label and an issue template th
 happened, how it was found, the earliest point it could have been stopped (idea,
 spec, module map, ticket brief, build, review, gate) and which gate should have
 caught it (or "none could"); an agent files one when it fixes a problem a merged change introduced,
+unless review caught it before the merge and no release has had it,
 and never applies the builder's labels (`tolerated-growth`, `loosening`). The
 count by stage and by gate comes from `docs/agents/escape-log.md`, which the between-sprints
 retro step runs, and the ADR that changes a threshold or the order of the gates
-quotes it, even when it is zero.
+quotes it, even when it is zero. **Why the exception:** a problem review caught
+did not get past every gate, and until a release has it no consumer meets it.
+**Turned down:** filing #433's false blocks, which review found in PR #434
+before the merge. (quality-gates#445)
 ([ADR-002 addendum 2026-11-26](archive/ADR-002-engineering-standards.md#addendum-2026-11-26-the-escape-log-196))
 
 ## Asking the builder
@@ -243,7 +260,8 @@ them (quality-gates#455).
   rule says)
 - **A refused phrase is refused whatever whitespace splits it.**
   `qg-references` and `qg-references --check-text` read each space in a
-  refused phrase as any run of spaces, tabs or line breaks, and print the
+  refused phrase as any run of whitespace, a no-break space, a line separator
+  (U+2028) and a blank line between two paragraphs included, and print the
   phrase with single spaces; `--check-text` gives the line where the phrase
   starts, and `qg-references` the line where its rule block opens. **Why:** a
   refused phrase split across two lines passed both, so a sentence that passed
