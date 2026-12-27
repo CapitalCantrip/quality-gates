@@ -142,7 +142,7 @@ def read_json(path):
         raise BrokenFileError(f"{path}: not found") from error
     except OSError as error:
         raise BrokenFileError(CANNOT_BE_READ.format(path, error.strerror)) from error
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise BrokenFileError(f"{path}: not valid JSON: {error}") from error
 
 

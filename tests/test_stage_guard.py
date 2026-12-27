@@ -95,8 +95,10 @@ class NamedStagingIsAllowed(unittest.TestCase):
         for command in ["echo 'git add -A'", "grep -r 'git add .' docs", "ls -A", "git status -u"]:
             self.assertAllowed(command)
 
+    def test_input_that_is_not_json_is_refused(self):
+        self.assertEqual(stage_guard.main(io.StringIO("not json"), io.StringIO()), 2)
+
     def test_input_that_is_not_a_bash_call_is_allowed(self):
-        self.assertEqual(stage_guard.main(io.StringIO("not json"), io.StringIO()), 0)
         self.assertEqual(stage_guard.main(io.StringIO('{"tool_input": {}}'), io.StringIO()), 0)
         self.assertEqual(stage_guard.main(io.StringIO("[1]"), io.StringIO()), 0)
 

@@ -257,6 +257,13 @@ Source: [ADR-013](archive/ADR-013-shipped-agents.md#decision).
   background command, so it never reported (#304, #340). **Turned down:** a
   line in each agent file, which an agent can skip; a hook in
   `.claude/settings.json`, which would refuse the main session too.
+- **A hook that cannot read its input fails closed.** The stage guard, the
+  label guard and the no-background hook block the call with exit 2 when their
+  input is empty, is not valid JSON or is nested too deeply to read. They let
+  through valid JSON that is not a call they judge. **Why:** Claude Code runs
+  the command on any exit code but 2, so a call the hook could not read ran
+  unchecked. **Turned down:** raising Python's recursion limit to read deeper
+  input, since no real call nests that deeply. (quality-gates#460)
 - **`qg-skills --check` fails** on a shipped agent that is missing or differs,
   on one the release no longer ships, and on a project agent with a shipped
   name.

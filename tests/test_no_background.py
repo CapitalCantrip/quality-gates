@@ -59,9 +59,11 @@ class ABackgroundBashCallIsRefused(unittest.TestCase):
     def test_a_call_with_no_tool_input_is_allowed(self):
         self.assertEqual(verdict({"tool_name": "Bash"}), (0, ""))
 
-    def test_input_that_is_not_json_is_allowed(self):
-        self.assertEqual(verdict("not json"), (0, ""))
-        self.assertEqual(verdict(""), (0, ""))
+    def test_input_that_is_not_json_is_refused(self):
+        self.assertEqual(verdict("not json")[0], 2)
+        self.assertEqual(verdict("")[0], 2)
+
+    def test_json_that_is_not_a_call_is_allowed(self):
         self.assertEqual(verdict("[1, 2]"), (0, ""))
 
     def test_a_string_that_says_true_in_any_case_is_refused(self):

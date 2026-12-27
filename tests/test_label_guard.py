@@ -195,8 +195,11 @@ class OtherCommandsPass(Verdicts):
     def test_a_quoted_api_path_whose_substitution_holds_brackets_of_its_own_is_a_known_miss(self):
         self.assert_passes("gh api \"repos/o/r/issues/$(gh pr list -q 'map(.number)')/labels\" -f 'labels[]=loosening'")
 
+    def test_input_that_is_not_json_is_refused(self):
+        self.assertEqual(label_guard.main(io.StringIO("not json"), io.StringIO()), 2)
+
     def test_input_that_is_not_a_bash_call_passes(self):
-        for text in ("not json", '{"tool_input": {}}', "[1]"):
+        for text in ('{"tool_input": {}}', "[1]"):
             with self.subTest(text):
                 self.assertEqual(label_guard.main(io.StringIO(text), io.StringIO()), 0)
 

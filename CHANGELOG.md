@@ -15,7 +15,7 @@
 - **Each stop in a review loop ends with its own question (#401).** After an hour without a commit, the agent asks whether to continue. After review round 4 it asks whether to merge or keep going, and after a step-back check it asks which approach to take. When the step-back check says stop, `/implement-spec` lets running subagents finish and starts nothing that depends on the branch or ticket.
 - **A resumed `/implement-spec` build merges the current tip of main into its integration branch (#401).** It pauses when the merge conflicts.
 - **The triage labels template names its example issue as `quality-gates#278` (#401).** So it cannot be read as an issue of your own project.
-- **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is not checked yet.
+- **Correction to the 0.18.0 entry on `qg-references --check-text` (#402).** It also refuses `(see above)` and `the text below` when whitespace splits them. That whitespace can be a no-break space, a line separator (U+2028) or a blank line between two paragraphs. A phrase split by a blockquote marker or a zero-width space is a known miss.
 - **In the review rules, README covers the docs pages it links (#405).** A changed sentence on such a page blocks a merge when it is wrong about an exit code, whether files get written, message text or the pin steps, as it does in the README itself.
 - **On a fix round, the `implementer` writes the CHANGELOG line itself (#413).** It does so only when the fix changes what a consumer sees or does. Its term search marks a stale sentence outside the fix's scope *proposed*, for the orchestrator to file.
 - **`qg-skills` and `qg-agent-docs` name the project file and the right remedy when a run fails (#428).** The first four below exit 2; `qg status` exits 0.
@@ -35,6 +35,9 @@
   ```
   quality-gates.json: missing field 'format_version'; quality-gates.json and comment-debt.json are the same file; delete both and restore both from the last commit where they were separate files
   ```
+- **A hook that cannot read its input blocks the call (#460).** The stage guard, the label guard and the no-background hook exit 2 when their input is empty, is not valid JSON or is nested too deeply to read. The line ends `Run the same command again; if it is blocked again, tell the builder.`
+- **`qg setup --go` says what to do when a write fails partway (#460).** It exits 2 and prints `qg setup: <file>: <reason>. Some files may already be written; restore <file> from git, or delete it if it is new, then rerun the same command.` When the file is a link, it names the file the link leads to.
+- **A `quality-gates.json` nested too deeply to read is reported as not valid JSON (#460).** `qg setup`, `qg setup --go`, `qg status` and `qg-agent-docs` exit 3. `comment-debt`, `cc-check`, `crap` and `qg tolerated` exit 2.
 
 ## 0.20.0 — 2026-12-25
 
