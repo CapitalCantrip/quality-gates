@@ -58,6 +58,8 @@ READERS = {
 def names_json(node):
     if isinstance(node, ast.ImportFrom):
         return node.module == "json"
+    if isinstance(node, ast.Import):
+        return any(name.name == "json" and name.asname for name in node.names)
     return (isinstance(node, ast.Attribute) and node.attr in PARSERS
             and isinstance(node.value, ast.Name) and node.value.id == "json")
 
@@ -97,6 +99,11 @@ class EveryPlaceThePackageReadsJson(InAFolderOfItsOwn):
     def test_a_reader_that_imports_the_parser_by_name_is_found_too(self):
         source = ast.parse("def f(t):\n    from json import loads\n    return loads(t)\ndef g(t):\n    return json.loads(t)\n")
         self.assertEqual(places_that_read_json(source, "x.py"), {"x.py::f", "x.py::g"})
+
+    def test_a_reader_that_imports_json_under_another_name_is_found_too(self):
+        source = ast.parse("def f(t):\n    import json as j\n    return j.loads(t)\n")
+        self.assertEqual(places_that_read_json(source, "x.py"), {"x.py::f"})
+        self.assertEqual(places_that_read_json(ast.parse("import json as j\n"), "x.py"), {"x.py::<module>"})
 
 
 READ_BY = {**SETUP_READERS, **CHOICE_READERS, "qg tolerated": (qg.main, ["tolerated", "--against", "HEAD"], 2)}
@@ -154,29 +161,37 @@ GUARDS = {
     "no_background": ("the no-background hook", {"command": "sleep 5", "run_in_background": True},
                       "run it in the foreground with a longer timeout; "),
 }
-NOT_READABLE = {"nested too deeply": TOO_DEEP.encode(), "an open brace": b"{", "text": b"not json", "empty": b"",
-                "bytes that are not UTF-8": b'{"tool_input": "caf\xe9"}'}
+NOT_READABLE = {"nested too deeply": TOO_DEEP.encode(), "an open brace": b"{", "text": b"not json", "empty": b""}
+NOT_UTF_8 = b'{"tool_input": "caf\xe9"}'
+STRICT = {"PYTHONIOENCODING": "utf-8:strict"}
 NOT_A_CALL = (b"[]", b"[1]", b'{"tool_input": {}}', b'{"tool_input": []}', b'{"tool_input": null}', b"null")
 CANNOT_READ = "Blocked by {}: it cannot read its input ("
 RUN_IT_AGAIN = "). Run the same command again; if it is blocked again, tell the builder.\n"
 
 
 class AHookScriptGivenThisOnItsStandardInput(InAFolderOfItsOwn):
-    def said_by(self, name, given):
-        environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8:strict"}
+    def said_by(self, name, given, **settings):
+        environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **settings}
         done = subprocess.run([sys.executable, str(HOOKS / f"{name}.py")], input=given, capture_output=True,
                               cwd=self.root, env=environment, timeout=SECONDS_FOR_A_HOOK)
         self.assertEqual(done.stdout, b"")
         return done.returncode, done.stderr.decode("utf-8")
 
+    def assert_cannot_read(self, shown, code, said):
+        self.assertEqual((code, said.count("\n")), (2, 1), said)
+        self.assertTrue(said.startswith(CANNOT_READ.format(shown)), said)
+        self.assertTrue(said.endswith(RUN_IT_AGAIN), said)
+
     def test_blocks_the_call_in_one_line_when_it_cannot_read_it(self):
         for name, (shown, _, _) in GUARDS.items():
             for form, given in NOT_READABLE.items():
                 with self.subTest(name, form=form):
-                    code, said = self.said_by(name, given)
-                    self.assertEqual((code, said.count("\n")), (2, 1), said)
-                    self.assertTrue(said.startswith(CANNOT_READ.format(shown)), said)
-                    self.assertTrue(said.endswith(RUN_IT_AGAIN), said)
+                    self.assert_cannot_read(shown, *self.said_by(name, given))
+
+    def test_blocks_bytes_that_are_not_utf_8_when_python_reads_its_input_strictly(self):
+        for name, (shown, _, _) in GUARDS.items():
+            with self.subTest(name):
+                self.assert_cannot_read(shown, *self.said_by(name, NOT_UTF_8, **STRICT))
 
     def test_lets_valid_json_through_that_is_not_a_call_it_judges(self):
         for name in GUARDS:
