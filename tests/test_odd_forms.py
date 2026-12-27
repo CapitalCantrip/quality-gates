@@ -805,14 +805,17 @@ class QgSetupOddForms(OddFormCase):
                 self.assert_the_choice_file_ends_it(SETUP)
 
 
+def git_in(root, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+
+
 class ASetupWriteThatFailsPartway(OddFormCase):
     CUT_IN_THE_FIRST_FILE, CUT_IN_THE_LAST_FILE = 5, 60
     CHOOSE = ("--go", "--choose", "no-comments")
     CHOOSE_RUST = ("--go", "--choose", "no-comments-rust")
 
     def git(self, *args):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.repo, check=True,
-                       capture_output=True)
+        git_in(self.repo, *args)
 
     def a_project_with_no_setup_files(self):
         self.fresh()

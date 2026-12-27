@@ -432,14 +432,15 @@ line, like any other tool error.
     files may already be written. So does a shipped skill's folder with an
     access list that denies delete.
   - A hook hard-linked to another file is written through to that file.
-  - A hook another user owns that you can write to is not checked yet. The
-    check needs a second user account.
+  - A hook another user owns that you can write to is not checked yet. Testing
+    it needs a second user account.
   - With two links into one locked folder, `qg-skills --check` names only the
     first. Fix that one and rerun it to see the next.
 
   When a write fails partway, at a file size limit for example, `qg-skills` and
   `qg-agent-docs` exit 2, name the project file they were writing and say that
-  some files may already be written. Run from a folder that was deleted, with no
+  some files may already be written. The `qg setup` entry above says what
+  `qg setup --go` does then. Run from a folder that was deleted, with no
   `--dest` or a relative one, `qg-skills` exits 2 and says it cannot read the
   current folder. When
   `qg-agent-docs --root` names something that is not a folder, it exits 2, names

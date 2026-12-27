@@ -12,9 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from quality_gates import json_report, manifest, project_files, qg, ratchet, xccov
-from quality_gates.errors import ToolError
-from quality_gates.manifest import BrokenFileError
-from test_odd_forms import CHOICE, CHOICE_READERS, NO_COMPONENTS_YET, PREFIXES, SETUP_READERS
+from test_odd_forms import CHOICE, CHOICE_READERS, NO_COMPONENTS_YET, PREFIXES, SETUP_READERS, git_in
 
 PACKAGE = Path(project_files.__file__).resolve().parent
 HOOKS = PACKAGE / "hooks"
@@ -120,8 +118,7 @@ class AChoiceFileThatIsNotValidJson(InAFolderOfItsOwn):
         self.commit(NO_COMPONENTS_YET)
 
     def git(self, *args):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, check=True,
-                       capture_output=True)
+        git_in(self.root, *args)
 
     def commit(self, text):
         (self.root / CHOICE).write_text(text, encoding="utf-8")
