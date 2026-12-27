@@ -4,9 +4,10 @@ import sys
 
 sys.dont_write_bytecode = True
 
-from stage_guard import (BLOCK_EXIT, command_from, payload_from, segments, split_at, tokens,  # noqa: E402
-                         whole_then_parts)
+from stage_guard import (BLOCK_EXIT, UnreadableInput, command_from, payload_from, refused_unread,  # noqa: E402
+                         segments, split_at, tokens, whole_then_parts)
 
+GUARD = "the label guard"
 BUILDERS_LABELS = ("tolerated-growth", "loosening")
 CONTINUED_LINE = "\\\n"
 SEPARATORS_AND_BRACKETS = re.compile(r"[;&|()]+")
@@ -143,7 +144,11 @@ def shown(word):
 def main(stdin=None, stderr=None):
     stdin = stdin or sys.stdin
     stderr = stderr or sys.stderr
-    refused = refused_call(command_from(payload_from(stdin.read())))
+    try:
+        data = payload_from(stdin)
+    except UnreadableInput as error:
+        return refused_unread(GUARD, error, stderr)
+    refused = refused_call(command_from(data))
     if refused is None:
         return 0
     form, call, label = refused

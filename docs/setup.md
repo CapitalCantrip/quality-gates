@@ -385,6 +385,12 @@ line, like any other tool error.
   link that loops, a folder or a special file, cannot be read, is not UTF-8
   text or is not a valid baseline.
 
+  When a write by `qg setup --go` fails partway, at a file size limit for
+  example, it exits 2 and names the file that was cut off. When that file is a
+  link, it names the file the link leads to. Some files may already be written.
+  Restore the named file from git, or delete it if it is new, then rerun the
+  same command.
+
 - `qg-skills` copies from the installed package, not from GitHub, so the
   version you installed decides which skills a project gets. It writes
   `.claude/skills/` at the top of the git repo, or in the folder `--dest`
@@ -426,14 +432,15 @@ line, like any other tool error.
     files may already be written. So does a shipped skill's folder with an
     access list that denies delete.
   - A hook hard-linked to another file is written through to that file.
-  - A hook another user owns that you can write to is not checked yet
-    (quality-gates#460).
+  - A hook another user owns that you can write to is not checked yet. Testing
+    it needs a second user account.
   - With two links into one locked folder, `qg-skills --check` names only the
     first. Fix that one and rerun it to see the next.
 
   When a write fails partway, at a file size limit for example, `qg-skills` and
   `qg-agent-docs` exit 2, name the project file they were writing and say that
-  some files may already be written. Run from a folder that was deleted, with no
+  some files may already be written. The `qg setup` entry above says what
+  `qg setup --go` does then. Run from a folder that was deleted, with no
   `--dest` or a relative one, `qg-skills` exits 2 and says it cannot read the
   current folder. When
   `qg-agent-docs --root` names something that is not a folder, it exits 2, names
@@ -554,6 +561,11 @@ line, like any other tool error.
   `qg-skills` copies the script with the stage guard and the label guard, and
   `qg-skills --check` and `qg status` report it when missing or edited. Like
   every hook, it is overwritten while shipped and never removed.
+- The stage guard, the label guard and the no-background hook also refuse a call
+  when their input is empty, is not valid JSON or is nested too deeply to read.
+  They exit 2 with a line that says the hook cannot read its input and why. Run
+  the same command again; if it is blocked again, tell the builder. Valid JSON
+  that is not a call they judge, such as `[]`, goes through.
 - `/setup-standards` adopts the gates with a baseline each; to do it by hand,
   see `/no-comments` and [Adopting the ratchet](gates.md#adopting-the-ratchet).
 - This repo is also a Claude Code plugin, for use outside any one project. A

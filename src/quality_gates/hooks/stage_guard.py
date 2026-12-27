@@ -29,6 +29,13 @@ MESSAGE = (
     "by name: git add path/to/one path/to/two. "
     "If this is text inside a script, write it to a file with the Write tool."
 )
+UNREADABLE = ("Blocked by {}: it cannot read its input ({}). "
+              "Run the same command again; if it is blocked again, tell the builder.")
+GUARD = "the stage guard"
+
+
+class UnreadableInput(Exception):
+    pass
 
 
 def marked(match):
@@ -175,17 +182,23 @@ def blocked_segment(command, cwd=""):
     return None, directory
 
 
-def payload_from(text):
+def payload_from(stdin):
     try:
-        data = json.loads(text)
-    except ValueError:
-        return {}
+        data = json.loads(stdin.read())
+    except (ValueError, RecursionError) as error:
+        raise UnreadableInput(str(error)) from error
     return data if isinstance(data, dict) else {}
 
 
 def command_from(data):
-    command = data.get("tool_input", {}).get("command")
+    tool_input = data.get("tool_input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
     return command if isinstance(command, str) else ""
+
+
+def refused_unread(guard, error, stderr):
+    print(UNREADABLE.format(guard, error), file=stderr)
+    return BLOCK_EXIT
 
 
 def git_status(cwd):
@@ -223,7 +236,10 @@ def changed_listing(segment, files):
 def main(stdin=None, stderr=None, status=git_status):
     stdin = stdin or sys.stdin
     stderr = stderr or sys.stderr
-    data = payload_from(stdin.read())
+    try:
+        data = payload_from(stdin)
+    except UnreadableInput as error:
+        return refused_unread(GUARD, error, stderr)
     segment, directory = blocked_segment(command_from(data), data.get("cwd") or os.getcwd())
     if segment is None:
         return 0

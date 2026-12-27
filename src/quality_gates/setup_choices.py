@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -28,6 +29,8 @@ OFFER_CHOICES = ("To accept {0}: record its comments as debt with `qg setup --go
                  "or clean first: pay down a scope you pick (the no-comments skill's Clean first), "
                  "then choose it to record the rest.")
 ANSWER_OFFERS = "Not yet answered: {}. Answer each with `qg setup --go --choose <id>` or `--decline <id>`."
+WRITE_FAILED = ("{0}: {1}. Some files may already be written; restore {0} from git, or delete it if it is new, "
+                "then rerun the same command.")
 
 
 class Refused(Exception):
@@ -290,12 +293,19 @@ def safe_changes(root, proposal, writes):
     return changes
 
 
+def written_changes(root, changes):
+    try:
+        return project_files.apply_planned(root, changes)
+    except OSError as error:
+        raise ToolError(WRITE_FAILED.format(os.path.realpath(error.filename), project_files.reason_of(error))) from error
+
+
 def run(args, project, manifest):
     proposal = propose(project, manifest, args)
     notes = project_files.tolerated_step_notes(project.root)
     changes = safe_changes(project.root, proposal, writes=args.go)
     planned = [(change, project_files.planned_state(project.root, change)) for change in changes]
-    written = project_files.apply_planned(project.root, changes) if args.go else []
+    written = written_changes(project.root, changes) if args.go else []
     if args.json:
         print(json.dumps({**report_of(proposal, planned), "notes": notes}, indent=2))
     else:

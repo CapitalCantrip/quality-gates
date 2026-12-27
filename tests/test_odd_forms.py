@@ -2,6 +2,7 @@ import contextlib
 import errno
 import io
 import itertools
+import json
 import os
 import resource
 import shutil
@@ -802,6 +803,88 @@ class QgSetupOddForms(OddFormCase):
                 self.installed(SETUP)
                 (self.repo / CHOICE).write_text(text, encoding="utf-8")
                 self.assert_the_choice_file_ends_it(SETUP)
+
+
+def git_in(root, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=root, check=True, capture_output=True)
+
+
+class ASetupWriteThatFailsPartway(OddFormCase):
+    CUT_IN_THE_FIRST_FILE, CUT_IN_THE_LAST_FILE = 5, 60
+    CHOOSE = ("--go", "--choose", "no-comments")
+    CHOOSE_RUST = ("--go", "--choose", "no-comments-rust")
+
+    def git(self, *args):
+        git_in(self.repo, *args)
+
+    def a_project_with_no_setup_files(self):
+        self.fresh()
+        self.git("init", "-q")
+        (self.repo / "app.py").write_text("x = 1\n# why\n", encoding="utf-8")
+
+    def a_project_with_every_setup_file_committed(self):
+        self.a_project_with_no_setup_files()
+        self.assertEqual(self.run_command(SETUP, *self.CHOOSE)[0], 0)
+        (self.repo / "main.rs").write_text("// why\nfn main() {}\n", encoding="utf-8")
+        self.git("add", "app.py", "main.rs", *SETUP_FILES)
+        self.git("commit", "-q", "-m", "setup")
+
+    def assert_cut_off(self, name, size, flags):
+        cut = self.repo / name
+        with files_no_larger_than(size):
+            code, out, err = self.run_command(SETUP, *flags)
+        self.assertEqual((code, out), (2, ""))
+        self.assertEqual(err, f"qg setup: {cut}: File too large. Some files may already be written; restore {cut} from "
+                              "git, or delete it if it is new, then rerun the same command.\n")
+        self.assertEqual(cut.stat().st_size, size)
+
+    def assert_the_same_command_now_leaves_every_file_whole(self, flags, debt):
+        code, _, err = self.run_command(SETUP, *flags)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(json.loads((self.repo / COMMENT_DEBT).read_text(encoding="utf-8")), debt)
+        self.assertEqual(json.loads((self.repo / SILENCERS).read_text(encoding="utf-8")), {})
+        self.assertIn(flags[-1], project_files.read_choice(self.repo).chosen)
+
+    def test_in_a_new_first_file_names_it_and_deleting_it_then_rerunning_repairs_the_project(self):
+        self.a_project_with_no_setup_files()
+        self.assert_cut_off(COMMENT_DEBT, self.CUT_IN_THE_FIRST_FILE, self.CHOOSE)
+        self.assertFalse((self.repo / CHOICE).exists())
+        (self.repo / COMMENT_DEBT).unlink()
+        self.assert_the_same_command_now_leaves_every_file_whole(self.CHOOSE, {"app.py": 1})
+
+    def test_in_a_committed_first_file_leaves_the_others_and_restoring_it_then_rerunning_repairs_the_project(self):
+        self.a_project_with_every_setup_file_committed()
+        others = [(self.repo / name).read_bytes() for name in (SILENCERS, CHOICE)]
+        self.assert_cut_off(COMMENT_DEBT, self.CUT_IN_THE_FIRST_FILE, self.CHOOSE_RUST)
+        self.assertEqual([(self.repo / name).read_bytes() for name in (SILENCERS, CHOICE)], others)
+        self.git("restore", COMMENT_DEBT)
+        self.assert_the_same_command_now_leaves_every_file_whole(self.CHOOSE_RUST, {"app.py": 1, "main.rs": 1})
+
+    def test_in_a_new_choice_file_leaves_the_baselines_whole_and_deleting_it_then_rerunning_repairs_the_project(self):
+        self.a_project_with_no_setup_files()
+        self.assert_cut_off(CHOICE, self.CUT_IN_THE_LAST_FILE, self.CHOOSE)
+        self.assertEqual(json.loads((self.repo / COMMENT_DEBT).read_text(encoding="utf-8")), {"app.py": 1})
+        self.assertEqual(json.loads((self.repo / SILENCERS).read_text(encoding="utf-8")), {})
+        (self.repo / CHOICE).unlink()
+        self.assert_the_same_command_now_leaves_every_file_whole(self.CHOOSE, {"app.py": 1})
+
+    def test_in_a_committed_choice_file_is_repaired_by_restoring_it_then_rerunning(self):
+        self.a_project_with_every_setup_file_committed()
+        self.assert_cut_off(CHOICE, self.CUT_IN_THE_LAST_FILE, self.CHOOSE_RUST)
+        self.git("restore", CHOICE)
+        self.assert_the_same_command_now_leaves_every_file_whole(self.CHOOSE_RUST, {"app.py": 1, "main.rs": 1})
+
+    def test_through_a_link_names_the_file_it_leads_to_and_restoring_that_one_repairs_the_project(self):
+        self.a_project_with_every_setup_file_committed()
+        (self.repo / "kept").mkdir()
+        (self.repo / COMMENT_DEBT).rename(self.repo / "kept" / "debt.json")
+        (self.repo / COMMENT_DEBT).symlink_to("kept/debt.json")
+        self.git("add", COMMENT_DEBT, "kept/debt.json")
+        self.git("commit", "-q", "-m", "linked")
+        self.assert_cut_off("kept/debt.json", self.CUT_IN_THE_FIRST_FILE, self.CHOOSE_RUST)
+        self.git("restore", "kept/debt.json")
+        self.assert_the_same_command_now_leaves_every_file_whole(self.CHOOSE_RUST, {"app.py": 1, "main.rs": 1})
+        self.assertTrue((self.repo / COMMENT_DEBT).is_symlink())
 
 
 class QgSkillsOddForms(OddFormCase):
