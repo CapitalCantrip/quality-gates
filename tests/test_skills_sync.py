@@ -426,7 +426,7 @@ class SkillsSync(unittest.TestCase):
                                  "implement", "implement-spec", "improve-codebase-architecture", "module-map",
                                  "no-comments", "pr", "prototype", "research", "retro", "review-against-spec",
                                  "setup-matt-pocock-skills", "setup-standards", "standards", "tdd",
-                                 "to-spec", "to-tickets", "triage", "wait-what", "wayfinder", "wizard",
+                                 "to-spec", "to-tickets", "triage", "unslop", "wait-what", "wayfinder", "wizard",
                                  "writing-for-agents"])
 
     def test_every_skill_copied_from_matt_pocock_carries_his_licence(self):

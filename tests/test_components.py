@@ -22,10 +22,10 @@ TESTS_WORKFLOW = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-
 LIZARD_WORKFLOW = (ROOT / ".github/workflows/lizard.yml").read_text(encoding="utf-8")
 
 HOOK_SECTION = "\n## 4. Hooks\n"
-UPSTREAM_LABELS = {"mattpocock/skills": "Pocock"}
+UPSTREAM_LABELS = {"mattpocock/skills": "Pocock", "cursor/plugins": "pstack"}
 SKILLS_PREFIX = "src/quality_gates/skills/"
 EXPLAINER_GAPS = frozenset({"core", "complexity-python", "complexity-typescript",
-                            "complexity-swift", "complexity-rust", "design-helpers", "session-helpers"})
+                            "complexity-swift", "complexity-rust", "session-helpers"})
 
 
 def admissions_of(kind):
@@ -105,6 +105,10 @@ def upstream_repos_by_skill():
 def skill_md_is_adapted(skill):
     local = f"{SKILLS_PREFIX}{skill}/SKILL.md"
     return any(local in source.files.values() and source.kind == "adapted" for source in SOURCES)
+
+
+def expected_origin(component, ours, leaders):
+    return ours if component.core or ours in leaders else next(iter(leaders))
 
 
 def skills_page_from_column():
@@ -217,14 +221,14 @@ class ComponentManifest(unittest.TestCase):
     def test_only_the_core_component_is_core(self):
         self.assertEqual([c.id for c in MANIFEST.components if c.core], ["core"])
 
-    def test_a_component_has_the_origin_most_of_its_parts_have_and_on_a_tie_it_is_ours(self):
+    def test_the_core_is_ours_and_another_component_has_the_origin_most_of_its_parts_have(self):
         ours = ("ours", None)
         for component in MANIFEST.components:
             counts = Counter((o.type, o.name) for o in (origin_of(component, p) for p in component.parts))
             top_count = max(counts.values())
             leaders = {origin for origin, count in counts.items() if count == top_count}
             self.assertTrue(ours in leaders or len(leaders) == 1, component.id)
-            expected = ours if ours in leaders else next(iter(leaders))
+            expected = expected_origin(component, ours, leaders)
             self.assertEqual((component.origin.type, component.origin.name), expected, component.id)
 
 
@@ -352,6 +356,16 @@ class ComponentManifestAgreesWithTheSkillsPage(unittest.TestCase):
     def test_the_skills_page_lists_every_shipped_skill_once(self):
         _, names = skills_page_from_column()
         self.assertEqual(sorted(names), shipped_skills())
+
+
+class HelperSkillsInTheCore(unittest.TestCase):
+    def test_every_design_and_session_helper_is_core_except_wizard(self):
+        by_id = {component.id: [part.id for part in component.parts] for component in MANIFEST.components}
+        helpers = {"codebase-design", "improve-codebase-architecture", "domain-modeling", "handoff", "retro",
+                   "triage", "writing-for-agents", "grill-me", "wait-what"}
+        self.assertEqual(helpers - set(by_id["core"]), set())
+        self.assertNotIn("design-helpers", by_id)
+        self.assertEqual(by_id["session-helpers"], ["wizard"])
 
 
 class ComponentExplainers(unittest.TestCase):

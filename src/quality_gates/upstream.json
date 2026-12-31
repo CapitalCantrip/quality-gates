@@ -100,6 +100,7 @@
         "pstack/skills/principle-fix-root-causes/SKILL.md": "src/quality_gates/skills/standards/principles/fix-root-causes.md",
         "pstack/skills/principle-guard-the-context-window/SKILL.md": "src/quality_gates/skills/standards/principles/guard-the-context-window.md",
         "pstack/skills/principle-sequence-verifiable-units/SKILL.md": "src/quality_gates/skills/standards/principles/sequence-verifiable-units.md",
+        "pstack/skills/unslop/SKILL.md": "src/quality_gates/skills/unslop/SKILL.md",
         "pstack/LICENSE": "src/quality_gates/skills/standards/LICENSE-pstack"
       }
     }

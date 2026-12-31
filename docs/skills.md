@@ -66,7 +66,8 @@ The skills ship inside the Python package, so the pinned install carries the
 matching ones, and `qg-skills` copies them into a project. In the *From*
 column, **ours** was written here, **Pocock** is a word-for-word copy of Matt
 Pocock's skill, and **Pocock, changed** is an adapted skill: ours, started from
-his, with how it differs and why in [docs/adapted/](adapted/README.md).
+his, with how it differs and why in [docs/adapted/](adapted/README.md). **pstack,
+changed** is adapted from Lauren Tan's pstack in the same way.
 
 **Set up and standards**
 
@@ -120,6 +121,7 @@ his, with how it differs and why in [docs/adapted/](adapted/README.md).
 | `/pr` | Pocock | Writes a pull request description |
 | `/triage` | Pocock, changed | Sorts issues and labels them ready for an agent or a person |
 | `/retro` | Pocock, changed | Looks back on a session for what to change next time |
+| `unslop` | pstack, changed | Cuts AI tells from text people read, such as release notes and the README |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |
 | `/wait-what` | Pocock | Asks the agent to re-tell its last message plainly, in the glossary's words; you type it |

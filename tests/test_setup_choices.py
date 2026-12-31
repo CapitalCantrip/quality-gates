@@ -549,15 +549,15 @@ class RealRuns(unittest.TestCase):
         recorded = self.choice_bytes()
         self.qg_skills()
         offered = self.offered()
-        self.assertIn("design-helpers", offered)
+        self.assertIn("session-helpers", offered)
         before = self.qg("setup")
         self.assertIn("quality-gates.json: unchanged", before)
         self.assertNotIn("is up to date", before)
-        self.assertIn("design-helpers", before.splitlines()[-1])
+        self.assertIn("session-helpers", before.splitlines()[-1])
         self.qg("setup", "--go")
         self.assertEqual(self.choice_bytes(), recorded)
         shown = {c["id"]: c for c in json.loads(self.qg("status", "--json"))["components"]}
-        self.assertEqual((shown["design-helpers"]["status"], shown["design-helpers"]["install_status"]),
+        self.assertEqual((shown["session-helpers"]["status"], shown["session-helpers"]["install_status"]),
                          (status.NOT_OFFERED, status.INSTALLED))
         self.qg("setup", "--go", *[flag for name in offered for flag in ("--choose", name)])
         self.assertEqual(self.offered(), [])
@@ -566,7 +566,7 @@ class RealRuns(unittest.TestCase):
         self.assertNotIn("qg setup --go", again)
         self.assertTrue(set(offered) <= set(project_files.read_choice(self.repo).chosen))
         shown = {c["id"]: c["status"] for c in json.loads(self.qg("status", "--json"))["components"]}
-        self.assertEqual((shown["design-helpers"], shown["session-helpers"]), ("installed", "installed"))
+        self.assertEqual(shown["session-helpers"], "installed")
 
 if __name__ == "__main__":
     unittest.main()

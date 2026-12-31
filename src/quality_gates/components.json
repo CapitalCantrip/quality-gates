@@ -219,6 +219,89 @@
           }
         },
         {
+          "kind": "skill",
+          "id": "unslop",
+          "origin": {
+            "type": "upstream",
+            "name": "cursor/plugins",
+            "changed": true
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "codebase-design",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "improve-codebase-architecture",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "domain-modeling",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "handoff",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "retro",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills",
+            "changed": true
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "triage",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills",
+            "changed": true
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "writing-for-agents",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "grill-me",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
+          "kind": "skill",
+          "id": "wait-what",
+          "origin": {
+            "type": "upstream",
+            "name": "mattpocock/skills"
+          }
+        },
+        {
           "kind": "agent",
           "id": "implementer",
           "origin": {
@@ -705,34 +788,9 @@
       ]
     },
     {
-      "id": "design-helpers",
-      "name": "Design helpers",
-      "description": "Shared words for designing simple-to-use code, a search for code that resists change, and upkeep of the project's glossary and decisions.",
-      "core": false,
-      "languages": [],
-      "origin": {
-        "type": "upstream",
-        "name": "mattpocock/skills"
-      },
-      "parts": [
-        {
-          "kind": "skill",
-          "id": "codebase-design"
-        },
-        {
-          "kind": "skill",
-          "id": "improve-codebase-architecture"
-        },
-        {
-          "kind": "skill",
-          "id": "domain-modeling"
-        }
-      ]
-    },
-    {
       "id": "session-helpers",
       "name": "Session helpers",
-      "description": "Sorting issues, handing a session over, looking back on one, writing text an agent reads, asking to be grilled or re-told plainly, and walking a person through steps only they can do.",
+      "description": "Walking a person through steps only they can do.",
       "core": false,
       "languages": [],
       "origin": {
@@ -740,40 +798,6 @@
         "name": "mattpocock/skills"
       },
       "parts": [
-        {
-          "kind": "skill",
-          "id": "handoff"
-        },
-        {
-          "kind": "skill",
-          "id": "retro",
-          "origin": {
-            "type": "upstream",
-            "name": "mattpocock/skills",
-            "changed": true
-          }
-        },
-        {
-          "kind": "skill",
-          "id": "triage",
-          "origin": {
-            "type": "upstream",
-            "name": "mattpocock/skills",
-            "changed": true
-          }
-        },
-        {
-          "kind": "skill",
-          "id": "writing-for-agents"
-        },
-        {
-          "kind": "skill",
-          "id": "grill-me"
-        },
-        {
-          "kind": "skill",
-          "id": "wait-what"
-        },
         {
           "kind": "skill",
           "id": "wizard"

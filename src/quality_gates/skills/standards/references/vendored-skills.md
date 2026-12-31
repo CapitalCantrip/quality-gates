@@ -16,6 +16,9 @@ from `mattpocock/skills` at one pinned commit:
 Each of them, and `setup-standards`, which adapts his setup skill, carries his
 MIT notice as `LICENSE-mattpocock`.
 
+`qg-skills` also ships `unslop`, adapted from pstack, with its notice as
+`LICENSE-pstack`.
+
 **Each skill is a copy or an adapted skill.** A copy stays word for word and is
 replaced when upstream changes. An adapted skill is ours: it started from his
 skill and changes freely. Its upstream's later changes are reviewed for ideas

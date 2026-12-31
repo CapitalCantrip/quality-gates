@@ -2,9 +2,10 @@ import re
 import unittest
 
 from doc_pages import RELEASING, ROOT, text_of
+from quality_gates import skills_sync
 
-UNSLOP = ROOT / ".claude/skills/unslop"
 SHIPPED_SKILLS = ROOT / "src/quality_gates/skills"
+UNSLOP = SHIPPED_SKILLS / "unslop"
 COMPENDIUM_PAGE = ROOT / "docs/adr/how-standards-are-made.md"
 
 PASS_RULE = (
@@ -68,8 +69,8 @@ class WritingPasses(unittest.TestCase):
         self.assertIn("Lauren Tan, MIT; LICENSE-pstack", text_of(UNSLOP / "SKILL.md"))
         self.assertEqual(text_of(UNSLOP / "LICENSE-pstack"), text_of(SHIPPED_SKILLS / "standards/LICENSE-pstack"))
 
-    def test_no_consumer_receives_unslop(self):
-        self.assertFalse((SHIPPED_SKILLS / "unslop").exists())
+    def test_consumers_receive_unslop(self):
+        self.assertIn("unslop", skills_sync.skill_names(skills_sync.SHIPPED))
 
 
 if __name__ == "__main__":
