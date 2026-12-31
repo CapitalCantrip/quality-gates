@@ -108,7 +108,8 @@ file-level record `qg-upstream` reads.
   `"changed": true` when the copy is adapted), or `{"type": "dependency",
   "name": "<tool>"}`. A dependency's version is not repeated in its origin:
   loading fills `version` with `==` and the `minimum_version` its admission
-  records. A component's origin is the
+  records. The core component is `ours`, however
+  many of its parts come from elsewhere. Another component's origin is the
   one most of its parts have, and `ours` when `ours` ties with another; two
   upstream origins may not tie, and the manifest's own test fails a component
   where they do. A part with a different one carries its own. An

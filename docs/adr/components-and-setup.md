@@ -25,6 +25,10 @@ or admit an outside tool or skill.
   builder wants them in every project without choosing them. **Turned down:**
   keeping them optional, which offers a choice that changes nothing, since
   `qg-skills` copies every skill; making `wizard` core too.
+- **The core is ours, however many of its parts come from elsewhere.** **Why:**
+  the working method and its gates are this repo's, and a count of skills says
+  nothing about that. **Turned down:** naming the core after the origin most of
+  its parts have.
 
 ## Choosing components
 

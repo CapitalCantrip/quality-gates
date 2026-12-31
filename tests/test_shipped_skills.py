@@ -2063,7 +2063,8 @@ PAGE_AGENTS_PARAGRAPH = (
     "and end its turn waiting for it (details in the no-background hook bullet of [Setup details](setup.md#setup-details))."
 )
 PAGE_ORIGIN_RULE = (
-    "A component's origin is the one most of its parts have, and `ours` when `ours` ties with another; "
+    "The core component is `ours`, however many of its parts come from elsewhere. "
+    "Another component's origin is the one most of its parts have, and `ours` when `ours` ties with another; "
     "two upstream origins may not tie, and the manifest's own test fails a component where they do."
 )
 PAGE_WORKFLOW_PARAGRAPH = (

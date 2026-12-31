@@ -48,3 +48,4 @@ this file and no review checks against it.
 - 2026-12-28 · [Code structure](../code-structure.md#one-project-module) · a `qg setup --go` write that fails partway names the project file, or the file a link leads to · quality-gates#460
 - 2027-01-01 · [How standards are made](../how-standards-are-made.md#writing-for-agents) · `unslop` ships to every project; the rule about which text gets which pass stays this repo's own · quality-gates#455
 - 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the design and session helpers are core, except `wizard` · the builder
+- 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the core component is ours, however many of its parts come from elsewhere · the builder
