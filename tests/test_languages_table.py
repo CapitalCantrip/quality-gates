@@ -10,11 +10,11 @@ from quality_gates import languages_table
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / "docs" / "languages-by-gates.md"
 HEADER = "| Language | comment-debt | cc-check | crap | Components installed for it |"
-EVERY_LANGUAGE = "core, design-helpers, session-helpers"
-PYTHON_ROW = "| Python | scores | scores | scores | core, no-comments, complexity-python, crap, design-helpers, session-helpers |"
-SWIFT_ROW = "| Swift | scores | — | scores | core, no-comments-swift, complexity-swift, crap, design-helpers, session-helpers |"
-RUST_ROW = "| Rust | scores | — | — | core, no-comments-rust, complexity-rust, design-helpers, session-helpers |"
-SHELL_ROW = "| Shell | scores | — | — | core, no-comments-shell, design-helpers, session-helpers |"
+EVERY_LANGUAGE = "core, session-helpers"
+PYTHON_ROW = "| Python | scores | scores | scores | core, no-comments, complexity-python, crap, session-helpers |"
+SWIFT_ROW = "| Swift | scores | — | scores | core, no-comments-swift, complexity-swift, crap, session-helpers |"
+RUST_ROW = "| Rust | scores | — | — | core, no-comments-rust, complexity-rust, session-helpers |"
+SHELL_ROW = "| Shell | scores | — | — | core, no-comments-shell, session-helpers |"
 
 
 class Rendered(unittest.TestCase):

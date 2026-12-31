@@ -46,3 +46,5 @@ this file and no review checks against it.
 - 2026-12-26 · [Shaping a build](../shaping-a-build.md#acceptance-criteria-and-device-checks) · an unmet criterion that needs a decision goes to the builder without being sent back first, and one the builder dropped, as recorded on the ticket's issue, does not block in review · quality-gates#450
 - 2026-12-28 · [Components and setup](../components-and-setup.md#shipped-agents) · a hook that cannot read its input blocks the call, because Claude Code runs the command on any exit code but 2 · quality-gates#460
 - 2026-12-28 · [Code structure](../code-structure.md#one-project-module) · a `qg setup --go` write that fails partway names the project file, or the file a link leads to · quality-gates#460
+- 2027-01-01 · [How standards are made](../how-standards-are-made.md#writing-for-agents) · `unslop` ships to every project; the rule about which text gets which pass stays this repo's own · quality-gates#455
+- 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the design and session helpers are core, except `wizard` · the builder

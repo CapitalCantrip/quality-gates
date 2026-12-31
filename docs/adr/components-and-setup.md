@@ -21,6 +21,11 @@ or admit an outside tool or skill.
   comment gate then checks Python.
   ([ADR-005 addenda](archive/ADR-005-direction-idea-to-release.md#addendum-2026-11-01-qg-status-when-the-shipped-manifest-is-broken))
 
+- **The design and session helpers are core, except `wizard`.** **Why:** the
+  builder wants them in every project without choosing them. **Turned down:**
+  keeping them optional, which offers a choice that changes nothing, since
+  `qg-skills` copies every skill; making `wizard` core too.
+
 ## Choosing components
 
 Built in 0.13.0 unless marked otherwise. Source: [ADR-007](archive/ADR-007-component-install.md).
@@ -109,6 +114,9 @@ from `mattpocock/skills` at one pinned commit:
 Each of them, and `setup-standards`, which adapts his setup skill, carries his
 MIT notice as `LICENSE-mattpocock`.
 
+`qg-skills` also ships `unslop`, adapted from pstack, with its notice as
+`LICENSE-pstack`.
+
 **Each skill is a copy or an adapted skill.** A copy stays word for word and is
 replaced when upstream changes. An adapted skill is ours: it started from his
 skill and changes freely. Its upstream's later changes are reviewed for ideas
@@ -144,7 +152,8 @@ until they rerun `qg-skills`, so a stale copy cannot pass CI.
 - **Copies and adapted skills.** `src/quality_gates/upstream.json` records each
   upstream file under a `copy` or an `adapted` source. The adapted skills are
   `implement`, `implement-spec`, `tdd`, `review-against-spec`, `to-tickets`,
-  `triage`, `retro` and `setup-standards`, and the pstack principles in `standards`;
+  `triage`, `retro`, `setup-standards` and `unslop`, and the pstack principles in
+  `standards`;
   each has a page in [docs/adapted/](../adapted/README.md) naming the upstream
   commit it was last compared against, and `qg-upstream --compare <skill>`
   prints the diff from upstream's newest version to ours. `qg-upstream` reports copies under

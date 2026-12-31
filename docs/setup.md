@@ -177,7 +177,7 @@ line, like any other tool error.
   "format_version": 1,
   "languages": ["python", "shell"],
   "exclude": ["tests/fixtures/"],
-  "components": {"chosen": ["crap", "no-comments"], "declined": ["design-helpers"]},
+  "components": {"chosen": ["crap", "no-comments"], "declined": ["session-helpers"]},
   "commit_time_limit_seconds": 2,
   "settings": {"no-comments": {"exclude": ["gen/"], "conventions": ["rust-safety"]}}
 }

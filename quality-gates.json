@@ -11,7 +11,6 @@
     "chosen": [
       "complexity-python",
       "crap",
-      "design-helpers",
       "no-comments",
       "no-comments-shell",
       "session-helpers"

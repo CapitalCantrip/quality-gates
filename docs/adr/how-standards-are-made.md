@@ -242,12 +242,15 @@ its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-
 Which text gets which pass is rule 17 of
 [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md); a release note gets both
 before the tag, as [the releasing page](../releasing.md#releasing) says.
-`unslop` is this repo's own skill, and no consumer receives it. **Why:** two
-passes cut the 0.20.0 note from 1,210 words to 750, after its release
-(PR #453). **Turned down:** `unslop` on text only agents read, since it edits
-for people; a pass on each Unreleased line, since the release pass covers them;
-shipping the passes to every project now, before a few releases here have used
-them (quality-gates#455).
+`unslop` ships to every project with the other skills, and the rule about
+which text gets which pass stays this repo's own. **Why:** two passes cut the
+0.20.0 note from 1,210 words to 750, after its release (PR #453), and the
+builder wants the skill in their other projects. **Turned down:** `unslop` on
+text only agents read, since it edits for people; a pass on each Unreleased
+line, since the release pass covers them; `unslop` as a component a project can
+decline, since it changes nothing until it is used; shipping the pass rule now,
+since not every project has a `CODING_STANDARDS.md`, a CHANGELOG or releases
+(quality-gates#455).
 
 ## Where a rule lives
 
