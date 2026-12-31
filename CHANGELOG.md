@@ -1,11 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 — 2027-01-01
 
-**On bumping the pin,** run `qg-skills` and commit `.claude/`.
+**On bumping the pin,** do these in order.
+
+1. Reinstall with the new tag, using the install line in the README.
+2. Run `qg-skills` and commit `.claude/`.
 
 - **New skill: `unslop` (#455).** It cuts AI tells from text people read, such as release notes, the README and docs pages.
-- **More skills are core.** Every project now has `codebase-design`, `improve-codebase-architecture`, `domain-modeling`, `handoff`, `retro`, `triage`, `writing-for-agents`, `grill-me` and `wait-what` as core. The `design-helpers` component is gone, and `session-helpers` holds only `wizard`. A `quality-gates.json` that names `design-helpers` still works; `qg setup --go` removes the name.
+- **Nine skills are now core:** `codebase-design`, `improve-codebase-architecture`, `domain-modeling`, `handoff`, `retro`, `triage`, `writing-for-agents`, `grill-me` and `wait-what`. The `design-helpers` component is gone, and `session-helpers` holds only `wizard`. A `quality-gates.json` that names `design-helpers` still works, and `qg setup --go` removes the name.
 
 ## 0.21.0 — 2026-12-28
 
