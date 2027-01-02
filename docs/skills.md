@@ -120,7 +120,7 @@ changed** is adapted from Lauren Tan's pstack in the same way.
 | `domain-modeling` | Pocock | Keeps the project's glossary and ADRs |
 | `/pr` | Pocock | Writes a pull request description |
 | `/triage` | Pocock, changed | Sorts issues and labels them ready for an agent or a person |
-| `/retro` | Pocock, changed | Looks back on a session for what to change next time |
+| `/retro` | Pocock, changed | Looks back on a session for what to change next time, and files the escapes nobody filed |
 | `unslop` | pstack, changed | Cuts AI tells from text people read, such as release notes and the README |
 | `writing-for-agents` | Pocock | How to write skills, `CLAUDE.md` and other text an agent reads |
 | `/grill-me` | Pocock | Asks to be grilled on a plan; you type it, the agent never starts it |

@@ -210,6 +210,17 @@ did not get past every gate, and until a release has it no consumer meets it.
 before the merge. (quality-gates#445)
 ([ADR-002 addendum 2026-11-26](archive/ADR-002-engineering-standards.md#addendum-2026-11-26-the-escape-log-196))
 
+**`/retro` looks back for the escapes nobody filed, in every project.** It
+judges each bug fixed and each change undone since the last look-back, as *Look
+back at a retro* in the `standards` skill's *File an escape* page says. The
+project's issue tracker page keeps the way to list them and the date reached,
+in UTC. **Why:** an agent files an escape only when it remembers to, and a count
+with some missing looks the same as a complete one; GitHub's dates are UTC, so a
+local date could skip part of a day. **Turned down:** a workflow that opens a
+draft issue for each fixed bug, since it needs GitHub and someone still has to
+judge each draft; a local date with one extra day read, since the padding hides
+that two clocks are compared. (quality-gates#479)
+
 ## Asking the builder
 
 <!-- rule:asking-the-builder -->

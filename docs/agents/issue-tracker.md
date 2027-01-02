@@ -2,6 +2,8 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+Escape look-back: `bug` issues closed as completed, and reverts on `origin/main`; done to 2027-01-02
+
 ## In a cloud session
 
 In a Claude Code cloud session GitHub GraphQL is blocked, so `gh issue`, `gh pr` and `gh label` fail with `HTTP 403`. Use the GitHub MCP tools or `gh api` REST calls instead; a local session is unaffected.
