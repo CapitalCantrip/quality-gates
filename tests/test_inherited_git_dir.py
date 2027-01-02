@@ -136,9 +136,9 @@ class InheritedGitDirTest(Fixture):
     def test_a_commit_with_a_relative_git_work_tree_exported_finds_the_baselined_functions(self):
         for name in GATES:
             with self.subTest(name):
-                root = self.project()
-                done, exported = self.commit(root, gate(name), "--work-tree=.")
-                self.assertEqual(exported["GIT_WORK_TREE"], ".")
+                linked = self.linked_worktree(self.project())
+                done, exported = self.commit(linked, gate(name), "--work-tree=.")
+                self.assertEqual(("GIT_DIR" in exported, exported.get("GIT_WORK_TREE")), (True, "."))
                 self.assert_nothing_new(done)
 
     def detached_tree(self):
@@ -238,6 +238,22 @@ class InheritedGitDirTest(Fixture):
         nested.mkdir()
         git(nested, "init", "-q", ".")
         self.assertEqual(self.root_found(nested, root, GIT_DIR=str(root / ".git")), nested)
+
+    def test_a_subfolder_of_a_repository_nested_in_the_one_git_dir_names_finds_that_repository(self):
+        root = self.project()
+        nested = root / "nested"
+        (nested / "pkg").mkdir(parents=True)
+        git(nested, "init", "-q", ".")
+        found = self.root_found(nested / "pkg", nested / "pkg", GIT_DIR=str(root / ".git"))
+        self.assertEqual(found, nested)
+
+    def test_with_core_worktree_set_a_run_from_outside_the_tree_finds_that_tree(self):
+        root, git_dir = self.detached_tree()
+        git(root, f"--git-dir={git_dir}", "config", "core.worktree", str(root))
+        other = self.project()
+        for cwd in (self.folder(), other):
+            with self.subTest(cwd):
+                self.assertEqual(self.root_found(None, cwd, GIT_DIR=str(git_dir)), root)
 
 
 if __name__ == "__main__":

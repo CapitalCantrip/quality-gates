@@ -48,6 +48,7 @@ ASKING_LINE = (
 GIT_ROOT = ("git", "rev-parse", "--show-toplevel")
 GIT_DIR_OF = ("git", "rev-parse", "--absolute-git-dir")
 GIT_DIR_VARIABLE = "GIT_DIR"
+DOT_GIT = ".git"
 GIT_WORK_TREE_VARIABLE = "GIT_WORK_TREE"
 FILES_GIT_WOULD_COMMIT = ("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 COMMIT_OF = ("git", "rev-parse", "--verify", "--quiet")
@@ -1161,11 +1162,21 @@ def is_the_exported_repository(top):
     return one_file(found.stdout.strip(), os.environ[GIT_DIR_VARIABLE])
 
 
+def git_dir_is_a_checkouts_own():
+    return DOT_GIT in Path(os.path.abspath(os.environ[GIT_DIR_VARIABLE])).parts
+
+
+def holds_both(tree, start, discovered):
+    return is_within(tree, Path(start)) and (discovered is None or is_within(discovered, tree))
+
+
 def top_of_the_working_folder_holding(start, discovered):
-    inherited = shown_top(None)
-    if inherited is None or not is_within(inherited, Path(start or os.curdir)):
+    if discovered is not None and git_dir_is_a_checkouts_own():
         return None
-    return inherited if discovered is None or is_within(discovered, inherited) else None
+    inherited = shown_top(None)
+    if inherited is None or start is None:
+        return inherited
+    return inherited if holds_both(inherited, start, discovered) else None
 
 
 def top_of(start):
