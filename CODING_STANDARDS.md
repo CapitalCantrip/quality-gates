@@ -167,13 +167,31 @@ file.
     skill, an agent, `CLAUDE.md`, `CODING_STANDARDS.md`, the glossary or the
     compendium gets `writing-for-agents`. Text in the README or a docs page
     it links, compendium pages aside, gets `unslop`. Wording the builder is
-    asked to agree gets its pass first. A pass covers only the text the
-    branch adds or rewrites, and changes no fact, exit code, message a
-    command prints or sentence the builder agreed. A style point alone never
-    blocks a merge.
+    asked to agree gets its pass first. Apart from the whole-file review
+    below, a pass covers only the text the branch adds or rewrites, and
+    changes no fact, exit code, message a command prints or sentence the
+    builder agreed. A style point alone never blocks a merge.
+
+    **A change that adds to a skill, an agent, this file or a compendium page
+    also gets one `writing-for-agents` review of the whole file,** once per
+    pull request, after its last ticket and before its first review round,
+    and not again in fix rounds. The review asks:
+    - Does something already say this?
+    - Does the addition make anything else outdated or unnecessary?
+    - Should some of it move to a page read only when needed?
+
+    The pull request's Evidence section says what was removed or merged, or
+    why nothing was. The review cuts or merges a sentence the builder agreed
+    only when another sentence still says the same thing; any other change to
+    it goes to the builder. A clean-up of text the addition does not touch,
+    repeat or outdate is filed as its own issue. Word-for-word copies are
+    left alone: skills copied unchanged from upstream, generated
+    `references/` pages, and sentences a test holds the same in several
+    files.
+
     Reason: the 0.20.0 release note went out hard to read, and nothing in the
     process asked for a pass.
-    Source: #454 (2026-12-25).
+    Source: #454 (2026-12-25); #482 (2027-01-02).
 
 ## Tests
 

@@ -11,8 +11,23 @@ COMPENDIUM_PAGE = ROOT / "docs/adr/how-standards-are-made.md"
 PASS_RULE = (
     "17. **New prose gets the pass for its reader before review.** Text in a skill, an agent, `CLAUDE.md`, "
     "`CODING_STANDARDS.md`, the glossary or the compendium gets `writing-for-agents`. Text in the README or a docs page "
-    "it links, compendium pages aside, gets `unslop`. Wording the builder is asked to agree gets its pass first. A pass covers only the text the branch adds or rewrites, and changes no fact, exit code, "
+    "it links, compendium pages aside, gets `unslop`. Wording the builder is asked to agree gets its pass first. Apart from the "
+    "whole-file review below, a pass covers only the text the branch adds or rewrites, and changes no fact, exit code, "
     "message a command prints or sentence the builder agreed. A style point alone never blocks a merge."
+)
+WHOLE_FILE_RULE = (
+    "**A change that adds to a skill, an agent, this file or a compendium page also gets one `writing-for-agents` review "
+    "of the whole file,** once per pull request, after its last ticket and before its first review round, and not again "
+    "in fix rounds. The review asks: - Does something already say this? - Does the addition make anything else outdated "
+    "or unnecessary? - Should some of it move to a page read only when needed? The pull request's Evidence section says "
+    "what was removed or merged, or why nothing was. The review cuts or merges a sentence the builder agreed only when "
+    "another sentence still says the same thing; any other change to it goes to the builder. A clean-up of text the "
+    "addition does not touch, repeat or outdate is filed as its own issue. Word-for-word copies are left alone: skills "
+    "copied unchanged from upstream, generated `references/` pages, and sentences a test holds the same in several files."
+)
+WHOLE_FILE_RECORD = (
+    "A change that adds to a skill, an agent, `CODING_STANDARDS.md` or a compendium page also gets one "
+    "`writing-for-agents` review of the whole file, as rule 17 says."
 )
 RELEASE_PASS = (
     "Before you tag, read the version's CHANGELOG section as one text and give it a `writing-for-agents` pass, then an "
@@ -39,6 +54,13 @@ class WritingPasses(unittest.TestCase):
     def test_the_coding_standards_give_new_prose_the_pass_for_its_reader(self):
         self.assertIn(PASS_RULE, flat(ROOT / "CODING_STANDARDS.md"))
 
+    def test_rule_17_gives_a_file_a_change_adds_to_one_whole_file_review(self):
+        rule_17 = flat(ROOT / "CODING_STANDARDS.md").split(" 17. ", 1)[1].split(" ## Tests", 1)[0]
+        self.assertIn(WHOLE_FILE_RULE, rule_17)
+
+    def test_the_compendium_records_the_whole_file_review(self):
+        self.assertIn(WHOLE_FILE_RECORD, flat(COMPENDIUM_PAGE))
+
     def test_the_release_steps_give_the_changelog_section_both_passes_before_the_tag(self):
         page = flat(RELEASING)
         self.assertIn(RELEASE_PASS, page)
@@ -48,10 +70,6 @@ class WritingPasses(unittest.TestCase):
         page = flat(COMPENDIUM_PAGE)
         self.assertIn("Which text gets which pass is rule 17 of [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md)", page)
         self.assertIn("a release note gets both before the tag, as [the releasing page](../releasing.md#releasing) says", page)
-
-    def test_the_compendium_has_a_skill_checked_before_review(self):
-        page = flat(COMPENDIUM_PAGE)
-        self.assertIn("A new or changed skill is checked against that list before review.", page)
 
     def test_an_agent_can_start_unslop(self):
         header = text_of(UNSLOP / "SKILL.md").split("---")[1]

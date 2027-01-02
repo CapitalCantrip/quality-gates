@@ -49,3 +49,4 @@ this file and no review checks against it.
 - 2027-01-01 · [How standards are made](../how-standards-are-made.md#writing-for-agents) · `unslop` ships to every project; the rule about which text gets which pass stays this repo's own · quality-gates#455
 - 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the design and session helpers are core, except `wizard` · the builder
 - 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the core component is ours, however many of its parts come from elsewhere · the builder
+- 2027-01-02 · [How standards are made](../how-standards-are-made.md#writing-for-agents) · a change that adds to a skill, an agent or a standard gets one `writing-for-agents` review of the whole file before its first review round; this repo only · quality-gates#482
