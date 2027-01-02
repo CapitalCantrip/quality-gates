@@ -1,9 +1,11 @@
 import json
+import os
 import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from doc_pages import ROOT, text_of
 
@@ -67,9 +69,16 @@ class UndoneChanges(unittest.TestCase):
         self.assertEqual(len(self.repo.undone_changes()), 1)
 
     def test_a_revert_before_the_start_is_left_out(self):
-        self.repo.run("GIT_COMMITTER_DATE=2026-12-24T12:00:00 git revert --no-edit HEAD")
+        self.repo.run("GIT_COMMITTER_DATE=2026-12-24T12:00:00Z git revert --no-edit HEAD")
         self.assertEqual(len(self.repo.undone_changes("2026-12-24")), 1)
         self.assertEqual(self.repo.undone_changes(START), [])
+
+    def test_the_start_is_midnight_utc_whatever_the_computers_time_zone(self):
+        self.repo.run(f"GIT_COMMITTER_DATE={START}T00:30:00Z git revert --no-edit HEAD")
+        for zone in ("Pacific/Auckland", "America/Los_Angeles"):
+            with self.subTest(zone=zone), mock.patch.dict(os.environ, TZ=zone):
+                self.assertEqual(len(self.repo.undone_changes(START)), 1)
+                self.assertEqual(self.repo.undone_changes("2026-12-26"), [])
 
 
 @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
@@ -101,6 +110,12 @@ class LookBackWording(unittest.TestCase):
     def test_the_standards_index_names_the_retro_as_a_moment_to_read_the_page(self):
         index = " ".join(text_of(SKILLS / "standards/SKILL.md").split())
         self.assertIn("no release has had it; and at a retro, to look back for the ones nobody filed.", index)
+
+    def test_every_date_is_utc_and_the_checks_apply_at_every_look_back(self):
+        text = " ".join(look_back().split())
+        self.assertIn("1. Every date here is a UTC date. **Start** at the date on the `Escape look-back:` line", text)
+        self.assertIn("With no line, choose a way and try it. The checks below apply either way:", text)
+        self.assertIn("The date is today's (`date -u +%F`) when both lists were read;", text)
 
 
 if __name__ == "__main__":

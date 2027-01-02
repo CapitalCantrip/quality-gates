@@ -2,7 +2,7 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-Escape look-back: `bug` issues closed as completed, and reverts on `origin/main`; done to 2027-01-03
+Escape look-back: `bug` issues closed as completed, and reverts on `origin/main`; done to 2027-01-02
 
 ## In a cloud session
 

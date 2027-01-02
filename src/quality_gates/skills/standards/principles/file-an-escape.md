@@ -34,16 +34,16 @@ Source: quality-gates#196, quality-gates#479.
 Find the escapes nobody filed. Done when every bug fixed and every change undone
 since the last look-back has a verdict, or is reported as `cannot tell`.
 
-1. **Start** at the date on the `Escape look-back:` line of
-   `docs/agents/issue-tracker.md`. With no line, start at the last release, or
-   30 days back when there is none.
+1. Every date here is a UTC date. **Start** at the date on the
+   `Escape look-back:` line of `docs/agents/issue-tracker.md`. With no line,
+   start at the last release, or 30 days back when there is none.
 2. **List** the bugs fixed and the changes undone since then, the way that line
-   says. With no line, choose a way and try it:
+   says. With no line, choose a way and try it. The checks below apply either way:
    - **Undone changes, on any tracker:** `<branch>` is `origin/<default branch>`
      after a `git fetch`, or the local default branch when the project has no
      remote. In a shallow clone this list counts as not read.
      ```bash
-     git log <branch> --since=<date>T00:00:00 -E --grep='^Revert "|^This reverts commit' --format='%h %cs %s'
+     git log <branch> --since=<date>T00:00:00Z -E --grep='^Revert "|^This reverts commit' --format='%h %cs %s'
      ```
    - **Bugs on GitHub:** an empty list counts only when
      `gh api "repos/{owner}/{repo}/labels/bug"` finds the label.
@@ -60,6 +60,7 @@ since the last look-back has a verdict, or is reported as `cannot tell`.
    reason. A list the records cannot show is `cannot tell`, with what is missing;
    two lists read and empty are `none found`.
 5. **Record** `Escape look-back: <way>; done to <date>` on the tracker page. Later
-   retros keep the way. The date is today's when both lists were read; otherwise
-   keep the old date, or write the start date on a first look-back. With no tracker
-   page, put the line in the report for the builder to add.
+   retros keep the way. The date is today's (`date -u +%F`) when both lists were
+   read; otherwise keep the old date, or write the start date on a first
+   look-back. With no tracker page, put the line in the report for the builder to
+   add.
