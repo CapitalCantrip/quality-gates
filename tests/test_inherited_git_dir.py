@@ -255,6 +255,18 @@ class InheritedGitDirTest(Fixture):
             with self.subTest(cwd):
                 self.assertEqual(self.root_found(None, cwd, GIT_DIR=str(git_dir)), root)
 
+    def test_a_git_directory_named_dot_git_kept_elsewhere_does_not_hand_the_tree_to_an_outer_repository(self):
+        root, git_dir = self.detached_tree()
+        kept = self.folder() / ".git"
+        git_dir.rename(kept)
+        git(root.parent, "init", "-q", ".")
+        for configured in (False, True):
+            if configured:
+                git(root, f"--git-dir={kept}", "config", "core.worktree", str(root))
+            for start in (None, root / "pkg"):
+                with self.subTest(configured=configured, start=start):
+                    self.assertEqual(self.root_found(start, root, GIT_DIR=str(kept)), root)
+
 
 if __name__ == "__main__":
     unittest.main()

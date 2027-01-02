@@ -1162,8 +1162,9 @@ def is_the_exported_repository(top):
     return one_file(found.stdout.strip(), os.environ[GIT_DIR_VARIABLE])
 
 
-def git_dir_is_a_checkouts_own():
-    return DOT_GIT in Path(os.path.abspath(os.environ[GIT_DIR_VARIABLE])).parts
+def git_dir_belongs_to_a_checkout_around(start):
+    parts = Path(os.path.abspath(os.environ[GIT_DIR_VARIABLE])).parts
+    return DOT_GIT in parts and is_within(Path(*parts[:parts.index(DOT_GIT)]), Path(start or os.curdir))
 
 
 def holds_both(tree, start, discovered):
@@ -1171,7 +1172,7 @@ def holds_both(tree, start, discovered):
 
 
 def top_of_the_working_folder_holding(start, discovered):
-    if discovered is not None and git_dir_is_a_checkouts_own():
+    if discovered is not None and git_dir_belongs_to_a_checkout_around(start):
         return None
     inherited = shown_top(None)
     if inherited is None or start is None:
