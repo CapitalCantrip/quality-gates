@@ -216,10 +216,28 @@ class InheritedGitDirTest(Fixture):
         root = self.project()
         self.assertEqual(self.root_found(root / "pkg", root, GIT_DIR=str(root / ".git")), root)
 
-    def test_the_working_folders_tree_is_the_root_only_of_folders_inside_it(self):
+    def test_the_working_folders_tree_is_the_root_of_a_folder_inside_it(self):
         root, git_dir = self.detached_tree()
         self.assertEqual(self.root_found(root / "pkg", root, GIT_DIR=str(git_dir)), root)
+
+    def test_the_working_folders_tree_is_not_the_root_of_a_folder_outside_it(self):
+        root, git_dir = self.detached_tree()
         self.assertIsNone(self.root_found(self.folder(), root, GIT_DIR=str(git_dir)))
+
+    def test_a_tree_with_no_dot_git_inside_another_repository_keeps_its_own_root(self):
+        root, git_dir = self.detached_tree()
+        git(root.parent, "init", "-q", ".")
+        self.assertEqual(self.root_found(root / "pkg", root, GIT_DIR=str(git_dir)), root)
+        for name in GATES:
+            with self.subTest(name):
+                self.assert_nothing_new(run(gate(name), root, GIT_DIR=str(git_dir)))
+
+    def test_a_repository_nested_in_the_one_git_dir_names_keeps_its_own_root(self):
+        root = self.project()
+        nested = root / "nested"
+        nested.mkdir()
+        git(nested, "init", "-q", ".")
+        self.assertEqual(self.root_found(nested, root, GIT_DIR=str(root / ".git")), nested)
 
 
 if __name__ == "__main__":

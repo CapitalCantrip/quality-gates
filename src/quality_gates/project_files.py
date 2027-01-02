@@ -46,6 +46,7 @@ ASKING_LINE = (
     "would notice, and a recommendation with its reason (`standards` skill, *ask the builder*)."
 )
 GIT_ROOT = ("git", "rev-parse", "--show-toplevel")
+GIT_DIR_OF = ("git", "rev-parse", "--absolute-git-dir")
 GIT_DIR_VARIABLE = "GIT_DIR"
 GIT_WORK_TREE_VARIABLE = "GIT_WORK_TREE"
 FILES_GIT_WOULD_COMMIT = ("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -1151,18 +1152,29 @@ def git_dir_without_a_fixed_work_tree():
     return GIT_DIR_VARIABLE in os.environ and not os.path.isabs(os.environ.get(GIT_WORK_TREE_VARIABLE, ""))
 
 
-def without_git_locations():
+def without_git_dir_and_work_tree():
     return {name: value for name, value in os.environ.items() if name not in (GIT_DIR_VARIABLE, GIT_WORK_TREE_VARIABLE)}
+
+
+def is_the_exported_repository(top):
+    found = run_git(GIT_DIR_OF, top, text=True, env=without_git_dir_and_work_tree())
+    return one_file(found.stdout.strip(), os.environ[GIT_DIR_VARIABLE])
+
+
+def top_of_the_working_folder_holding(start, discovered):
+    inherited = shown_top(None)
+    if inherited is None or not is_within(inherited, Path(start or os.curdir)):
+        return None
+    return inherited if discovered is None or is_within(discovered, inherited) else None
 
 
 def top_of(start):
     if not git_dir_without_a_fixed_work_tree():
         return shown_top(start)
-    found = shown_top(start, env=without_git_locations())
-    if found is not None:
-        return found
-    inherited = shown_top(None)
-    return inherited if inherited and is_within(inherited, Path(start or os.curdir)) else None
+    discovered = shown_top(start, env=without_git_dir_and_work_tree())
+    if discovered is not None and is_the_exported_repository(discovered):
+        return discovered
+    return top_of_the_working_folder_holding(start, discovered) or discovered
 
 
 def git_root(start=None):

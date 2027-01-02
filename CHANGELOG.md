@@ -4,7 +4,7 @@
 
 **On bumping the pin,** reinstall with the new tag, using the install line in the README.
 
-- **`cc-check` and `crap` find your project root in a commit hook where git exports `GIT_DIR` (#191),** as in a linked worktree or with the git directory outside the checkout. Baselined functions pass as they do when you run the command by hand, and `exclude` in `quality-gates.json` applies.
+- **`cc-check`, `crap` and the other commands find your project root where git exports `GIT_DIR`, as in a commit hook (#191),** such as one in a linked worktree or with the git directory outside the checkout. Baselined functions pass as they do when you run the command by hand, and `exclude` in `quality-gates.json` applies.
 
 ## 0.23.0 — 2027-01-03
 
