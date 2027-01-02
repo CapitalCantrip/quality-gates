@@ -304,7 +304,8 @@ Source: [ADR-010](archive/ADR-010-admission-and-recognised-conventions.md#admitt
   A test fails when an entry of `dependencies` or of any extra is not `==` or
   disagrees with its admission.
   Moving a counting tool is a release: read its changelog, run the suite,
-  record each counting change in ADR-001, set `LAST_SEEN` in the `lizard`
+  record each counting change on
+  [How complexity is counted](counting-complexity.md), set `LAST_SEEN` in the `lizard`
   workflow for lizard, and write the consumer's re-key steps in the CHANGELOG.
   ([ADR-010 addendum 2026-11-26](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-26-counting-tools-are-pinned-exactly-198), [addendum 2026-11-29](archive/ADR-010-admission-and-recognised-conventions.md#addendum-2026-11-29-coveragepy-is-pinned-exactly-266))
 - **A conflict with a decision here** is resolved by making the copied text

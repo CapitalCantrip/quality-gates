@@ -234,7 +234,7 @@ them. Any other exit is a tool error that shows lizard's error output.
 - **A counter moves only in a release.** The package pins radon and lizard to
   exact versions, so the date of an install never changes a score. Moving one is
   a release whose CHANGELOG entry says what a consumer re-keys, and the move
-  records each counting change in ADR-001. The pins are in `pyproject.toml`;
+  records each counting change on this page. The pins are in `pyproject.toml`;
   [Components and setup](components-and-setup.md#admitting-outside-sources)
   says how they are checked.
   ([ADR-001 addendum 2026-11-26](archive/ADR-001-complexity-standards.md#addendum-2026-11-26-lizard-1261-and-radon-601-are-pinned-and-typescript-counts-move-198))

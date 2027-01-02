@@ -301,6 +301,15 @@ words, not clearer files (quality-gates#482).
   review rounds on #412 (#413). **Turned down:** inline markers around copies,
   which agents would read on every load; a second copy checker; extending
   `qg-references` to agents, since a test naming the files does that job.
+- **A retired phrase fails the tests wherever it is left in live text.** This
+  repo only. `tests/retired_wording.json` lists each phrase with what replaced
+  it, its issue and the files that may still hold it, each with a reason;
+  `CLAUDE.md` says when to add one. Live text is every tracked Markdown and
+  workflow file except the CHANGELOG, the archive, the out-of-scope notes and
+  the tests. **Why:** after #405 corrected some pages that sent counting changes
+  to an archived ADR, two others still did. **Turned down:** replacing the
+  agents' term search, since the check misses a reworded rule and a phrase
+  nobody listed, and other projects do not have it. (quality-gates#480)
 - **The README and the pages it links link reference files instead of
   restating rules.** A test fails when a paragraph of the README,
   `docs/gates.md`, `docs/skills.md`, `docs/setup.md` or `docs/releasing.md`

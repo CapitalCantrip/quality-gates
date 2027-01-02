@@ -51,3 +51,4 @@ this file and no review checks against it.
 - 2027-01-01 · [Components and setup](../components-and-setup.md#core-and-components) · the core component is ours, however many of its parts come from elsewhere · the builder
 - 2027-01-02 · [How standards are made](../how-standards-are-made.md#writing-for-agents) · a change that adds to a skill, an agent or a standard gets one `writing-for-agents` review of the whole file before its first review round; this repo only · quality-gates#482
 - 2027-01-03 · [How standards are made](../how-standards-are-made.md#the-escape-log) · `/retro` looks back over the bugs fixed and the changes undone since the last look-back, and files the escapes nobody filed; every project · quality-gates#479
+- 2027-01-03 · [How standards are made](../how-standards-are-made.md#where-a-rule-lives) · a retired phrase fails the tests wherever it is left in live text, beside the agents' term search; this repo only · quality-gates#480
