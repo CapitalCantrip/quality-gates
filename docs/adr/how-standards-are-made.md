@@ -270,6 +270,14 @@ merges made the shipped skills and agents longer and three made them shorter.
 **Turned down:** a word count that passes or fails, since it rewards cutting
 words, not clearer files (quality-gates#482).
 
+Rules 12, 13 and 14 of `CODING_STANDARDS.md` link a page of wording pairs:
+sentences reviews rejected, each beside the accepted one. This repo only. A pair
+is added only when a review finding of a new kind has been seen twice. The page
+holds ten at most; an eleventh replaces one. **Why:** the rules described good
+wording, and no page showed a rejected sentence beside its accepted version.
+**Turned down:** more review rules, since each is one more description with no
+example (quality-gates#481).
+
 ## Where a rule lives
 
 - **This compendium is the home of every current rule.** A rule a skill

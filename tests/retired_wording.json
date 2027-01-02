@@ -3,7 +3,7 @@
     "phrase": "Then ask whether to continue",
     "replaced_by": "each stop's own question",
     "issue": "#401",
-    "allowed": {}
+    "allowed": {"docs/agents/wording-pairs.md": "quoted as the rejected sentence of pair 3"}
   },
   {
     "phrase": "rules 11 to 13",
@@ -15,13 +15,13 @@
     "phrase": "counting change in ADR-001",
     "replaced_by": "a counting change on docs/adr/counting-complexity.md",
     "issue": "#405",
-    "allowed": {}
+    "allowed": {"docs/agents/wording-pairs.md": "quoted as the rejected sentence of pair 6"}
   },
   {
     "phrase": "sends an unmet one back once, and then",
     "replaced_by": "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision",
     "issue": "#450",
-    "allowed": {}
+    "allowed": {"docs/agents/wording-pairs.md": "quoted as the rejected sentence of pair 4"}
   },
   {
     "phrase": "spec-agreed check",

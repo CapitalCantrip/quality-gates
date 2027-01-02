@@ -117,16 +117,15 @@ file.
     `/implement-spec` *Review rounds* says. In rules 12 and 13, README means
     `README.md`, `docs/gates.md`, `docs/skills.md`, `docs/setup.md` and
     `docs/releasing.md`.
-    Reason: in sprint 3a, #192, #236, #244 and #255 each shipped or nearly
-    shipped a sentence the code or the tool contradicted; the reviewer
-    found each by a real run.
+    Reason: reviews rejected sentences like these; compare each new or
+    changed sentence with every [wording pair](docs/agents/wording-pairs.md).
     Source: sprint 3a retro (2026-11-27).
 
 13. **A fix that changes behaviour makes every sentence about that behaviour
     true in the same commit:** compendium, skills, README, GLOSSARY and
     CHANGELOG.
-    Reason: #196's and #243's second rounds found hard findings in sentences
-    a first-round fix had made false.
+    Reason: a change left sentences like
+    [wording pairs](docs/agents/wording-pairs.md) 4 and 6 behind.
     Source: sprint 3a retro (2026-11-27).
 
 14. **A CHANGELOG or docs-page sentence about what a command refuses names
@@ -136,10 +135,8 @@ file.
     and what a consumer does, and links there. Each sentence it does hold
     about what a command prints, writes or exits with was run before review.
     The README names no refusal cases.
-    Reason: in #393, review rounds 2 to 4 each reworked one `settings.json`
-    sentence because it claimed more cases than the tests covered; in #427, 5
-    of the 12 blocking findings were wrong or missing CHANGELOG statements,
-    all in one entry that repeated the docs page's refusal list.
+    Reason: [wording pair](docs/agents/wording-pairs.md) 1 took three review
+    rounds (#393).
     Source: #393 retro (2026-12-08); #427 retro (2026-12-25).
 
 15. **One home per sentence.** Before you write a sentence that states a
