@@ -46,6 +46,8 @@ ASKING_LINE = (
     "would notice, and a recommendation with its reason (`standards` skill, *ask the builder*)."
 )
 GIT_ROOT = ("git", "rev-parse", "--show-toplevel")
+GIT_DIR_VARIABLE = "GIT_DIR"
+GIT_WORK_TREE_VARIABLE = "GIT_WORK_TREE"
 FILES_GIT_WOULD_COMMIT = ("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
 COMMIT_OF = ("git", "rev-parse", "--verify", "--quiet")
 OPTION_START = "-"
@@ -1133,16 +1135,34 @@ def sync(claude_dir, root, source=HOOKS_SOURCE):
     add_asking_line(root)
 
 
-def run_git(command, cwd, text=False):
+def run_git(command, cwd, text=False, env=None):
     try:
-        return subprocess.run(list(command), cwd=cwd, capture_output=True, text=text)
+        return subprocess.run(list(command), cwd=cwd, capture_output=True, text=text, env=env)
     except FileNotFoundError:
         raise ToolError(NO_GIT) from None
 
 
-def top_of(start):
-    found = run_git(GIT_ROOT, start, text=True)
+def shown_top(start, env=None):
+    found = run_git(GIT_ROOT, start, text=True, env=env)
     return Path(found.stdout.strip()) if found.returncode == 0 and found.stdout.strip() else None
+
+
+def git_dir_without_a_fixed_work_tree():
+    return GIT_DIR_VARIABLE in os.environ and not os.path.isabs(os.environ.get(GIT_WORK_TREE_VARIABLE, ""))
+
+
+def without_git_locations():
+    return {name: value for name, value in os.environ.items() if name not in (GIT_DIR_VARIABLE, GIT_WORK_TREE_VARIABLE)}
+
+
+def top_of(start):
+    if not git_dir_without_a_fixed_work_tree():
+        return shown_top(start)
+    found = shown_top(start, env=without_git_locations())
+    if found is not None:
+        return found
+    inherited = shown_top(None)
+    return inherited if inherited and is_within(inherited, Path(start or os.curdir)) else None
 
 
 def git_root(start=None):

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**On bumping the pin,** reinstall with the new tag, using the install line in the README.
+
+- **`cc-check` and `crap` find your project root in a commit hook where git exports `GIT_DIR` (#191),** as in a linked worktree or with the git directory outside the checkout. Baselined functions pass as they do when you run the command by hand, and `exclude` in `quality-gates.json` applies.
+
 ## 0.23.0 — 2027-01-03
 
 **On bumping the pin,** do these in order.
