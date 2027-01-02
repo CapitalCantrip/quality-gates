@@ -1,10 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.23.1 — 2027-01-03
 
-**On bumping the pin,** reinstall with the new tag, using the install line in the README.
+**On bumping the pin,** do these in order.
 
-- **`cc-check`, `crap` and the other commands find your project root where git exports `GIT_DIR`, as in a commit hook (#191),** such as one in a linked worktree or with the git directory outside the checkout. Baselined functions pass as they do when you run the command by hand, and `exclude` in `quality-gates.json` applies.
+1. Reinstall with the new tag, using the install line in the README.
+2. Run `qg-skills` and commit `.claude/`.
+
+- **`cc-check`, `crap` and the other commands find your project root when git exports `GIT_DIR`, as in a commit hook (#191).** This includes a linked worktree and a git directory outside the checkout. Baselined functions pass as they do when you run the command by hand, and `exclude` in `quality-gates.json` applies.
 
 ## 0.23.0 — 2027-01-03
 
