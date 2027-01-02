@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**On bumping the pin,** do these in order.
+
+1. Reinstall with the new tag, using the install line in the README.
+2. Run `qg-skills` and commit `.claude/`.
+
+- **`/retro` looks back for escapes nobody filed (#479).** It judges the bugs fixed and the changes undone since the last look-back, files the escapes among them, and reports them with the retro's findings. It writes one line on `docs/agents/issue-tracker.md`. From then on `qg-agent-docs` keeps your copy of that page and prints the template's changes for you to adopt or not.
+
 ## 0.22.0 — 2027-01-01
 
 **On bumping the pin,** do these in order.

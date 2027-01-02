@@ -11,12 +11,12 @@ escape's two kinds.
 An agent files one with `gh issue create --label escaped`, a title and a body
 that uses the template's four headings, when it fixes a problem a merged
 change introduced, unless review caught it before the merge and no release has
-had it.
+had it. `/retro` looks back for the ones nobody filed.
 
 ## Count by stage and by gate
 
 The between-sprints routine's retro step (plan #232, *Between sprints*, step 2)
-runs this and puts its output in the retro:
+runs this after the look-back and puts its output in the retro:
 
 ```bash
 gh issue list --label escaped --state all --limit 1000 --json body --jq 'def counts($pattern): map(.body | (capture($pattern) // {kind: "unanswered"}) | .kind | sub("\\s+$"; "") | ascii_downcase | if startswith("##") then "unanswered" else . end) | group_by(.) | .[] | "  \(.[0]): \(length)"; "escapes: \(length)", (if length == 0 then empty else "by stage:", counts("(^|\n)## Earliest point it could have been stopped[^\n]*\n\\s*(?<kind>[^\\s][^\r\n]*)"), "by gate:", counts("(^|\n)## Which gate should have caught it[^\n]*\n\\s*(?<kind>[^\\s][^\r\n]*)") end)'
