@@ -235,9 +235,8 @@ when that line is missing.
 Every skill, `CLAUDE.md` line and principle file follows Pocock's
 `writing-for-agents`: principle names are leading words, index lines are
 context pointers, steps end on a checkable completion criterion, rules are
-stated as the behaviour wanted, and each meaning has one home. A new or
-changed skill is checked against that list before review. Adapted text keeps
-its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-agents))
+stated as the behaviour wanted, and each meaning has one home. Adapted text
+keeps its MIT notice. ([ADR-002](archive/ADR-002-engineering-standards.md#writing-for-agents))
 
 Which text gets which pass is rule 17 of
 [`CODING_STANDARDS.md`](../../CODING_STANDARDS.md); a release note gets both
@@ -251,6 +250,14 @@ line, since the release pass covers them; `unslop` as a component a project can
 decline, since it changes nothing until it is used; shipping the pass rule now,
 since not every project has a `CODING_STANDARDS.md`, a CHANGELOG or releases
 (quality-gates#455).
+
+A change that adds to a skill, an agent, `CODING_STANDARDS.md` or a compendium
+page also gets one `writing-for-agents` review of the whole file, as rule 17
+says. **Why:** a pass on new text never looks at what that text repeats or
+makes unnecessary, so files mostly grow: from 2026-12-01 to 2027-01-01, 16
+merges made the shipped skills and agents longer and three made them shorter.
+**Turned down:** a word count that passes or fails, since it rewards cutting
+words, not clearer files (quality-gates#482).
 
 ## Where a rule lives
 
