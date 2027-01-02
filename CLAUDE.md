@@ -15,7 +15,9 @@ only to learn why something old was decided; it is never a source of rules.
   its *Why* and *Turned down* lines, then the code, the skills, the README and
   the `docs/` pages that state it in the same PR, plus one line in
   `docs/adr/archive/decision-log.md`. None of them may disagree with the
-  compendium. Write no new ADR or addendum. A
+  compendium. When a rule's wording is replaced, add its most distinctive old
+  phrase to the retired-wording list (`tests/retired_wording.json`). Write no
+  new ADR or addendum. A
   threshold or gate-order change also quotes the escape count by stage and by gate
   (`docs/agents/escape-log.md`).
 - **What a consumer receives is released, at most once a day.**

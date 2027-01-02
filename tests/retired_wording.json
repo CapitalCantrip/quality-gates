@@ -1,0 +1,38 @@
+[
+  {
+    "phrase": "Then ask whether to continue",
+    "replaced_by": "each stop's own question",
+    "issue": "#401",
+    "allowed": {}
+  },
+  {
+    "phrase": "rules 11 to 13",
+    "replaced_by": "what the rules say, without their numbers",
+    "issue": "#413",
+    "allowed": {}
+  },
+  {
+    "phrase": "counting change in ADR-001",
+    "replaced_by": "a counting change on docs/adr/counting-complexity.md",
+    "issue": "#405",
+    "allowed": {}
+  },
+  {
+    "phrase": "sends an unmet one back once, and then",
+    "replaced_by": "sends an unmet one back once, and asks the builder when it is still unmet or needs a decision",
+    "issue": "#450",
+    "allowed": {}
+  },
+  {
+    "phrase": "spec-agreed check",
+    "replaced_by": "Boundary check: spec agreed",
+    "issue": "#366",
+    "allowed": {"GLOSSARY.md": "listed as a term to avoid"}
+  },
+  {
+    "phrase": "readiness check",
+    "replaced_by": "Boundary check: spec agreed",
+    "issue": "#366",
+    "allowed": {"GLOSSARY.md": "listed as a term to avoid"}
+  }
+]
