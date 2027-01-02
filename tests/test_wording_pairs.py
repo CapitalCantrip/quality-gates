@@ -8,6 +8,7 @@ LINK = "[wording pair](docs/agents/wording-pairs.md)"
 LINK_TO_SEVERAL = "[wording pairs](docs/agents/wording-pairs.md)"
 MOST_PAIRS = 10
 AGREED_PAIRS = 7
+COLUMNS = 4
 PARTS = ("number", "rejected sentence", "accepted sentence", "reason", "issue number")
 ISSUE_AT_END = re.compile(r"^(.*?)\s*(\(#\d+\))?$")
 REASONS = {
@@ -19,18 +20,20 @@ REASONS = {
 
 def pairs(text):
     rows = [line for line in text.splitlines() if line.startswith("|")][2:]
-    cells = [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
-    return [[*pair, *ISSUE_AT_END.match(why).groups()] for *pair, why in cells]
+    return [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
 
 
-def missing_from(pair):
-    return [part for part, text in zip(PARTS, pair) if not text]
+def faults_of(pair):
+    if len(pair) != COLUMNS:
+        return [f"{len(pair)} columns, not {COLUMNS}"]
+    *sentences, why = pair
+    return [f"no {part}" for part, text in zip(PARTS, [*sentences, *ISSUE_AT_END.match(why).groups()]) if not text]
 
 
 def problems(text):
     found = pairs(text)
     too_many = [f"{len(found)} pairs, at most {MOST_PAIRS}: replace one"] if len(found) > MOST_PAIRS else []
-    return too_many + [f"pair {pair[0]}: no {part}" for pair in found for part in missing_from(pair)]
+    return too_many + [f"pair {pair[0]}: {fault}" for pair in found for fault in faults_of(pair)]
 
 
 def page_of(*rows):
@@ -54,6 +57,11 @@ class WordingPairs(unittest.TestCase):
                              ("| 3 | old | new | (#1) |", ["reason"])):
             with self.subTest(row=row):
                 self.assertEqual(problems(page_of(row)), [f"pair 3: no {part}" for part in missing])
+
+    def test_a_pair_with_a_column_left_out_or_added_is_named(self):
+        for row in ("| 3 | old | why (#1) |", "| 3 | why (#1) |", "| 3 | old | new | why (#1) | more |"):
+            with self.subTest(row=row):
+                self.assertEqual(problems(page_of(row)), [f"pair 3: {row.count('|') - 1} columns, not 4"])
 
     def test_rules_12_to_14_give_a_wording_pair_as_their_reason(self):
         standards = " ".join(text_of(ROOT / "CODING_STANDARDS.md").split())
