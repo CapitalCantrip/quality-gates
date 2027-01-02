@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from quality_gates import project_files
 
 from gate_pins import CC_CHECK, CRAP, GIT_IDENTITY
 
@@ -199,6 +202,24 @@ class InheritedGitDirTest(Fixture):
                 self.assertNotEqual(done.returncode, 0)
                 self.assertIn("main", done.stdout + done.stderr)
                 self.assertFalse(stored.exists())
+
+    def root_found(self, start, cwd, **exported):
+        before = os.getcwd()
+        os.chdir(cwd)
+        try:
+            with mock.patch.dict(os.environ, clean_environment(**exported), clear=True):
+                return project_files.top_of(start)
+        finally:
+            os.chdir(before)
+
+    def test_the_root_of_a_folder_in_the_tree_is_found_without_the_exported_git_dir(self):
+        root = self.project()
+        self.assertEqual(self.root_found(root / "pkg", root, GIT_DIR=str(root / ".git")), root)
+
+    def test_the_working_folders_tree_is_the_root_only_of_folders_inside_it(self):
+        root, git_dir = self.detached_tree()
+        self.assertEqual(self.root_found(root / "pkg", root, GIT_DIR=str(git_dir)), root)
+        self.assertIsNone(self.root_found(self.folder(), root, GIT_DIR=str(git_dir)))
 
 
 if __name__ == "__main__":
